@@ -13,16 +13,14 @@
 ##
 #############################################################################
 
-# TODO: which algorithm is this? reference?
+# StandardGenerators of [EHNPR] (see ../GoingDown.gi) for SL(d,q)
 RECOG.FindStdGens_SL := function(sld)
   # gens of sld must be gens for SL(d,q) in its natural rep with memory
-  # This function calls RECOG.SLn_constructsl2 and then extends
-  # the basis to a basis of the full row space and calls
-  # RECOG.SLn_UpStep often enough. Finally it returns an slp such
-  # that the SL(d,q) standard generators with respect to this basis are
-  # expressed by the slp in terms of the original generators of sld.
-  local bas,basi,basit,d,data,ext,fakegens,init,p,q,sl2gensf,sl2stdf,
-        slptosl2,std,f;
+  # This function runs GoingDown to SL(4,q) and FinalDescent to SL(2,q),
+  # and then calls RECOG.SLn_UpStep often enough. Finally it returns an slp
+  # such that the SL(d,q) standard generators with respect to the basis
+  # bas are expressed by the slp in terms of the original generators of sld.
+  local bas,basi,d,down,ext,f,fakegens,init,p,q,sl2stdf,std;
 
   # Some setup:
   f := FieldOfMatrixGroup(sld);
@@ -34,20 +32,20 @@ RECOG.FindStdGens_SL := function(sld)
       sld := GroupWithMemory(sld);
   fi;
 
-  # First find an SL2 with the space it acts on:
+  # First find an SL4, then an SL2 with the space it acts on:
   Info(InfoRecog_ClassicalNatural,1,"SL_n: going down in SL(",d,",",q,")");
-  data := RECOG.SLn_constructsl2(sld,d,q);
-
-  slptosl2 := SLPOfElms(GeneratorsOfGroup(data[1]));
-  init := RECOG.SL_FinalDescent(data,f);
-  bas := init.bas;
+  down := RECOG.GoingDown(sld,"SL",RECOG.GoingDownRandomBound);
+  init := RECOG.SL_FinalDescent(down.gens,f);
+  bas := Concatenation(init.bas * down.bas{[1..4]}, down.bas{[5..d]});
+  ConvertToMatrixRep(bas,q);
   basi := bas^-1;
 
   # Now set up fake generators for keeping track what we do:
   fakegens := ListWithIdenticalEntries(Length(GeneratorsOfGroup(sld)),());
   fakegens := GeneratorsWithMemory(fakegens);
-  sl2gensf := ResultOfStraightLineProgram(slptosl2,fakegens);
-  sl2stdf := ResultOfStraightLineProgram(init.slp,sl2gensf);
+  sl2stdf := ResultOfStraightLineProgram(
+                 CompositionOfStraightLinePrograms(init.slp,down.slp),
+                 fakegens);
   std := rec( f := f, d := d, n := 2, bas := bas, basi := basi,
               sld := sld, sldf := fakegens, slnstdf := sl2stdf,
               p := p, ext := ext );
