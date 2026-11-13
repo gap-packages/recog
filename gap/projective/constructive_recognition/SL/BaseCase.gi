@@ -12,12 +12,36 @@
 ##  SPDX-License-Identifier: GPL-3.0-or-later
 ##
 ##
-##  FinalDescent for special linear groups, from SL(4,q) to SL(2,q)
+##  FinalDescent for special linear groups, from SL(4,q) to SL(2,q), as in
+##  Horn, Niemeyer, Praeger, Rademacher, "Constructive recognition of
+##  special linear groups", arXiv:2404.18860 (2024), cited as [HNPR24]
+##  below. [EHNPR] (see ../GoingDown.gi), Section 'Terminal groups and
+##  initial groups', leaves the final descent open, with [LGO09] (q odd)
+##  and [DLGLO13] (q even) as a reference solution; recog implements
+##  neither.
 ##
 #############################################################################
 
 #g=SL(d,q), given as a subgroup of SL(dim,q)
 #output: [SL(2,q), and a basis for the 2-dimensional subspace where it acts
+# Kantor and Seress (KS), "Black box classical groups", Mem. Amer. Math.
+# Soc. 149 (2001), no. 708, Section 3.6.3, generalised from d = 3: a
+# power yy of a random element is scalar on a 1-space <vec> and on a
+# (d-1)-space, and for a random conjugate x = yy^z, commutators of x and
+# yy generate an SL(2,q) on <vec, vec*z>. Deviations:
+#  - KS choose the element by its ppd order and use its power to the
+#    exponent 2(q+1); here, in the natural representation, its
+#    characteristic polynomial has an irreducible factor of degree d-1,
+#    and yy is its power of order q-1.
+#  - KS take an SL(2,q) in <x,yy>, such as its derived group, and verify
+#    it by recognising it (3.6.1); here a = [x,yy], b = a^yy, c = a^x
+#    are taken if 20 random elements of <a,b,c> on <vec, vec*z> include
+#    ones of orders q-1 and q+1. This proves SL(2,q) only for q >= 8:
+#    2.S4 in SL(2,7) has elements of orders 6 and 8.
+#  - The number of random selections is not bounded.
+# For d = dim = 4 it needs q not in [2,3,4,5,9]: yy is scalar for
+# (q-1) | 4 and a scalar times a reflection for q = 9, so the loops do
+# not end, and yy is 1 on <vec> for q = 4, so es[2] is unbound.
 RECOG.SLn_godownfromd:=function(g,q,d,dim)
   local y,yy,ready,order,es,dims,subsp,z,x,a,b,c,h,vec,vec2,
   pol,factors,degrees,comm1,comm2,comm3,image,basis,action,vs,readyqpl1,
@@ -117,61 +141,52 @@ RECOG.SLn_godownfromd:=function(g,q,d,dim)
 
 end;
 
-# FinalDescent for SL, the base case of RECOG.FindStdGens_SL: <data> is
-# the result [h, V] of RECOG.SLn_constructsl2 for SL(d,q), q = Size(<f>),
-# where h, with memory, acts as SL(n,q) on V, n = 2, or n = 4 for q in
-# [2,3,4,5,9].
+# FinalDescent for SL, the BaseCase algorithm of [HNPR24], Section 4:
+# <gens> are 4x4 matrices generating SL(4,q), q = Size(<f>). An SL(2,q)
+# found by RECOG.SLn_godownfromd is recognised by
+# RECOG.RecogniseSL2Natural. [HNPR24] attributes the search to [LGO09]
+# and [DLGLO13]; RECOG.SLn_godownfromd follows Kantor and Seress instead.
 # Returns a record with the following components:
-#  - `slp`: SLP in the generators of h for the standard generators
-#    RECOG.MakeSL_StdGens(p,ext,n,n) of its action on V, relative to the
-#    first n rows of bas
-#  - `bas`: a d x d matrix whose first n rows span V and whose other rows
-#    span the fixed space of h
-RECOG.SL_FinalDescent := function(data, f)
-  local V,b,bas,ext,nu,nu2,p,q,resl2,sl2,sl2gens,sl2genss,slp,slpsl2std,st,
-        stdgens,i,ex;
+#  - `slp`: SLP in <gens> for the standard generators of an SL(2,q)
+#  - `bas`: a 4x4 matrix whose first two rows span the space on which this
+#    SL(2,q) acts and whose last two span its fixed space; relative to bas
+#    the standard generators are those of RECOG.MakeSL_StdGens(p,ext,2,4)
+RECOG.SL_FinalDescent := function(gens, f)
+  local q, p, ext, std, h, sl2, sl2gens, V, fix, b, action, resl2, slp;
 
-  p := Characteristic(f);
-  q := Size(f);
-  ext := DegreeOverPrimeField(f);
-
-  bas := ShallowCopy(BasisVectors(Basis(data[2])));
-  sl2 := data[1];
-  sl2gens := StripMemory(GeneratorsOfGroup(sl2));
-  V := data[2];
-  b := Basis(V,bas);
-  sl2genss := List(sl2gens,x->RECOG.LinearAction(b,f,x));
-
-  if q in [2,3,4,5,9] then
-      Info(InfoRecog_ClassicalNatural,1,"SL_n: base case SL(4,",q,")");
-      stdgens := RECOG.MakeSL_StdGens(p,ext,4,4).all;
-      slpsl2std := RECOG.FindStdGensUsingBSGS(Group(sl2genss),stdgens,
-                                              false,false);
-      nu := List(sl2gens, RECOG.FixspaceMat);
-      ex := SumIntersectionMat(nu[1],nu[2])[2];
-      for i in [3..Length(nu)] do
-          ex := SumIntersectionMat(nu[3],ex);
-      od;
-      Append(bas,ex);
-      ConvertToMatrixRep(bas,q);
-  else
-      # Now compute the natural SL2 action and run constructive recognition:
-      Info(InfoRecog_ClassicalNatural,1,"SL_n: base case SL(2,",q,")");
-      sl2genss := GeneratorsWithMemory(sl2genss);
-      resl2 := RECOG.RecogniseSL2Natural(Group(sl2genss),f);
-      slpsl2std := SLPOfElms(resl2.all);
-      bas := resl2.bas * bas;
-      # We need the actual transvections:
-      slp := SLPOfElms([resl2.s[1],resl2.t[1]]);
-      st := ResultOfStraightLineProgram(slp,
-                                        StripMemory(GeneratorsOfGroup(sl2)));
-
-      # Extend basis by something invariant under SL2:
-      nu := RECOG.FixspaceMat(StripMemory(st[1]));
-      nu2 := RECOG.FixspaceMat(StripMemory(st[2]));
-      Append(bas,SumIntersectionMat(nu,nu2)[2]);
-      ConvertToMatrixRep(bas,q);
+  if NrRows(gens[1]) <> 4 then
+    ErrorNoReturn("RECOG.SL_FinalDescent: <gens> must be 4x4 matrices");
   fi;
 
-  return rec( slp := slpsl2std, bas := bas );
+  q := Size(f);
+  p := Characteristic(f);
+  ext := DegreeOverPrimeField(f);
+
+  # SLn_godownfromd does not apply to these fields (see there);
+  # constructive membership in SL(4,q), by a stabiliser chain, yields the
+  # SL(2,q) instead
+  if q in [2,3,4,5,9] then
+    Info(InfoRecog_ClassicalNatural,1,"SL_n: base case SL(4,",q,")");
+    std := RECOG.MakeSL_StdGens(p,ext,2,4).all;
+    return rec( slp := RECOG.FindStdGensUsingBSGS(Group(gens),std,false,false),
+                bas := IdentityMat(4,f) );
+  fi;
+
+  Info(InfoRecog_ClassicalNatural,1,"SL_n: base case SL(2,",q,")");
+  h := GroupWithMemory(gens);
+  sl2 := RECOG.SLn_godownfromd(h,q,4,4);
+  sl2gens := GeneratorsOfGroup(sl2[1]);
+  V := BasisVectors(Basis(sl2[2]));
+  fix := BasisVectors(Basis(Intersection(List(StripMemory(sl2gens),
+             x -> VectorSpace(f, RECOG.FixspaceMat(x))))));
+  Assert(1, Length(fix) = 2 and RankMat(Concatenation(V, fix)) = 4);
+
+  b := Basis(sl2[2],V);
+  action := List(StripMemory(sl2gens),x->RECOG.LinearAction(b,f,x));
+  resl2 := RECOG.RecogniseSL2Natural(Group(GeneratorsWithMemory(action)),f);
+  slp := CompositionOfStraightLinePrograms(SLPOfElms(resl2.all),
+                                           SLPOfElms(sl2gens));
+  b := Concatenation(resl2.bas * V, fix);
+  ConvertToMatrixRep(b,f);
+  return rec( slp := slp, bas := b );
 end;
