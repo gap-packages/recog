@@ -47,24 +47,28 @@
 ##      isotropic Krylov vector of g, rho_1 a Siegel transformation which
 ##      makes g stabilise a maximal totally singular E containing e', and
 ##      rho_2 in the radical of e' corrects the action on E and on a dual
-##      F (see RECOG.Omega_DirectGoingUpCycle).
+##      F (see RECOG.Omega_DirectGoingUpCycle). For type +, rho_1 is in
+##      general rho(f, mu f g) for a singular f.
 ##   3. Transporters z_p = s s' rho(e, f_1 - p), which map e to p for
 ##      singular p with beta(p, e) = 1: rho(p, y) = rho(e, y z_p^-1)^(z_p).
-##      They give rho_1 and rho_2 from elements of Q, and for p = e' and
-##      p = f_1 cheap Siegel transformations rho(p, w) with w in S z_p.
+##      They give rho_1 and rho_2 from elements of Q, and for p = e',
+##      p = f_1 and p = f cheap Siegel transformations rho(p, w) with w in
+##      S z_p.
 ##   4. For p, p' with transporters and beta(p, p') = 0, the commutator of
 ##      rho(p, w) and rho(p', y), w in S z_p orthogonal to p', y in
 ##      S z_p' orthogonal to p, is rho(p, beta(w, y) p'). With p, p' in
 ##      {b_1, b_2, f_1, f_2}, b_2 = b_1 c and f_2 = f_1 c, these give the
-##      standard generators on the first two pairs; for the types - and o,
+##      standard generators on the first two pairs, and with p = f,
+##      p' = f g the element rho_1 of type +; for the types - and o,
 ##      an element rho(b_1, a) of Q for each basis vector a of the
 ##      anisotropic part gives the others.
 ##
-##  So five elements of Q are needed for type +: for z_(e'), for z_p and
-##  rho_1 (whose centre p is not e'), for rho_2 and for z_(f_1); one more
-##  for type o and two more for type -. Other than in RECOG.GoingUp, the
-##  Siegel transformations come from elements of Q, not from eliminations
-##  in Omega(U).
+##  So four elements of Q are needed for type +: for z_(e'), z_f, rho_2
+##  and z_(f_1). For the types o and -, rho_1 = rho(u, z) with z not
+##  singular needs z_u and an element of Q for rho_1, and there is one
+##  element of Q per anisotropic basis vector: six resp. seven. Other than
+##  in RECOG.GoingUp, the Siegel transformations come from elements of Q,
+##  not from eliminations in Omega(U).
 ##
 #############################################################################
 
@@ -80,18 +84,20 @@ RECOG.Omega_DirectGoingUpPowers := {d, q} -> QuoInt(d, 3) + 6;
 # k = m - 1 for type + and k = m otherwise, m the number of hyperbolic
 # pairs. This is the construction of RECOG.Omega_GoingUpCycleBasis
 # (Omega/GoingUp.gi) with h = g and n' = d, applied to vectors instead of
-# matrices. Returns a string saying why g is of no use, or a record with
-# the following components:
+# matrices; for type + it first tries rho_1 = rho(f, mu f g). Returns a
+# string saying why g is of no use, or a record with the following
+# components:
 #  - `u`, `z`: the Siegel transformation rho_1 = rho(u, z), u singular
+#  - `mu` (if z = mu u g): mu
 #  - `s`: the vector of rho_2 = rho(ep, s)
 #  - `basis`: a standard basis, as a matrix, whose first vector is ep and
 #    relative to which c = g rho_1 rho_2 is the standard generator v
 RECOG.Omega_DirectGoingUpCycle := function(f, type, g, form, ep)
   local q, p, d, r, m, J, Q, beta, X, rhoApply, eps, x, i, E0, K, T, w, res,
-        first, lam, u, z, y, c0, D, A1, basis1, phi, t, mu, kfun, siegels,
+        first, lam, u, z, y, c0, D, A1, basis1, phi, t, mu, siegels,
         c1, orb, a, B, solver, f0, dual, fv, s, A, CM, M1, taus, th, sol, A2,
         GA, a0, next, sg, XX, AA, S, delta, half, sv, tau, basis, aniso,
-        fvc;
+        fvc, ws, Yv, C, Psi, ell, fp, c, fg, eqs, cheap;
 
   q := Size(f);
   p := Characteristic(f);
@@ -110,6 +116,7 @@ RECOG.Omega_DirectGoingUpCycle := function(f, type, g, form, ep)
   # x rho(u, z)
   rhoApply := {u, z, v} -> v + beta(v, z) * u - beta(v, u) * (z + Q(z) * u);
   eps := (-One(f))^(m - 1);
+  cheap := fail;
 
   # x[i + 1] = ep g^i
   x := [ep];
@@ -124,17 +131,71 @@ RECOG.Omega_DirectGoingUpCycle := function(f, type, g, form, ep)
     E0 := x{[1 .. m - 1]};
     K := NullspaceMat(J * TransposedMat(E0));
     T := BaseSteinitzVectors(K, E0).factorspace;
+    # the two singular lines <w>, <w'> of E_0^perp / E_0
     if IsZero(Q(T[2])) then
-      w := T[2];
+      ws := [T[2], T[1] - Q(T[1]) / beta(T[1], T[2]) * T[2]];
     else
-      res := RootsOfUPol(f, Q(T[2]) * X^2 + beta(T[1], T[2]) * X + Q(T[1]));
-      if res = [] then
-        return "no singular vector in E_0^perp";
-      fi;
-      w := T[1] + res[1] * T[2];
+      ws := List(RootsOfUPol(f, Q(T[2]) * X^2 + beta(T[1], T[2]) * X
+                                + Q(T[1])),
+                 l -> T[1] + l * T[2]);
     fi;
-    # u, z and k = g rho(u, z) for w, and the coefficient of ep in ep k^m
-    # relative to the ep k^i
+    if Length(ws) < 2 then
+      return "E_0^perp / E_0 is not a hyperbolic plane";
+    fi;
+    w := ws[1];
+
+    # The long root element rho(f, mu f g) for f in E' = E_0 + <w'>: in
+    # W = D^perp / D, E and E g are complementary planes of one family,
+    # and the planes L of that family complementary to E g are the graphs
+    # { y + psi(y) } of the psi: E g -> E with beta(y, psi(y')) alternating.
+    # The element of the root group of L which maps E g to E acts there
+    # as -psi, of determinant t^2 / det C for the pairing C of (ep, w)
+    # with (ep g^(m-1), w g) and the entry t of that alternating matrix;
+    # so det(k on E) = (-1)^m t^2 / det C, and t^2 = (-1)^m det C makes it
+    # 1. L meets E' in a point f, with f orthogonal to E_0, and with the
+    # lift f + delta ep g^(m-2) for which beta(f, f g) = 0, f g lies in L
+    # as well: it is orthogonal to f, and it lies in E' g, which meets E'
+    # in D only.
+    Yv := [x[m], w * g];
+    C := [ep, w] * J * TransposedMat(Yv);
+    if RankMat(C) < 2 then
+      return "E meets E g in more than D";
+    fi;
+    for t in RootsOfUPol(f, X^2 - (-1)^m * DeterminantMat(C)) do
+      Psi := TransposedMat(TransposedMat(C)^-1
+                           * [[Zero(f), t], [-t, Zero(f)]]);
+      ell := List([1, 2], j -> Yv[j] + Psi[j] * [ep, w]);
+      res := NullspaceMat(List(ell, l -> [beta(l, ep), beta(l, ws[2])]));
+      if Length(res) <> 1 then
+        continue;
+      fi;
+      fp := res[1] * ell;
+      c := beta(fp, x[m]);
+      if IsZero(c) then
+        continue;
+      fi;
+      fp := fp - beta(fp, fp * g) / c * x[m - 1];
+      fg := fp * g;
+      # mu with x rho(fp, mu fg) in E = (ep, w)^perp meet D^perp for x in
+      # E g: beta(x, y) + mu (beta(x, fg) beta(fp, y) - beta(x, fp)
+      # beta(fg, y)) = 0
+      eqs := List(Cartesian(Yv, [ep, w]),
+                  xy -> [beta(xy[1], xy[2]),
+                         beta(xy[1], fg) * beta(fp, xy[2])
+                         - beta(xy[1], fp) * beta(fg, xy[2])]);
+      c := First(eqs, e -> not IsZero(e[2]));
+      if c = fail then
+        continue;
+      fi;
+      mu := -c[1] / c[2];
+      if ForAll(eqs, e -> IsZero(e[1] + mu * e[2])) then
+        cheap := rec( u := fp, z := mu * fg, mu := mu );
+        break;
+      fi;
+    od;
+
+    # otherwise u, z and k = g rho(u, z) of RECOG.Omega_GoingUpCycleBasis
+    # for w, and the coefficient of ep in ep k^m relative to the ep k^i
     first := function(w)
       local Yv, C, u, z, orb, i;
       Yv := [x[m], w * g];
@@ -155,17 +216,21 @@ RECOG.Omega_DirectGoingUpCycle := function(f, type, g, form, ep)
       return rec( u := u, z := z,
                   a0 := SolutionMat(orb{[1 .. m]}, orb[m + 1])[1] );
     end;
-    res := first(w);
-    if res = fail then
-      return "E meets E g in more than D";
-    elif res.a0 <> eps then
-      lam := RootsOfUPol(f, X^2 - eps / res.a0);
-      if lam = [] then
-        return "determinant on E not a square";
-      fi;
-      res := first(lam[1] * w);
-      if res = fail or res.a0 <> eps then
-        return "determinant on E";
+    if cheap <> fail then
+      res := cheap;
+    else
+      res := first(w);
+      if res = fail then
+        return "E meets E g in more than D";
+      elif res.a0 <> eps then
+        lam := RootsOfUPol(f, X^2 - eps / res.a0);
+        if lam = [] then
+          return "determinant on E not a square";
+        fi;
+        res := first(lam[1] * w);
+        if res = fail or res.a0 <> eps then
+          return "determinant on E";
+        fi;
       fi;
     fi;
     u := res.u;
@@ -341,7 +406,11 @@ RECOG.Omega_DirectGoingUpCycle := function(f, type, g, form, ep)
         <> RECOG.ClassicalStandardGenerators(type, d, f).v * basis then
     return "cycle basis check failed";
   fi;
-  return rec( u := u, z := z, s := Sum(siegels), basis := basis );
+  res := rec( u := u, z := z, s := Sum(siegels), basis := basis );
+  if cheap <> fail then
+    res.mu := cheap.mu;
+  fi;
+  return res;
 end;
 
 # The linear algebra of the direct GoingUp for the element <g> of
@@ -357,17 +426,22 @@ end;
 #    its coordinates `seed`, and the list `steps` of records with `i` and
 #    `y`, where h = b_i rho(e, y) b_i^-1; and with `rem`, the last factor
 #    rho(e, rem), rem in U. The plans `Z`, `T1` and `F` belong to
-#    transporters z_p = s s' rho(e, f_1 - p), `rho1` and `rho2` to rho_1
-#    and rho_2 conjugated to e, and `A1`, `A2` to the rho(b_1, a) for the
-#    basis vectors a of the anisotropic part
+#    transporters z_p = s s' rho(e, f_1 - p), `rho1` (unless rho_1 is a
+#    commutator) and `rho2` to rho_1 and rho_2 conjugated to e, and `A1`,
+#    `A2` to the rho(b_1, a) for the basis vectors a of the anisotropic
+#    part
 #  - `fixPow`: the power k of g with rho_1 = rho(u', z')^(g^k) for the
 #    centre u' of the transporter `T1`
+#  - `fixScale` (only if there is no plan `rho1`): the l with
+#    rho(u', z') = rho(P, l P g) for the centre P of `T1`, the commutator
+#    `fix` of `rhos`
 #  - `fpow`: the power of c which maps the centre of the transporter `F`
 #    to a multiple of f_1
 #  - `beta0`: beta(f_j, e) for that centre f_j / beta0
 #  - `rhos`: a record of the Siegel transformations of Step 4, each a
 #    record with the indices `c1`, `c2` of the centres in b_1, b_2, f_1,
-#    f_2, and the coordinates `a`, `b` in S of the commutator factors
+#    f_2, P, P g, and the coordinates `a`, `b` in S of the commutator
+#    factors
 #  - `aniso`: the parameters of the anisotropic part (types - and o)
 RECOG.Omega_DirectGoingUpData := function(f, d, type, g, B, Bi, N)
   local q, p, one, zero, r, m, form, J, Q, beta, form6, J6, Q6, beta6, id,
@@ -376,7 +450,7 @@ RECOG.Omega_DirectGoingUpData := function(f, d, type, g, B, Bi, N)
         trans, transInv, P, c, pw, toE, rowOf, phiK, proj, rows, where, D, T,
         solve, orbitCoords, stepFor, seedAcc, newChain, plan, targets,
         Pfix, yfix, j, beta0, PF, res, name, Bn, Bni, vstd, cApply, centres,
-        frame, findX, rhos, need, L, pr, xinv, back, pairs, fixPow;
+        frame, findX, rhos, need, L, pr, xinv, back, pairs, fixPow, fixVal;
 
   q := Size(f);
   p := Characteristic(f);
@@ -502,12 +576,14 @@ RECOG.Omega_DirectGoingUpData := function(f, d, type, g, B, Bi, N)
   # rho_1 = rho(u, z) = rho(u', z')^(g^k) for u' = u g^-k, z' = z g^-k,
   # and rho(u', z') = rho(u' / c, c z') with c = beta(u', e), or with u
   # and z exchanged and z negated, if z is singular; the least k with
-  # c <> 0
+  # c <> 0. If z = mu u g (the component `mu` of cyc), rho_1 is
+  # rho(P, c^2 mu P g)^(g^k) for P = u' / c: a commutator of cheap Siegel
+  # transformations with centres P and P g, by Lemma 4 of the note
   xinv := (x^(d - 1) - UnivariatePolynomial(f, a{[2 .. d]})) / a0;
   back := {v, k} -> vec(UnivariatePolynomial(f, v * Kinv)
                         * PowerMod(xinv, k, chi) mod chi);
   pairs := [[cyc.u, cyc.z]];
-  if IsZero(Q(cyc.z)) then
+  if IsZero(Q(cyc.z)) and not IsBound(cyc.mu) then
     Add(pairs, [cyc.z, -cyc.u]);
   fi;
   fixPow := First([0 .. Minimum(N, d - 1)],
@@ -516,12 +592,14 @@ RECOG.Omega_DirectGoingUpData := function(f, d, type, g, B, Bi, N)
     return "the centre of rho_1 is orthogonal to e";
   fi;
   pr := First(pairs, pr -> not IsZero(beta(pr[1], K[fixPow + 1])));
-  val := beta(pr[1], K[fixPow + 1]);
-  Pfix := back(pr[1], fixPow) / val;
-  yfix := val * back(pr[2], fixPow);
+  fixVal := beta(pr[1], K[fixPow + 1]);
+  Pfix := back(pr[1], fixPow) / fixVal;
+  yfix := fixVal * back(pr[2], fixPow);
   Assert(1, Pfix[2] = one);
   targets.T1 := id[2] - Pfix;
-  targets.rho1 := transInv(Pfix, yfix);
+  if not IsBound(cyc.mu) then
+    targets.rho1 := transInv(Pfix, yfix);
+  fi;
 
   # c and its inverse on vectors, from the new basis
   Bn := cyc.basis;
@@ -611,6 +689,16 @@ RECOG.Omega_DirectGoingUpData := function(f, d, type, g, B, Bi, N)
       return "no commutator for the Siegel transformations of Step 4";
     fi;
   od;
+  if IsBound(cyc.mu) then
+    centres[5] := rec( t := "T1", k := 0, P := Pfix,
+                       frame := frame(Pfix, 0) );
+    centres[6] := rec( t := "T1", P := Pfix * gB,
+                       frame := List(centres[5].frame, v -> v * gB) );
+    rhos.fix := findX(5, 6);
+    if rhos.fix = fail then
+      return "no commutator for rho_1";
+    fi;
+  fi;
 
   # p_i = kind(j, c) applied to e, orthogonal to P_i, and a basis L of
   # the D in U meet <P_i, p_i>^perp with D_1 = 0; toE(i, y) = y b_i
@@ -882,6 +970,9 @@ RECOG.Omega_DirectGoingUpData := function(f, d, type, g, B, Bi, N)
   res := rec( basis := Bn * B, roots := [], plans := rec(), rhos := rhos,
               fpow := 1 - j, beta0 := beta0, fixPow := fixPow, m := m,
               r := r );
+  if IsBound(cyc.mu) then
+    res.fixScale := fixVal^2 * cyc.mu;
+  fi;
   for i in [1 .. N] do
     if IsBound(pw[i]) then
       res.roots[i] := rec( kind := pw[i].kind, j := pw[i].j, c := pw[i].c );
@@ -1008,26 +1099,14 @@ RECOG.Omega_DirectGoingUpWords := function(f, d, type, data, F)
   zE := trans("Z");
   zEi := zE^-1;
   T1 := trans("T1");
-  rho1 := T1^-1 * element(data.plans.rho1) * T1;
-  if data.fixPow > 0 then
-    rho1 := rho1^power(data.fixPow);
-  fi;
   rho2 := zEi * element(data.plans.rho2) * zE;
-  c := G * rho1 * rho2;
-  ci := c^-1;
-  cpow := function(k)
-    if k >= 0 then
-      return c^k;
-    fi;
-    return ci^-k;
-  end;
 
   # the transporters of the centres b_1, b_2, f_1 / beta0, f_2 / beta0,
-  # and the commutator rho(P_1, lambda P_2) of rho(P_1, lambda w) and
-  # rho(P_2, y) (see RECOG.Omega_DirectGoingUpData)
-  centreT := [zE, zE * c];
-  centreT[3] := trans("F") * cpow(data.fpow);
-  centreT[4] := centreT[3] * c;
+  # P, P g, and the commutator rho(P_1, lambda P_2) of rho(P_1, lambda w)
+  # and rho(P_2, y) (see RECOG.Omega_DirectGoingUpData)
+  centreT := [];
+  centreT[5] := T1;
+  centreT[6] := T1 * G;
   ks := rec();
   rhoX := function(name, lambda)
     local rr, T1, T2, R;
@@ -1040,6 +1119,28 @@ RECOG.Omega_DirectGoingUpWords := function(f, d, type, data, F)
     R := T1^-1 * seed(lambda * rr.a) * T1;
     return R^-1 * ks.(name)^-1 * R * ks.(name);
   end;
+
+  if IsBound(data.plans.rho1) then
+    rho1 := T1^-1 * element(data.plans.rho1) * T1;
+  else
+    rho1 := rhoX("fix", data.fixScale);
+  fi;
+  if data.fixPow > 0 then
+    rho1 := rho1^power(data.fixPow);
+  fi;
+  c := G * rho1 * rho2;
+  ci := c^-1;
+  cpow := function(k)
+    if k >= 0 then
+      return c^k;
+    fi;
+    return ci^-k;
+  end;
+  centreT[1] := zE;
+  centreT[2] := zE * c;
+  centreT[3] := trans("F") * cpow(data.fpow);
+  centreT[4] := centreT[3] * c;
+
   rbb := lambda -> rhoX("bb", lambda);
   rbf := lambda -> rhoX("bf", lambda * beta0);
   rfb := lambda -> rhoX("fb", lambda * beta0);
