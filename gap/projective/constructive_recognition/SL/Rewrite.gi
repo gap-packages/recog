@@ -26,19 +26,20 @@
 # root elements on generators with memory of a trivial group, as only the
 # words matter, cyc = v (d odd) or v x (d even), which permutes the
 # lines <v_1>, ..., <v_d> in one cycle, and next, the index cyc maps to 1.
-# For d = 2 there is one step and no conjugation, so no cyc. Since the
-# memory of these generators grows with every call, callers replace the
-# record after a while.
+# Since the memory of these generators grows with every call, callers
+# replace the record after a while. For d = 2, RECOG.SL2_Rewrite needs
+# only the basis z^(2k) of GF(q) over GF(p), z = Z(q).
 RECOG.SL_RewriteSetup := function(d, f)
   local Y, std, res;
 
+  if d = 2 then
+    return rec( d := 2, count := 0, p := Characteristic(f),
+                basis := Basis(f, List([0 .. DegreeOverPrimeField(f) - 1],
+                                       k -> Z(Size(f))^(2 * k))) );
+  fi;
   Y := GeneratorsWithMemory(ListWithIdenticalEntries(5, ()));
   std := RECOG.ClassicalStandardGenerators("SL", d, f);
   res := rec( R := RECOG.SL_RootElements(Y, d, f), count := 0 );
-  if d = 2 then
-    res.next := 2;
-    return res;
-  fi;
   if IsOddInt(d) then
     res.cyc := Y[4];
     res.cycmat := std.v;
@@ -62,8 +63,11 @@ end;
 RECOG.SL_Rewrite := function(W, g)
   local R, n, f, next, L, Rt, colOp, rowOp, k, c, j, r, i;
 
-  R := W.R;
   n := NrRows(g);
+  if n = 2 then
+    return RECOG.SL2_Rewrite(W, g);
+  fi;
+  R := W.R;
   f := R.f;
   g := MutableCopyMat(g);
   next := W.next;
@@ -129,4 +133,65 @@ RECOG.SL_Rewrite := function(W, g)
 
   Assert(1, IsOne(g));
   return SLPOfElm(L.word() * Rt.word()^-1);
+end;
+
+# RECOG.SL_Rewrite for d = 2, as one word in s, t, delta: for c = g[2, 1]
+# nonzero, g = E12((a - 1) / c) E21(c) E12((d - 1) / c) with a = g[1, 1],
+# d = g[2, 2]; otherwise g = s^-1 (s g). E21(c) = s^-1 E12(-c) s and
+# E12(sum_k c_k z^(2k)) = t^c_0 delta t^c_1 delta ... t^c_m delta^-m, as
+# delta^k t delta^-k = E12(z^(2k)).
+RECOG.SL2_Rewrite := function(W, g)
+  local word, mul, e12;
+
+  word := [];
+  # word := word * gen^e, merged with the last factor
+  mul := function(gen, e)
+    local n;
+    n := Length(word);
+    if e = 0 then
+      return;
+    elif n > 0 and word[n - 1] = gen then
+      word[n] := word[n] + e;
+      if word[n] = 0 then
+        Remove(word);
+        Remove(word);
+      fi;
+    else
+      Append(word, [gen, e]);
+    fi;
+  end;
+  e12 := function(lambda)
+    local coeffs, m, k, c;
+    if IsZero(lambda) then
+      return;
+    fi;
+    coeffs := List(Coefficients(W.basis, lambda), IntFFE);
+    m := Last(Filtered([1 .. Length(coeffs)], k -> coeffs[k] <> 0));
+    for k in [1 .. m] do
+      if k > 1 then
+        mul(3, 1);
+      fi;
+      # t has order p
+      c := coeffs[k];
+      if 2 * c > W.p then
+        c := c - W.p;
+      fi;
+      mul(2, c);
+    od;
+    mul(3, 1 - m);
+  end;
+
+  if IsZero(g[2, 1]) then
+    mul(1, -1);
+    g := [g[2], -g[1]];
+  fi;
+  e12((g[1, 1] - 1) / g[2, 1]);
+  mul(1, -1);
+  e12(-g[2, 1]);
+  mul(1, 1);
+  e12((g[2, 2] - 1) / g[2, 1]);
+  if word = [] then
+    word := [1, 0];
+  fi;
+  return StraightLineProgram([word], 5);
 end;
