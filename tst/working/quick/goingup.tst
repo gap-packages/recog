@@ -286,6 +286,33 @@ gap> ForAll([[4, 9], [6, 9], [6, 4], [8, 9], [8, 16], [10, 9], [10, 4],
 >           c -> CallFuncList(CheckSUDirectGoingUp, c));
 true
 
+# The direct GoingUp for orthogonal groups gives the standard generators
+# relative to the basis it returns
+gap> CheckOmegaDirectGoingUp := function(type, d, q)
+>     local f, B, init, std, gens, G, res;
+>     f := GF(q);
+>     B := RandomInvertibleMat(d, f);
+>     init := List(RECOG.ClassicalStandardGenerators("O+", 6, f).all,
+>                  x -> B^-1 * RECOG.GoingUpEmbed(x, d, f) * B);
+>     std := RECOG.ClassicalStandardGenerators(type, d, f).all;
+>     gens := Concatenation(init, List(std, x -> B^-1 * x * B));
+>     G := GroupWithMemory(Group(gens));
+>     res := RECOG.Omega_DirectGoingUp(G, type,
+>                rec( slp := StraightLineProgram(
+>                                [List([1 .. Length(init)], i -> [i, 1])],
+>                                Length(gens)),
+>                     bas := B, n := 6 ));
+>     return List(ResultOfStraightLineProgram(res.slp, gens),
+>                 x -> res.bas * x * res.bas^-1) = std;
+> end;;
+gap> ForAll([["O+", 6, 3], ["O+", 8, 3], ["O+", 10, 5], ["O+", 12, 9],
+>            ["O+", 20, 3], ["O+", 8, 2], ["O+", 10, 4], ["O+", 14, 8],
+>            ["O-", 8, 3], ["O-", 10, 25], ["O-", 16, 7], ["O-", 8, 2],
+>            ["O-", 12, 16], ["O", 7, 3], ["O", 9, 5], ["O", 11, 27],
+>            ["O", 21, 3], ["O+", 8, 343], ["O-", 8, 1024]],
+>           c -> CallFuncList(CheckOmegaDirectGoingUp, c));
+true
+
 # RECOG.MinimalPolynomialOfSequence finds the recurrence of order L which
 # gives 2n terms from the start 0, ..., 0, 1
 gap> CheckRecurrence := function(q, n, L)
