@@ -1713,6 +1713,13 @@ function(recognise)
        return NeverApplicable;
     fi;
 
+    # q even: a preserved quadratic form makes G orthogonal, not (Sp, d, q)
+    # in the sense of [NP99, Definition 2.4]
+    if recognise.QuadraticForm <> false then
+        recognise.isSpContained := false;
+        return NeverApplicable;
+    fi;
+
     if d > 8 then
         return NeverApplicable;
     fi;
