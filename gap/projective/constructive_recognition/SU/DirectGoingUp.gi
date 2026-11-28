@@ -892,13 +892,20 @@ RECOG.SU_DirectGoingUpWords := function(f, d, data, F)
           * si * rhoW(b * A^(q0 - 1) / alpha^q0, A / norm)];
 end;
 
+# The number of elements g h, h in H, which the direct GoingUp tries after
+# a random g before it draws another one, as for Sp (see
+# RECOG.Sp_DirectGoingUpCheapTries)
+RECOG.SU_DirectGoingUpCheapTries := 12;
+
 # The direct GoingUp for SU: <G> and <init> are as in RECOG.GoingUp, with
 # init.n = 4, and so is the record returned, except that `bas` does not
 # start with vectors of init.bas.
 RECOG.SU_DirectGoingUp := function(G, init)
-  local f, d, bas, basi, N, gm, data, words;
+  local f, q, d, bas, basi, N, F, hs, basU, basiU, k, gm, g, word, i, data,
+        words;
 
   f := DefaultFieldOfMatrixGroup(G);
+  q := Size(f);
   d := DimensionOfMatrixGroup(G);
   if d = 4 then
     return rec( slp := init.slp, bas := init.bas );
@@ -907,17 +914,39 @@ RECOG.SU_DirectGoingUp := function(G, init)
   ConvertToMatrixRep(bas, f);
   basi := bas^-1;
 
-  N := RECOG.SU_DirectGoingUpPowers(d, Size(f));
+  N := RECOG.SU_DirectGoingUpPowers(d, q);
+  F := GeneratorsWithMemory(ListWithIdenticalEntries(8, ()));
+  # h - 1 on U for the standard generators h = s, t, delta, u, x, y of H
+  # (v = u in degree 4), by their positions
+  hs := [1, 2, 3, 4, 6, 7];
+  words := RECOG.ClassicalStandardGenerators("SU", 4, f).all;
+  hs := List(hs, i -> [i, words[i] - One(words[i])]);
+  basU := bas{[1 .. 4]};
+  basiU := TransposedMat(basi){[1 .. 4]};
+  k := RECOG.SU_DirectGoingUpCheapTries;
   repeat
-    gm := PseudoRandom(G);
-    data := RECOG.SU_DirectGoingUpData(f, d, StripMemory(gm), bas, basi, N);
+    if k = RECOG.SU_DirectGoingUpCheapTries then
+      gm := PseudoRandom(G);
+      g := StripMemory(gm);
+      word := F[8];
+      k := 0;
+    else
+      # g h for the next of these h, in turn: O(d^2) and one node, as
+      # h - 1 vanishes on U^perp and has its image in U
+      i := k mod Length(hs) + 1;
+      k := k + 1;
+      g := g + (TransposedMat(List(basiU, c -> g * c)) * hs[i][2]) * basU;
+      ConvertToMatrixRep(g, q);
+      word := word * F[hs[i][1]];
+    fi;
+    data := RECOG.SU_DirectGoingUpData(f, d, g, bas, basi, N);
     if IsString(data) then
       Info(InfoRecog_ClassicalNatural, 3, "GoingUp: ", data);
     fi;
   until IsRecord(data);
 
   words := RECOG.SU_DirectGoingUpWords(f, d, data,
-               GeneratorsWithMemory(ListWithIdenticalEntries(8, ())));
+               Concatenation(F{[1 .. 7]}, [word]));
   return rec( slp := CompositionOfStraightLinePrograms(SLPOfElms(words),
                          IntegratedStraightLineProgram(
                              [init.slp, SLPOfElms([gm])])),

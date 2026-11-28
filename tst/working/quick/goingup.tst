@@ -291,6 +291,23 @@ gap> ForAll([[5, 9], [5, 4], [7, 9], [7, 16], [9, 9], [9, 4], [11, 25],
 >           c -> CallFuncList(CheckSUDirectGoingUp, c));
 true
 
+# also if it has to try all the g h, and another random g
+gap> data := RECOG.SU_DirectGoingUpData;;
+gap> skip := 0;;
+gap> RECOG.SU_DirectGoingUpData := function(arg)
+>     skip := skip - 1;
+>     if skip >= 0 then
+>         return "skipped";
+>     fi;
+>     return CallFuncList(data, arg);
+> end;;
+gap> ForAll([1 .. 2 * RECOG.SU_DirectGoingUpCheapTries + 3], function(n)
+>     skip := n;
+>     return CheckSUDirectGoingUp(8 + n mod 2, 9);
+> end);
+true
+gap> RECOG.SU_DirectGoingUpData := data;;
+
 # RECOG.MinimalPolynomialOfSequence finds the recurrence of order L which
 # gives 2n terms from the start 0, ..., 0, 1
 gap> CheckRecurrence := function(q, n, L)
