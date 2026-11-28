@@ -396,6 +396,16 @@ gap> ForAll([[1, 3], [2, 3], [3, 3], [7, 3], [40, 3], [9, 5], [30, 5],
 >           c -> ForAll([1 .. 5], i -> CallFuncList(CheckPol, c) = true));
 true
 
+# Over a field with more than 256 elements RECOG.Pol makes a GF(2)-compressed
+# list plain: x is a factor of a polynomial over GF(512)
+gap> v := [0 * Z(2), Z(2)^0];; ConvertToVectorRep(v, 2);;
+gap> g := RECOG.Pol(GF(512), v);;
+gap> IsPlistRep(g);
+true
+gap> RECOG.PolInverseMod(RECOG.Pol(GF(512), [Z(512), Z(512)]), g)
+>    = [Z(512)^-1];
+true
+
 # RECOG.Form_NormPreimage solves z^(q^k+1) = a in the field F[x]/(f) of
 # each irreducible factor f = f^dagger of 20 characteristic polynomials
 # from SU(d,q), q odd
