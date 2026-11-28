@@ -52,7 +52,13 @@
 ##      to three after it hold. s only changes the part in U, which E(y')
 ##      then corrects. A step for which no s works is postponed, and if
 ##      only such steps are left, a helper step is applied before and after
-##      them.
+##      them. This gives the transvection T(e, 1) = E(r), as H has none.
+##      Then <H, T(e, 1)> = Sp(U), and the other elements of Q are built
+##      over it: Q is the group of the R(w, lambda), conjugation keeps
+##      lambda, R(v, lambda) R(s, 0) = R(v + s, lambda + beta(v, s)), and
+##      for D in L_i the element R(D/a, beta(A, D)/a^2) for p_i instead of
+##      e fixes P_i and maps A to A + D if a <> 0. So D_i runs through all
+##      of L_i, and E(s) is only needed where a = 0.
 ##   2. e must be cyclic for g, and the characteristic polynomial chi of g
 ##      squarefree; the beta(e, e g^k), 0 < k <= d, decide both and give
 ##      chi. Then chi(1) <> 0. RECOG.Form_IsotropicKrylovPolynomial gives
@@ -77,9 +83,8 @@
 ##      w0 + b_2, so x = R(b_2, 0) is E(w0) E(w0)^k times a transvection
 ##      T(e, .), and u is a word in s, s^v and x.
 ##
-##  So three elements of Q are needed: E(w_z + a_z r) for z, R, and the
-##  transvection T(e, 1) = E(r), as H has none. If g fails, g h is tried
-##  next, for h in H.
+##  So three elements of Q are needed: T(e, 1), R(w_z, beta(f_1, e')) for
+##  z, and R. If g fails, g h is tried next, for h in H.
 ##
 #############################################################################
 
@@ -87,6 +92,10 @@
 # even, tries: each gives three vectors, U five, and d independent ones
 # are needed
 RECOG.SpEven_DirectGoingUpPowers := {d, q} -> QuoInt(d, 3) + 6;
+
+# The number of powers for R(w_z, l_z) and R, built over Sp(6,q): each
+# gives four vectors
+RECOG.SpEven_DirectGoingUpSp6Powers := {d, q} -> QuoInt(d, 4) + 6;
 
 # The number of helper steps which RECOG.SpEven_DirectGoingUpData puts in
 # per element of Q before it gives up on g
@@ -100,10 +109,12 @@ RECOG.SpEven_DirectGoingUpHelpers := 6;
 #  - `kappa`: kappa
 #  - `maps`: for each power i, fail if p_i = e, else [kind, j, c] for the
 #    root element b_i = kind(j, c) of H, an involution with e b_i = p_i
-#  - `Z`, `R`, `T`: for E(w_z + a_z r), R and E(r), a record with the list
-#    `items` of the factors in order, ["inject", s] for E(s) and
-#    ["step", i, y] for the conjugation by g^-i b_i E(y) b_i g^i, and the
-#    vector `rem` in U of the last factor E(rem)
+#  - `T`: for E(r), a record with the list `items` of the factors in
+#    order, ["inject", s] for E(s) and ["step", i, y] for the conjugation
+#    by g^-i b_i E(y) b_i g^i, and the vector `rem` in U of the last factor
+#    E(rem)
+#  - `Z`, `R`: the same for R(w_z, l_z) and R, with [y, lambda] for
+#    R(y, lambda) in place of y
 #  - `x`: a record with the kind "See" or "Mj1" and the index j of the
 #    root element E(w0) of H, and `b` = beta(w0, b_2); or, if that is 0
 #    for all four w0, with `a` = beta(w0, b_(m+2))/kappa, see
@@ -113,9 +124,10 @@ RECOG.SpEven_DirectGoingUpData := function(f, d, g, B, Bi, N)
         K, i, top, BiU, seq, co, chi, x, Kinv, a, a0, o, extend, S, pc, k,
         val, vec, ppol, epp, eppB, yB, kappa, KB, th, sig, phi, Lg, acc,
         lam, wz, lz, applyZinv, wR, targets, P, blocks, block, rowOf,
-        maps, pvec, bmat, kinds, kk, c, p, L, rows, where, D, T, solve,
+        maps, pvec, bmat, kinds, kk, c, p, L, rows, where, D, solve,
         orbitCoords, helper, plan, res, name, bp, x1, x2, x3, x4, bt, wzo,
-        y1, y3, y4, basis, b2, cand, t;
+        y1, y3, y4, basis, b2, cand, t, rows6, where6, helper6, solve6,
+        plan6, solver, stepsOf, projection;
 
   q := Size(f);
   zero := Zero(f);
@@ -244,8 +256,7 @@ RECOG.SpEven_DirectGoingUpData := function(f, d, g, B, Bi, N)
   wR := applyZinv(vec((ppol * UnivariatePolynomial(f,
                                Concatenation([zero], co{[m + 2 .. d]})))
                       mod chi) * Bi / kappa);
-  targets := rec( Z := [wz, sqrt(lz + theta(wz))],
-                  R := [wR, sqrt(co[m + 1] / kappa + theta(wR))],
+  targets := rec( Z := [wz, lz], R := [wR, co[m + 1] / kappa],
                   T := [Zero(e1), one] );
 
   # blocks[N+1+k] is the matrix on U of the projection of u g^k to U,
@@ -328,25 +339,30 @@ RECOG.SpEven_DirectGoingUpData := function(f, d, g, B, Bi, N)
       Add(helper, [i, L[2]]);
     fi;
   od;
-  ConvertToMatrixRep(rows, q);
-  T := SemiEchelonMatTransformation(rows);
-  solve := function(w)
-    local c, col, k;
-    w := ShallowCopy(w);
-    c := ListWithIdenticalEntries(Length(T.vectors), zero);
-    for col in [1 .. d + 1] do
-      k := T.heads[col];
-      if k > 0 and not IsZero(w[col]) then
-        c[k] := w[col];
-        AddRowVector(w, T.vectors[k], -c[k]);
+  # the coefficients of w as a combination of <rows>, or fail
+  solver := function(rows)
+    local T;
+    ConvertToMatrixRep(rows, q);
+    T := SemiEchelonMatTransformation(rows);
+    return function(w)
+      local c, col, k;
+      w := ShallowCopy(w);
+      c := ListWithIdenticalEntries(Length(T.vectors), zero);
+      for col in [1 .. Length(w)] do
+        k := T.heads[col];
+        if k > 0 and not IsZero(w[col]) then
+          c[k] := w[col];
+          AddRowVector(w, T.vectors[k], -c[k]);
+        fi;
+      od;
+      if not IsZero(w) then
+        return fail;
       fi;
-    od;
-    if not IsZero(w) then
-      return fail;
-    fi;
-    ConvertToVectorRep(c, q);
-    return c * T.coeffs;
+      ConvertToVectorRep(c, q);
+      return c * T.coeffs;
+    end;
   end;
+  solve := solver(rows);
   orbitCoords := function(t)
     local w;
     w := Concatenation(K * (Bi * (J * t[1])), [t[2]]);
@@ -354,16 +370,10 @@ RECOG.SpEven_DirectGoingUpData := function(f, d, g, B, Bi, N)
     return w;
   end;
 
-  # the record for E(t[1] + t[2] r), or a string saying why there is none
-  plan := function(t)
-    local sol, steps, k, last, contrib, items, injected, projection,
-          realize, queue, stalled, helpers, i, D, A, cand, kmax, cols, rhs,
-          c0, cp, A0, prev, u, ker, sigma, pts, s, rem;
-
-    sol := solve(orbitCoords(t));
-    if sol = fail then
-      return "span test failed";
-    fi;
+  # the steps (i, D) of the solution <sol> for the unknowns <where>, one
+  # per power
+  stepsOf := function(sol, where)
+    local steps, k, last;
     steps := [];
     for k in [1 .. Length(where)] do
       if IsZero(sol[k + 5]) then
@@ -376,22 +386,38 @@ RECOG.SpEven_DirectGoingUpData := function(f, d, g, B, Bi, N)
         Add(steps, [where[k][1], sol[k + 5] * where[k][2]]);
       fi;
     od;
+    return steps;
+  end;
+  # the projection of v g^-i to U, for v the sum of the D g^k of the [k, D]
+  # in <contrib> and <extra>
+  projection := function(contrib, i, extra)
+    local A, y;
+    A := Zero(id6[1]);
+    for y in contrib do
+      A := A + y[2] * block(y[1] - i);
+    od;
+    for y in extra do
+      A := A + y[2] * block(y[1] - i);
+    od;
+    return A;
+  end;
+
+  # the record for E(t[1] + t[2] r), or a string saying why there is none
+  plan := function(t)
+    local sol, steps, k, contrib, items, injected, realize, queue, stalled,
+          helpers, i, D, A, cand, kmax, cols, rhs, c0, cp, A0, prev, u, ker,
+          sigma, pts, s, rem;
+
+    sol := solve(orbitCoords(t));
+    if sol = fail then
+      return "span test failed";
+    fi;
+    steps := stepsOf(sol, where);
 
     # contrib: the [k, v] for the summands v g^k of the vector reached
     contrib := [];
     items := [];
     injected := Zero(id6[1]);
-    projection := function(i, extra)
-      local A, y;
-      A := Zero(id6[1]);
-      for y in contrib do
-        A := A + y[2] * block(y[1] - i);
-      od;
-      for y in extra do
-        A := A + y[2] * block(y[1] - i);
-      od;
-      return A;
-    end;
     realize := function(i, D, A)
       Add(items, ["step", i, (D / form6(A, pvec[i])) * bmat[i]]);
       Add(contrib, [i, D]);
@@ -407,7 +433,7 @@ RECOG.SpEven_DirectGoingUpData := function(f, d, g, B, Bi, N)
     while queue <> [] do
       i := queue[1][1];
       D := queue[1][2];
-      A := projection(i, []);
+      A := projection(contrib, i, []);
       if not IsZero(form6(A, pvec[i]))
          and IsZero(form6(A, D) + theta6(D)) then
         realize(i, D, A);
@@ -430,7 +456,7 @@ RECOG.SpEven_DirectGoingUpData := function(f, d, g, B, Bi, N)
         for k in [1 .. kmax] do
           i := queue[k][1];
           D := queue[k][2];
-          A0 := projection(i, prev);
+          A0 := projection(contrib, i, prev);
           u := block(-i){[3 .. 6]};
           Add(cols, u * (J6 * D));
           Add(rhs, form6(A0, D) + theta6(D));
@@ -476,7 +502,8 @@ RECOG.SpEven_DirectGoingUpData := function(f, d, g, B, Bi, N)
       Add(contrib, [0, s]);
       injected := injected + s;
       for k in [1 .. kmax + 1] do
-        realize(queue[k][1], queue[k][2], projection(queue[k][1], []));
+        realize(queue[k][1], queue[k][2],
+                projection(contrib, queue[k][1], []));
       od;
       queue := queue{[kmax + 2 .. Length(queue)]};
       stalled := 0;
@@ -490,9 +517,122 @@ RECOG.SpEven_DirectGoingUpData := function(f, d, g, B, Bi, N)
     return rec( items := items, rem := rem );
   end;
 
+  # Over Sp(6,q) = <H, T(e, 1)> a step is R(D/a, beta(A, D)/a^2) for p_i
+  # instead of e, with D in all of L_i, and only beta(A, p_i) <> 0 is
+  # needed: the unknowns of the system for R(w, lambda)
+  rows6 := List([1, 3, 4, 5, 6], l -> rowOf(0, id6[l]));
+  where6 := [];
+  helper6 := [];
+  for i in [1 .. Minimum(N, RECOG.SpEven_DirectGoingUpSp6Powers(d, q))] do
+    if pvec[i] = fail then
+      continue;
+    fi;
+    L := NullspaceMat(TransposedMat([J6 * P[i], J6 * pvec[i]]));
+    for D in L do
+      Add(rows6, rowOf(i, D));
+      Add(where6, [i, D]);
+    od;
+    if Length(helper6) < RECOG.SpEven_DirectGoingUpHelpers then
+      Add(helper6, [i, L[1]]);
+    fi;
+  od;
+  solve6 := solver(rows6);
+
+  # the record for R(t[1], t[2]), or a string saying why there is none. The
+  # element reached is R(v, lambda); a step changes v only, and an
+  # injection R(s, 0) adds beta(v, s) to lambda.
+  plan6 := function(t)
+    local sol, steps, contrib, items, injected, lambda, realize, queue,
+          stalled, helpers, i, A, kmax, cols, rhs, prev, k, cand, s, rem;
+
+    sol := solve6(K * (Bi * (J * t[1])));
+    if sol = fail then
+      return "span test failed";
+    fi;
+    steps := stepsOf(sol, where6);
+    contrib := [];
+    items := [];
+    injected := Zero(id6[1]);
+    lambda := zero;
+    realize := function(i, D, A)
+      local a;
+      a := form6(A, pvec[i]);
+      Add(items, ["step", i, [(D / a) * bmat[i], form6(A, D) / a^2]]);
+      Add(contrib, [i, D]);
+    end;
+
+    # as in plan, with R(s, 0) chosen so that beta(A, p_i) = 1 for the
+    # first kmax steps
+    queue := ShallowCopy(steps);
+    stalled := 0;
+    helpers := 0;
+    while queue <> [] do
+      i := queue[1][1];
+      A := projection(contrib, i, []);
+      if not IsZero(form6(A, pvec[i])) then
+        realize(i, queue[1][2], A);
+        Remove(queue, 1);
+        stalled := 0;
+        continue;
+      fi;
+      cand := fail;
+      kmax := Minimum(4, Length(queue));
+      while cand = fail and kmax > 0 do
+        cols := [];
+        rhs := [];
+        prev := [];
+        for k in [1 .. kmax] do
+          i := queue[k][1];
+          Add(cols, block(-i){[3 .. 6]} * (J6 * pvec[i]));
+          Add(rhs, one - form6(projection(contrib, i, prev), pvec[i]));
+          Add(prev, queue[k]);
+        od;
+        cand := SolutionMat(TransposedMat(cols), rhs);
+        kmax := kmax - 1;
+      od;
+      if cand = fail then
+        if stalled >= Length(queue) then
+          helpers := helpers + 1;
+          if helpers > Length(helper6) then
+            return "no injection found";
+          fi;
+          queue := Concatenation([helper6[helpers]], queue,
+                                 [helper6[helpers]]);
+          stalled := 0;
+          continue;
+        fi;
+        Add(queue, Remove(queue, 1));
+        stalled := stalled + 1;
+        continue;
+      fi;
+      s := Concatenation([zero, zero], cand);
+      lambda := lambda + form6(projection(contrib, 0, []), s);
+      Add(items, ["inject", [s, zero]]);
+      Add(contrib, [0, s]);
+      injected := injected + s;
+      for k in [1 .. kmax + 1] do
+        realize(queue[k][1], queue[k][2],
+                projection(contrib, queue[k][1], []));
+      od;
+      queue := queue{[kmax + 2 .. Length(queue)]};
+      stalled := 0;
+    od;
+
+    rem := sol{[1 .. 5]} * id6{[1, 3, 4, 5, 6]} - injected;
+    Assert(1, Sum(steps, y -> rowOf(y[1], y[2]), rowOf(0, injected + rem))
+              = K * (Bi * (J * t[1])));
+    return rec( items := items,
+                rem := [rem, t[2] + lambda
+                             + form6(projection(contrib, 0, []), rem)] );
+  end;
+
   res := rec( kappa := kappa, maps := maps );
-  for name in ["Z", "R", "T"] do
-    res.(name) := plan(targets.(name));
+  for name in ["T", "Z", "R"] do
+    if name = "T" then
+      res.(name) := plan(targets.(name));
+    else
+      res.(name) := plan6(targets.(name));
+    fi;
     if IsString(res.(name)) then
       return res.(name);
     fi;
@@ -558,7 +698,7 @@ end;
 RECOG.SpEven_DirectGoingUpWords := function(f, d, data, F)
   local q, one, m, gamma, ext, kappa, RF, id, G, Gi, powers, power, times,
         root, siegels, siegel, bword, xs, X, links, link, element,
-        T0, Le, Lf, weyl, z, c, cm, s, t, delta, v, w0, k, x, u;
+        T0, Le, Lf, weyl, radical, z, c, cm, s, t, delta, v, w0, k, x, u;
 
   q := Size(f);
   one := One(f);
@@ -650,42 +790,46 @@ RECOG.SpEven_DirectGoingUpWords := function(f, d, data, F)
     return links.(key);
   end;
 
-  # E(w) for the record <target> of RECOG.SpEven_DirectGoingUpData: the
-  # E(s) of the injections, each conjugated by the product k_j ... k_r of
-  # the steps after it, k_j = X_(i_j)^-1 E(y_j) X_(i_j); with
-  # M_j = E(y_j) X_(i_j) X_(i_(j+1))^-1 M_(j+1) that product is
+  # The element of Q for the record <target> of
+  # RECOG.SpEven_DirectGoingUpData, whose factors are the words <word>(y):
+  # those of the injections, each conjugated by the product k_j ... k_r of
+  # the steps after it, k_j = X_(i_j)^-1 word(y_j) X_(i_j); with
+  # M_j = word(y_j) X_(i_j) X_(i_(j+1))^-1 M_(j+1) that product is
   # X_(i_j)^-1 M_j
-  element := function(target)
+  element := function(target, word)
     local items, res, M, next, n, item;
     items := target.items;
-    res := [siegel(target.rem)];
+    res := [word(target.rem)];
     M := id;
     next := fail;
     for n in [Length(items), Length(items) - 1 .. 1] do
       item := items[n];
       if item[1] = "step" then
         if next = fail then
-          M := times([siegel(item[3]), X(item[2])[1]]);
+          M := times([word(item[3]), X(item[2])[1]]);
         else
-          M := times([siegel(item[3]), link(item[2], next), M]);
+          M := times([word(item[3]), link(item[2], next), M]);
         fi;
         next := item[2];
       else
-        Add(res, siegel(item[2])^times([X(next)[2], M]));
+        Add(res, word(item[2])^times([X(next)[2], M]));
       fi;
     od;
     return times(Reversed(res));
   end;
 
   # T(e, lambda) as a root element "Le": T(e, 1)^(delta^k) = T(e, gamma^(2k))
-  T0 := element(data.T);
+  T0 := element(data.T, siegel);
   RF.Le := List([0 .. ext - 1], k -> T0^(RF.torus^k));
   RF.bases.Le := Basis(f, List([0 .. ext - 1], k -> gamma^(2 * k)));
   RF.powers.Le := [];
   Le := l -> RECOG.Form_RootElement(RF, "Le", 2, l);
 
-  z := RF.s * RF.("s'") * element(data.Z);
-  c := z * G * z^-1 * element(data.R);
+  # R(y, lambda) = E(y) T(e, lambda + theta(y)) for y in U meet e^perp
+  radical := y -> times([siegel(y[1]),
+                         Le(y[2] + y[1]{[3, 5]} * y[1]{[4, 6]})]);
+  z := RF.s * RF.("s'") * element(data.Z, radical);
+  c := z * G * z^-1 * element(data.R, radical);
 
   # T(b_(m+1)/kappa, l), and the map b_1 -> l b_(m+1)/kappa,
   # b_(m+1)/kappa -> b_1/l
