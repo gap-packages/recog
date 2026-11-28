@@ -32,9 +32,9 @@ gap> ForAll([4, 9, 19], q -> ForAll([1 .. 20], i ->
 >        RecogniseClassical(Sp(4, q)).isSpContained = true));
 true
 
-# Sp(4,17): R = 9, so the first factor must avoid the 2 elements of order 3
+# Sp(4,17): R = 9; the lower bound leaves out the pairs with a part of order 3
 gap> RECOG.Degree4WitnessProportion("symplectic", 17);
-1/18
+1/27
 gap> ForAll([1 .. 20], i ->
 >        RecogniseClassical(Sp(4, 17)).isSpContained = true);
 true

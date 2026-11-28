@@ -2955,7 +2955,7 @@ end;
 # ("symplectic") or NonGenericOrthogonalPlus ("orthogonalplus") needs in
 # Sp(4,q) or Omega^+(4,q); 0 if that test uses no such witness for this q
 RECOG.Degree4WitnessProportion := function(type, q)
-    local p, a, R, n, k, thr, Torus;
+    local p, a, R, k, thr, Torus;
     p := SmallestRootInt(q);
     a := LogInt(q, p);
     if type = "symplectic" then
@@ -2965,15 +2965,15 @@ RECOG.Degree4WitnessProportion := function(type, q)
         fi;
         # Large special ppd(4,q;2)-elements are the regular elements (x, y) of
         # a torus C_{q+1}^2, |N(T)| = 8(q+1)^2, whose parts in the ppd part
-        # C_R are nontrivial with y <> x^(+-1), and for 3 | R the part x of
-        # the first factor is not of order 3: R-1 choices of x, less the 2 of
-        # order 3, and R-3 of y, as R is odd
+        # C_R are nontrivial with y <> x^(+-1): (R-1)(R-3) pairs, as R is odd.
+        # IsPpdElementD2 tests largeness only on the first quadratic factor
+        # that Factors returns, so for 3 | R a pair with a part of order 3
+        # may fail. Without those pairs, (R-3)(R-5) remain, a lower bound.
         R := PrimitivePrimeDivisors(2*a, p).ppds;
-        n := R - 1;
         if R mod 3 = 0 then
-            n := n - 2;
+            return (R - 3) * (R - 5) / (8 * R^2);
         fi;
-        return n * (R - 3) / (8 * R^2);
+        return (R - 1) * (R - 3) / (8 * R^2);
     fi;
 
     # type = "orthogonalplus"
