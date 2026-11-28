@@ -262,7 +262,7 @@ gap> ForAll([1 .. 2 * RECOG.Sp_DirectGoingUpCheapTries + 3], function(n)
 true
 gap> RECOG.Sp_DirectGoingUpData := data;;
 
-# RECOG.SU_DirectGoingUp does the same from SU(4,q0), q = q0^2, d even
+# RECOG.SU_DirectGoingUp does the same from SU(4,q0), q = q0^2
 gap> CheckSUDirectGoingUp := function(d, q)
 >     local f, B, init, std, gens, G, res;
 >     f := GF(q);
@@ -283,6 +283,11 @@ gap> CheckSUDirectGoingUp := function(d, q)
 gap> ForAll([[4, 9], [6, 9], [6, 4], [8, 9], [8, 16], [10, 9], [10, 4],
 >            [12, 25], [14, 9], [16, 4], [20, 9], [22, 16], [30, 9],
 >            [8, 49], [6, 64], [6, 81], [6, 121], [6, 729], [6, 1024]],
+>           c -> CallFuncList(CheckSUDirectGoingUp, c));
+true
+gap> ForAll([[5, 9], [5, 4], [7, 9], [7, 16], [9, 9], [9, 4], [11, 25],
+>            [13, 9], [15, 4], [21, 9], [23, 16], [31, 9], [7, 49],
+>            [5, 64], [5, 81], [5, 121], [5, 729], [5, 1024]],
 >           c -> CallFuncList(CheckSUDirectGoingUp, c));
 true
 
