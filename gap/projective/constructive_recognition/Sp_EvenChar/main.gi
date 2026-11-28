@@ -17,14 +17,19 @@
 ##
 #############################################################################
 
+# Whether RECOG.FindStdGens_SpEven goes up by RECOG.SpEven_DirectGoingUp,
+# in one step, instead of RECOG.Sp_EvenGoingUp
+RECOG.SpEven_UseDirectGoingUp := false;
+
 # RECOG.FindStdGens_Sp for q even and d >= 6, except Sp(6,2), with <G>
 # having generators with memory ([EHNPR], 'Outline of the algorithm'):
 # GoingDown to Omega^+-(8,q) for the quadratic form which its generators
 # preserve (for d = 8 a stingray duo, see RECOG.Sp_EvenDuo8), the
 # FinalDescent of orthogonal groups to Omega^+(6,q), and the GoingUp of
-# RECOG.Sp_EvenGoingUp; for d = 6, RECOG.Sp_EvenOmega6 in place of the
-# first two. A FinalDescent which fails, also for want of a quadratic
-# form, restarts GoingDown, which has no naming test.
+# RECOG.Sp_EvenGoingUp or RECOG.SpEven_DirectGoingUp; for d = 6,
+# RECOG.Sp_EvenOmega6 in place of the first two. A FinalDescent which
+# fails, also for want of a quadratic form, restarts GoingDown, which has
+# no naming test.
 RECOG.FindStdGens_SpEven := function(G)
   local f, d, gens, form, down, B8, gram, quad, init, slp, bas, up;
 
@@ -72,6 +77,10 @@ RECOG.FindStdGens_SpEven := function(G)
 
   Info(InfoRecog_ClassicalNatural, 1, "Sp_n: going up");
   bas := RECOG.Form_CompleteStandardBasis(G, "Sp", bas, 6);
-  up := RECOG.Sp_EvenGoingUp(G, rec( slp := slp, bas := bas, n := 6 ));
+  if RECOG.SpEven_UseDirectGoingUp then
+    up := RECOG.SpEven_DirectGoingUp(G, rec( slp := slp, bas := bas, n := 6 ));
+  else
+    up := RECOG.Sp_EvenGoingUp(G, rec( slp := slp, bas := bas, n := 6 ));
+  fi;
   return rec( slpstd := up.slp, bas := up.bas, basi := up.bas^-1 );
 end;
