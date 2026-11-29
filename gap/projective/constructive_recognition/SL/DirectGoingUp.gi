@@ -82,9 +82,9 @@ RECOG.SL_DirectGoingUpPowers := {d, q} ->
 #    y_i, by increasing i
 #  - `lambda2`: w_2(f)
 RECOG.SL_DirectGoingUpData := function(f, d, g, e, fv, c1, c2, N)
-  local q, one, zero, K, i, top, Kinv, a, a0, phi, o, extend, E1, E2, alpha,
-        beta, F1, F2, D0, cand, row, rows, solveL, xs, r, sols, T, solve,
-        res, k, sol, Lmat;
+  local q, one, zero, K, i, top, solve, T, a, a0, phi, o, extend, E1, E2,
+        alpha, beta, F1, F2, D0, cand, row, rows, solveL, xs, r, sols, res,
+        k, sol, Lmat;
 
   q := Size(f);
   one := One(f);
@@ -97,14 +97,36 @@ RECOG.SL_DirectGoingUpData := function(f, d, g, e, fv, c1, c2, N)
   od;
   top := Remove(K);
   ConvertToMatrixRep(K, q);
-  Kinv := Inverse(K);
-  if Kinv = fail then
+
+  # the coefficients of w in the rows of the matrix with the semi-echelon
+  # form T, or fail
+  solve := function(T, w)
+    local c, col, k;
+    w := ShallowCopy(w);
+    c := ListWithIdenticalEntries(Length(T.vectors), zero);
+    for col in [1 .. d] do
+      k := T.heads[col];
+      if k > 0 and not IsZero(w[col]) then
+        c[k] := w[col];
+        AddRowVector(w, T.vectors[k], -c[k]);
+      fi;
+    od;
+    if not IsZero(w) then
+      return fail;
+    fi;
+    ConvertToVectorRep(c, q);
+    return c * T.coeffs;
+  end;
+
+  # a[j+1] = a_j, and f = sum_j phi[j+1] e g^j: two systems, which cost
+  # less than the inverse of K
+  T := SemiEchelonMatTransformation(K);
+  if Length(T.vectors) < d then
     return fail;
   fi;
-  # a[j+1] = a_j, and f = sum_j phi[j+1] e g^j
-  a := top * Kinv;
+  a := solve(T, top);
   a0 := a[1];
-  phi := fv * Kinv;
+  phi := solve(T, fv);
 
   # s[o+k] for -N <= k < N + d, from the s[o+k] with 0 <= k < d
   o := N + 1;
@@ -160,24 +182,7 @@ RECOG.SL_DirectGoingUpData := function(f, d, g, e, fv, c1, c2, N)
   rows := Concatenation([E2{[o .. o + d - 1]}], List(cand, row));
   ConvertToMatrixRep(rows, q);
   T := SemiEchelonMatTransformation(rows);
-  solve := function(w)
-    local c, col, k;
-    w := ShallowCopy(w);
-    c := ListWithIdenticalEntries(Length(T.vectors), zero);
-    for col in [1 .. d] do
-      k := T.heads[col];
-      if k > 0 and not IsZero(w[col]) then
-        c[k] := w[col];
-        AddRowVector(w, T.vectors[k], -c[k]);
-      fi;
-    od;
-    if not IsZero(w) then
-      return fail;
-    fi;
-    ConvertToVectorRep(c, q);
-    return c * T.coeffs;
-  end;
-  sols := List(xs, solve);
+  sols := List(xs, w -> solve(T, w));
   if fail in sols then
     return false;
   fi;
