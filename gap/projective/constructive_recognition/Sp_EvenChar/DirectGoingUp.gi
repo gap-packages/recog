@@ -88,18 +88,32 @@
 ##
 #############################################################################
 
+# A power g^i is left out if P_2 <> 0 = P_3 = ... = P_6, for about
+# (q - 1)/q^5 of the powers; the systems below get twice that many more
+# powers, else at q = 2 and d = 1000 the span test fails for most g
+RECOG.SpEven_DirectGoingUpLeftOut := {n, q} -> QuoInt(2 * n * (q - 1), q^5) + 2;
+
 # The number N of powers g^i which the direct GoingUp for Sp(<d>,<q>), q
 # even, tries: each gives three vectors, U five, and d independent ones
 # are needed
-RECOG.SpEven_DirectGoingUpPowers := {d, q} -> QuoInt(d, 3) + 6;
+RECOG.SpEven_DirectGoingUpPowers := function(d, q)
+  local n;
+  n := QuoInt(d, 3) + 6;
+  return n + RECOG.SpEven_DirectGoingUpLeftOut(n, q);
+end;
 
 # The number of powers for R(w_z, l_z) and R, built over Sp(6,q): each
 # gives four vectors
-RECOG.SpEven_DirectGoingUpSp6Powers := {d, q} -> QuoInt(d, 4) + 6;
+RECOG.SpEven_DirectGoingUpSp6Powers := function(d, q)
+  local n;
+  n := QuoInt(d, 4) + 6;
+  return n + RECOG.SpEven_DirectGoingUpLeftOut(n, q);
+end;
 
 # The number of helper steps which RECOG.SpEven_DirectGoingUpData puts in
-# per element of Q before it gives up on g
-RECOG.SpEven_DirectGoingUpHelpers := 6;
+# per element of Q before it gives up on g; with 6, "no injection found"
+# rejected 7 of 42 g at q = 2, d = 1000
+RECOG.SpEven_DirectGoingUpHelpers := 12;
 
 # The linear algebra of the direct GoingUp for the element <g> of
 # Sp(<d>,q), q = Size(<f>) even: the rows of <B> are a standard basis,
