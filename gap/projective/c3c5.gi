@@ -565,7 +565,10 @@ function(ri)
              dim, f, dim, b.field));
         # Do base change isomorphism:
         H := GroupWithGenerators(b.newgens);
-        hom := GroupHomByFuncWithData(G,H,RECOG.HomDoBaseAndFieldChange,b);
+        # An element of a projective node may carry a scalar from the
+        # larger field.
+        hom := GroupHomByFuncWithData(G,H,
+                   RECOG.HomDoBaseAndFieldChangeWithScalarFinding,b);
         SetIsInjective(hom,true);
         SetIsSurjective(hom,true);
         # Now report back, it is an isomorphism:
