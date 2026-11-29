@@ -34,7 +34,7 @@ gap> List([[4,3,1], [5,2,1], [4,2,2], [6,3,2], [6,7,1], [7,11,1], [5,2,3], [10,2
 # starts from SL(3,q); q in [2,3,4,5,7] uses a stabiliser chain
 gap> ForAll(Concatenation(Filtered([2 .. 32], IsPrimePowerInt),
 >                        [101, 2^10, 3^7, 10007]),
->           q -> CheckFindStdGens_SL(3, Factors(q)[1], Length(Factors(q))) = true);
+>           q -> CheckFindStdGens_SL(3, FactorsInt(q)[1], Length(FactorsInt(q))) = true);
 true
 
 # ClassicalNatural makes SL(3,q) with more than 1000 projective points a
