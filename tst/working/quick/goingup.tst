@@ -262,8 +262,9 @@ gap> ForAll([1 .. 2 * RECOG.Sp_DirectGoingUpCheapTries + 3], function(n)
 true
 gap> RECOG.Sp_DirectGoingUpData := data;;
 
-# RECOG.SpEven_DirectGoingUp does the same for q even, from Omega^+(6,q)
-gap> CheckSpEvenDirectGoingUp := function(d, q)
+# RECOG.SpEven_DirectGoingUp does the same for q even, from Omega^+(6,q),
+# as does the stepwise RECOG.Sp_EvenGoingUp
+gap> CheckSpEvenGoingUp := function(up, d, q)
 >     local f, B, init, std, gens, G, res;
 >     f := GF(q);
 >     B := RandomInvertibleMat(d, f);
@@ -272,7 +273,7 @@ gap> CheckSpEvenDirectGoingUp := function(d, q)
 >     std := RECOG.ClassicalStandardGenerators("Sp", d, f).all;
 >     gens := Concatenation(init, List(std, x -> B^-1 * x * B));
 >     G := GroupWithMemory(Group(gens));
->     res := RECOG.SpEven_DirectGoingUp(G,
+>     res := up(G,
 >                rec( slp := StraightLineProgram(
 >                                [List([1 .. Length(init)], i -> [i, 1])],
 >                                Length(gens)),
@@ -283,7 +284,10 @@ gap> CheckSpEvenDirectGoingUp := function(d, q)
 gap> ForAll([[6, 2], [6, 4], [8, 2], [8, 8], [10, 2], [12, 4], [14, 2],
 >            [16, 16], [20, 2], [22, 4], [30, 2], [8, 64], [6, 256],
 >            [10, 1024]],
->           c -> CallFuncList(CheckSpEvenDirectGoingUp, c));
+>           c -> CheckSpEvenGoingUp(RECOG.SpEven_DirectGoingUp, c[1], c[2]));
+true
+gap> ForAll([[8, 2], [10, 4], [12, 2], [16, 8], [20, 2]],
+>           c -> CheckSpEvenGoingUp(RECOG.Sp_EvenGoingUp, c[1], c[2]));
 true
 
 # RECOG.SU_DirectGoingUp does the same from SU(4,q0), q = q0^2, d even

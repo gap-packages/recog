@@ -19,7 +19,7 @@
 
 # Whether RECOG.FindStdGens_SpEven goes up by RECOG.SpEven_DirectGoingUp,
 # in one step, instead of RECOG.Sp_EvenGoingUp
-RECOG.SpEven_UseDirectGoingUp := false;
+RECOG.SpEven_UseDirectGoingUp := true;
 
 # RECOG.FindStdGens_Sp for q even and d >= 6, except Sp(6,2), with <G>
 # having generators with memory ([EHNPR], 'Outline of the algorithm'):
