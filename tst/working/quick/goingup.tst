@@ -221,6 +221,24 @@ gap> ForAll([[3, 2], [3, 3], [3, 4], [4, 2], [4, 3], [4, 9], [5, 5], [6, 7],
 >           c -> CallFuncList(CheckDirectGoingUp, c));
 true
 
+# also from g s and from the next random g, if e is not cyclic for the
+# first n elements
+gap> data := RECOG.SL_DirectGoingUpData;;
+gap> skip := 0;;
+gap> RECOG.SL_DirectGoingUpData := function(arg)
+>     skip := skip - 1;
+>     if skip >= 0 then
+>         return fail;
+>     fi;
+>     return CallFuncList(data, arg);
+> end;;
+gap> ForAll([1 .. 4], function(n)
+>     skip := n;
+>     return CheckDirectGoingUp(8, 5) and CheckDirectGoingUp(9, 4);
+> end);
+true
+gap> RECOG.SL_DirectGoingUpData := data;;
+
 # RECOG.Sp_DirectGoingUp does the same from Sp(4,q), q odd
 gap> CheckSpDirectGoingUp := function(d, q)
 >     local f, B, init, std, gens, G, res;
