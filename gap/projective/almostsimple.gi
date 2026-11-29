@@ -717,7 +717,7 @@ end;
 BindRecogMethod("FindHomMethodsProjective", "ComputeSimpleSocle",
 "compute simple socle of almost simple group",
 function(ri)
-  local G,soclegens,x;
+  local G,soclegens;
   G := Grp(ri);
   RECOG.SetPseudoRandomStamp(G,"ComputeSimpleSocle");
   soclegens := RECOG.simplesocle(ri,G);
@@ -727,12 +727,11 @@ function(ri)
   fi;
   ri!.simplesocle := Group(soclegens);
   ri!.simplesoclepr := ProductReplacer(ri!.simplesocle);
+  # The cache of random elements starts empty: the generators from
+  # FastNormalClosure are conjugates of few elements, so their orders are
+  # no sample of the element orders that findchar needs.
   ri!.simplesoclerand := EmptyPlist(100);
-  Append(ri!.simplesoclerand,GeneratorsOfGroup(ri!.simplesocle));
   ri!.simplesoclerando := EmptyPlist(100);
-  for x in ri!.simplesoclerand do
-      Add(ri!.simplesoclerando,ProjectiveOrder(x)[1]);
-  od;
   ri!.simplesoclerandp := 0;
   ri!.simplesocle!.pseudorandomfunc :=
        [rec( func := Next, args := [ri!.simplesoclepr] )];
