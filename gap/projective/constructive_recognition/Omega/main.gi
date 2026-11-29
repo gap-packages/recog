@@ -19,7 +19,7 @@
 
 # Whether RECOG.FindStdGens_Omega goes up by RECOG.Omega_DirectGoingUp, in
 # one step, instead of RECOG.GoingUp
-RECOG.Omega_UseDirectGoingUp := false;
+RECOG.Omega_UseDirectGoingUp := true;
 
 # StandardGenerators of [EHNPR] (see ../GoingDown.gi), 'Outline of the
 # algorithm', for Omega^+-(d,q), d >= 8 even, and Omega(d,q), d >= 9 odd
