@@ -74,8 +74,12 @@
 
 # The number N of powers g^i which the direct GoingUp for Omega(<d>,<q>)
 # tries: each gives three vectors, which behave like random vectors of
-# e^perp, and d - 6 independent ones are needed
-RECOG.Omega_DirectGoingUpPowers := {d, q} -> QuoInt(d, 3) + 6;
+# e^perp, and d - 6 independent ones are needed. A power gives none with
+# probability q^-4 (P_i orthogonal to S), so N (1 - q^-4) are expected to
+# give some, with a standard deviation below sqrt(N q^-4); the last term
+# exceeds three of those
+RECOG.Omega_DirectGoingUpPowers := {d, q} -> QuoInt(d * q^4, 3 * (q^4 - 1))
+                                             + 6 + 3 * RootInt(QuoInt(d, q^4));
 
 # The cycle of the direct GoingUp: <g> is an element of Omega(V) of type
 # <type> with squarefree characteristic polynomial, relative to a standard
