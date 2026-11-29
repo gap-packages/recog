@@ -108,7 +108,7 @@ RECOG.FindStingrayElement := function(G, D, N)
       # x^(q^m-1) = 1 modulo P, as P is irreducible of degree m and not x
       P := factors[i][1];
       gamma := PowerMod(x, B mod (q^m - 1), P);
-      if not ForAll(Set(Factors(m)), r -> PowerMod(gamma, q^(m/r), P) <> gamma) then
+      if not ForAll(Set(FactorsInt(m)), r -> PowerMod(gamma, q^(m/r), P) <> gamma) then
         continue;
       fi;
 
