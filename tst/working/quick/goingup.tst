@@ -657,5 +657,54 @@ gap> ForAll([["Sp", 8, 3], ["Sp", 8, 2], ["SU", 6, 3], ["SU", 7, 3],
 >           c -> CallFuncList(CheckKrylovNonCyclic, c));
 true
 
+# RECOG.Form_Char2NormRoot: for Sp, q even, and a cyclic c, the polynomial
+# of RECOG.Form_IsotropicKrylovPolynomial for chi with repeated factors,
+# with x + 1 among them and without; fail only for some chi with (x + 1)^4
+gap> CheckChar2NormRoot := function(d, q)
+>     local F, J, G, x, found, i, h, chi, c, K, j, co, e, kind;
+>     F := GF(q);
+>     J := RECOG.ClassicalForm("Sp", d, F).gram;
+>     G := Group(RECOG.ClassicalStandardGenerators("Sp", d, F).all);
+>     x := Indeterminate(F);
+>     found := [0, 0];
+>     for i in [1 .. 400] do
+>       h := PseudoRandom(G);
+>       chi := CharacteristicPolynomial(h);
+>       if DegreeOfLaurentPolynomial(Gcd(chi, Derivative(chi))) = 0 then
+>         continue;
+>       fi;
+>       c := Random(F^d);
+>       K := [c];
+>       for j in [1 .. d] do
+>         Add(K, K[j] * h);
+>       od;
+>       if RankMat(K{[1 .. d]}) < d then
+>         continue;
+>       fi;
+>       kind := 1;
+>       if IsZero(Value(chi, One(F))) then
+>         kind := 2;
+>       fi;
+>       co := RECOG.Form_IsotropicKrylovPolynomial(List(K, y -> c * J * y),
+>                                                  F, chi, "Sp");
+>       if co = fail then
+>         if kind = 1 or not IsZero(chi mod (x + 1)^4) then
+>           return false;
+>         fi;
+>         continue;
+>       fi;
+>       e := co * K{[1 .. Length(co)]};
+>       if ForAny([0 .. d / 2 - 1], j -> not IsZero(e * J * (e * h^j)))
+>          or IsZero(e * J * (e * h^(d / 2))) then
+>         return false;
+>       fi;
+>       found[kind] := found[kind] + 1;
+>     od;
+>     return Minimum(found) > 0;
+> end;;
+gap> ForAll([[8, 2], [12, 2], [20, 2], [10, 4], [8, 8]],
+>           c -> CallFuncList(CheckChar2NormRoot, c));
+true
+
 #
 gap> STOP_TEST("goingup.tst");

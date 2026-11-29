@@ -59,10 +59,11 @@
 ##      for D in L_i the element R(D/a, beta(A, D)/a^2) for p_i instead of
 ##      e fixes P_i and maps A to A + D if a <> 0. So D_i runs through all
 ##      of L_i, and E(s) is only needed where a = 0.
-##   2. e must be cyclic for g, and the characteristic polynomial chi of g
-##      squarefree; the beta(e, e g^k), 0 < k <= d, decide both and give
-##      chi. Then chi(1) <> 0. RECOG.Form_IsotropicKrylovPolynomial gives
-##      e' = e p(g) with beta(e', e' g^j) = 0 for 0 <= j < m; it is
+##   2. e must be cyclic for g; the beta(e, e g^k), 0 < k <= d, decide
+##      that and give the characteristic polynomial chi of g.
+##      RECOG.Form_IsotropicKrylovPolynomial gives e' = e p(g) with
+##      beta(e', e' g^j) = 0 for 0 <= j < m, also if chi has repeated
+##      factors; such an e' need not exist if (x + 1)^4 divides chi. It is
 ##      replaced by the first e' g^k with beta(e' g^k, e) <> 0, scaled so
 ##      that this is 1. Then z = s s' R(e' + f_1, beta(f_1, e')) maps e to
 ##      e', as s s' in H swaps e and f_1.
@@ -177,8 +178,9 @@ RECOG.SpEven_DirectGoingUpData := function(f, d, g, B, Bi, N)
     return "e is not cyclic";
   fi;
   chi := UnivariatePolynomial(f, co);
-  if DegreeOfLaurentPolynomial(Gcd(chi, Derivative(chi))) > 0 then
-    return "the characteristic polynomial has a repeated factor";
+  pc := RECOG.Form_IsotropicKrylovPolynomial(seq, f, chi, "Sp");
+  if pc = fail then
+    return "no isotropic orbit";
   fi;
   x := IndeterminateOfUnivariateRationalFunction(chi);
   Kinv := Inverse(K);
@@ -206,10 +208,6 @@ RECOG.SpEven_DirectGoingUpData := function(f, d, g, B, Bi, N)
   S := List(BiU, c -> extend(List(K, v -> v * c)));
 
   # e' = e p(g) g^k / val, for the least k with beta(e p(g) g^k, e) <> 0
-  pc := RECOG.Form_IsotropicKrylovPolynomial(seq, f, chi, "Sp");
-  if pc = fail then
-    return "no isotropic orbit";
-  fi;
   pc := Concatenation(pc, ListWithIdenticalEntries(d - Length(pc), zero));
   k := -1;
   repeat
@@ -917,6 +915,11 @@ RECOG.SpEven_DirectGoingUp := function(G, init)
     data := RECOG.SpEven_DirectGoingUpData(f, d, g, bas, basi, N);
     if IsString(data) then
       Info(InfoRecog_ClassicalNatural, 3, "GoingUp: ", data);
+    fi;
+    # if g preserves a quadratic form which H preserves, <H, g> has no
+    # transvection and the span test fails, also for every g h
+    if data = "span test failed" then
+      k := RECOG.SpEven_DirectGoingUpCheapTries;
     fi;
   until IsRecord(data);
 

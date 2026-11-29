@@ -1183,7 +1183,8 @@ end;
 # - RECOG.Form_ReciprocalNormRoot for Sp and O with q odd, which factors a
 #   polynomial of half the degree of chi;
 # - RECOG.Form_UnitaryNormRoot for SU with q odd, which factors chi;
-# - a square root in A for q even, without any factorisation.
+# - RECOG.Form_Char2NormRoot for q even: a square root in A for squarefree
+#   chi, without any factorisation.
 # In characteristic 2, h must not have the eigenvalue 1, and for "O+" the
 # optional argument is the matrix of the quadratic form Q (as in
 # RECOG.ClassicalForm). There N = nu_0 + sum_(k>0) nu_k (x^k + x^-k): the
@@ -1237,11 +1238,182 @@ RECOG.Form_IsotropicKrylovVector := function(h, J, F, chi, type, quad...)
   return e;
 end;
 
+# A p with p p^dagger = <N> in A = F[x]/(<chi>), a^dagger = a(x^-1), for
+# <F> of characteristic 2, <chi> monic and self-reciprocal, and <N> a
+# self-adjoint unit; or fail. For squarefree chi, p is the square root of
+# N. Otherwise A splits by chi = (x + 1)^(2k) chi' with chi'(1) <> 0:
+# - modulo chi', t = x + x^-1 is a unit; p starts as the square root of N
+#   modulo the squarefree part of chi', and p -> p (1 + x eta) with
+#   eta = R / (p p^dagger t), R = p p^dagger + N, replaces R by
+#   p p^dagger eta^2, so R vanishes after log_2 of the multiplicities steps;
+# - modulo (x + 1)^(2k), A = B + B x with B = F[t], t^k = 0, and
+#   p = a + b x has p p^dagger = a^2 + b^2 + a b t in B. If N lies in B,
+#   the coefficients of t^0 and t^1 give a_0 + b_0 = sqrt(N_0) and an
+#   Artin-Schreier equation for a_0, the others are linear in a_i, b_i.
+RECOG.Form_Char2NormRoot := function(F, N, chi)
+  local q, x, monic, radical, star, lift, local1, rest, e, mods, rems;
+
+  q := Size(F);
+  x := RECOG.Pol(F, [Zero(F), One(F)]);
+  monic := f -> f / f[Length(f)];
+  if Length(GcdCoeffs(chi, RECOG.Pol(F, List([2 .. Length(chi)],
+             i -> (i - 1) * chi[i])))) = 1 then
+    return RECOG.PolSquareRootMod(F, N, chi);
+  fi;
+
+  # the product of the distinct monic irreducible factors of <f>
+  radical := function(f)
+    local d, g, w, h;
+    d := RECOG.Pol(F, List([2 .. Length(f)], i -> (i - 1) * f[i]));
+    if Length(d) = 0 then
+      # f = h^2
+      h := List(f{[1, 3 .. Length(f)]}, c -> RECOG.SqrtFFE2(c, q));
+      return radical(RECOG.Pol(F, h));
+    fi;
+    g := monic(GcdCoeffs(f, d));
+    if Length(g) = 1 then
+      return f;
+    fi;
+    w := RECOG.PolQuotient(f, g);
+    h := radical(g);
+    return RECOG.PolQuotient(ProductCoeffs(w, h), monic(GcdCoeffs(w, h)));
+  end;
+
+  # u^dagger modulo <f> of degree n, with w = x^(1-n) modulo f
+  star := function(u, f, w)
+    u := ShallowCopy(u);
+    PadCoeffs(u, Length(f) - 1);
+    return RECOG.PolProductMod(RECOG.Pol(F, Reversed(u)), w, f);
+  end;
+
+  # p modulo <f>, f(1) <> 0
+  lift := function(N, f)
+    local s, xinv, w, t, p, nn, R, eta, i;
+    s := radical(f);
+    if Length(s) = Length(f) then
+      return RECOG.PolSquareRootMod(F, N, f);
+    fi;
+    xinv := RECOG.PolInverseMod(x, f);
+    w := RECOG.PolPowerMod(xinv, Length(f) - 2, f);
+    t := RECOG.PolSum(RECOG.PolMod(x, f), xinv);
+    p := RECOG.PolSquareRootMod(F, RECOG.PolMod(N, s), s);
+    for i in [0 .. Length(f)] do
+      nn := RECOG.PolProductMod(p, star(p, f, w), f);
+      R := RECOG.PolSum(nn, N);
+      if Length(R) = 0 then
+        return p;
+      fi;
+      eta := RECOG.PolProductMod(R, RECOG.PolInverseMod(
+                 RECOG.PolProductMod(nn, t, f), f), f);
+      p := RECOG.PolSum(p, RECOG.PolProductMod(p,
+               RECOG.PolProductMod(x, eta, f), f));
+    od;
+    return fail;
+  end;
+
+  # p modulo f = (x + 1)^(2k)
+  local1 := function(N, k)
+    local f, xinv, w, t, tp, i, rows, sol, alpha, a, b, s0, z, l, rhs, p;
+    f := RECOG.Pol(F, CoefficientsOfUnivariatePolynomial(
+             (Indeterminate(F) + One(F))^(2 * k)));
+    xinv := RECOG.PolInverseMod(x, f);
+    w := RECOG.PolPowerMod(xinv, 2 * k - 1, f);
+    t := RECOG.PolSum(x, xinv);
+    tp := [f{[Length(f)]}];
+    for i in [2 .. k] do
+      tp[i] := RECOG.PolProductMod(tp[i - 1], t, f);
+    od;
+    rows := Concatenation(tp,
+                List(tp, u -> RECOG.PolProductMod(u, x, f)));
+    rows := List(rows, function(u)
+      u := ShallowCopy(u);
+      PadCoeffs(u, 2 * k);
+      return u;
+    end);
+    sol := ShallowCopy(N);
+    PadCoeffs(sol, 2 * k);
+    sol := SolutionMat(rows, sol);
+    alpha := sol{[1 .. k]};
+    if not IsZero(sol{[k + 1 .. 2 * k]}) then
+      return fail;
+    fi;
+
+    # alpha[i + 1], a[i + 1], b[i + 1]: the coefficients of t^i
+    a := ListWithIdenticalEntries(k, Zero(F));
+    b := ShallowCopy(a);
+    s0 := RECOG.SqrtFFE2(alpha[1], q);
+    if k = 1 then
+      a[1] := s0;
+    else
+      # a_0 b_0 = alpha_1, a_0 = z s0 with z^2 + z = alpha_1 / s0^2
+      z := RootsOfUPol(F, UnivariatePolynomial(F,
+                                [alpha[2] / s0^2, One(F), One(F)]));
+      if Length(z) = 0 then
+        return fail;
+      fi;
+      a[1] := z[1] * s0;
+      b[1] := s0 + a[1];
+      # level l fixes a_(l-1), b_(l-1)
+      for l in [2 .. k - 1] do
+        rhs := alpha[l + 1];
+        if l = 2 then
+          # (a_1 + b_1)^2 + a_0 b_1 + a_1 b_0 with a_1 = b_1
+          a[2] := rhs / s0;
+          b[2] := a[2];
+          continue;
+        fi;
+        if IsEvenInt(l) then
+          rhs := rhs + (a[l / 2 + 1] + b[l / 2 + 1])^2;
+        fi;
+        for i in [1 .. l - 2] do
+          rhs := rhs + a[i + 1] * b[l - i];
+        od;
+        if IsZero(a[1]) then
+          a[l] := rhs / b[1];
+        else
+          b[l] := rhs / a[1];
+        fi;
+      od;
+    fi;
+    p := f{[]};
+    for i in [1 .. k] do
+      p := RECOG.PolSum(p, RECOG.PolSum(a[i] * tp[i],
+               RECOG.PolProductMod(b[i] * tp[i], x, f)));
+    od;
+    if RECOG.PolProductMod(p, star(p, f, w), f) <> RECOG.PolMod(N, f) then
+      return fail;
+    fi;
+    return p;
+  end;
+
+  rest := chi;
+  e := 0;
+  while IsZero(Sum(rest)) do
+    rest := RECOG.PolQuotient(rest, RECOG.Pol(F, [One(F), One(F)]));
+    e := e + 1;
+  od;
+  mods := [];
+  rems := [];
+  if Length(rest) > 1 then
+    Add(mods, rest);
+    Add(rems, [lift(RECOG.PolMod(N, rest), rest)]);
+  fi;
+  if e > 0 then
+    Add(mods, RECOG.PolQuotient(chi, rest));
+    Add(rems, [local1(RECOG.PolMod(N, mods[Length(mods)]), e / 2)]);
+  fi;
+  if fail in List(rems, r -> r[1]) then
+    return fail;
+  fi;
+  return RECOG.PolChineseRemainder(chi, mods, rems)[1];
+end;
+
 # The coefficients of the polynomial p of RECOG.Form_IsotropicKrylovVector,
 # lowest degree first, or fail: <phi> is the list of the beta(c, c h^i),
 # 0 <= i <= n, for a cyclic vector c of h, which gives n, and <F>, <chi>
-# and <type> are as there. In characteristic 2, for "Sp" and "O+", chi
-# must not have the root 1, and for "O+" the optional argument is Q(c).
+# and <type> are as there, except that in characteristic 2, for "Sp",
+# chi may have repeated factors, also x + 1. For "O+" in characteristic
+# 2, chi must not have the root 1, and the optional argument is Q(c).
 RECOG.Form_IsotropicKrylovPolynomial := function(phi, F, chi, type, Qc...)
   local n, m, q, q0, P, Pc, o, ph, slice, F0, omega, M, A, B, Ac, Bc, z, b,
         row, k, nu, cands, top, xi, N, a, even;
@@ -1375,8 +1547,7 @@ RECOG.Form_IsotropicKrylovPolynomial := function(phi, F, chi, type, Qc...)
                          and Length(GcdCoeffs(N, chi)) > 1) then
       continue;
     elif IsEvenInt(q) then
-      # the square root of N is self-adjoint, as N is
-      return RECOG.PolSquareRootMod(F, N, chi);
+      return RECOG.Form_Char2NormRoot(F, N, chi);
     fi;
     return RECOG.Form_UnitaryNormRoot(F, chi, N);
   od;
