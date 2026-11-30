@@ -34,7 +34,7 @@ RECOG.Sp_UseDirectGoingUp := true;
 #  - `bas`: a standard basis for a multiple of the form of <G>, as a matrix
 #  - `basi`: its inverse
 RECOG.FindStdGens_Sp := function(G)
-  local f, d, down, init, slp, bas, up;
+  local f, d, down, init, slp, form, bas, up;
 
   f := FieldOfMatrixGroup(G);
   d := DimensionOfMatrixGroup(G);
@@ -59,7 +59,9 @@ RECOG.FindStdGens_Sp := function(G)
   fi;
 
   Info(InfoRecog_ClassicalNatural, 1, "Sp_n: going up");
-  bas := RECOG.Form_CompleteStandardBasis(G, "Sp", bas, 4);
+  form := RECOG.ClassicalInvariantForm("Sp",
+              StripMemory(GeneratorsOfGroup(G)), f);
+  bas := RECOG.Form_CompleteStandardBasis(form, "Sp", bas, 4);
   if RECOG.Sp_UseDirectGoingUp then
     up := RECOG.Sp_DirectGoingUp(G, rec( slp := slp, bas := bas, n := 4 ));
   else
