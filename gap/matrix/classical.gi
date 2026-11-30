@@ -920,7 +920,7 @@ IsPrimitivePrimeDivisor := function( b, a, p )
         return false;
     fi;
     for i in [ 1 .. a-1 ] do
-        if b^i-1 mod p = 0 then
+        if (b^i-1) mod p = 0 then
             return false;
         fi;
     od;
