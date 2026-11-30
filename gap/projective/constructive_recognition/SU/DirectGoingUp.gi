@@ -12,9 +12,9 @@
 ##  SPDX-License-Identifier: GPL-3.0-or-later
 ##
 ##
-##  The direct GoingUp for special unitary groups of even degree, from
-##  SU(4,q0) to SU(d,q0) in one step, modelled on that for Sp (see
-##  ../Sp_OddChar/DirectGoingUp.gi).
+##  The direct GoingUp for special unitary groups, from SU(4,q0) to
+##  SU(d,q0) in one step, modelled on that for Sp (see
+##  ../Sp_OddChar/DirectGoingUp.gi). Even d comes first.
 ##
 ##  Vectors are rows of coordinates relative to a standard basis
 ##  (e_1, f_1, ..., e_m, f_m), d = 2m, over GF(q), q = q0^2, sigma is
@@ -88,12 +88,107 @@
 ##  So two elements of Q are needed, rho(e, w_z, lam_z) and
 ##  rho(e, w' z^-1, chi_m / kappa).
 ##
+##  For odd d = 2m + 1 the standard basis ends with w_1, N(w_1) = 1, and
+##  Steps 2 to 4 become:
+##
+##   2'. chi must not have the root 1.
+##      RECOG.SU_AnisotropicKrylovPolynomial gives a = e r(g) with
+##      beta(a g^i, a) = nu = N(a) for |i| <= m. Then e' = a (g - 1) is
+##      orthogonal to a and has beta(e', e' g^j) = 0 for |j| < m, and
+##      kappa = beta(e' g^m, e') = nu chi(1) has trace 0. e' is replaced
+##      by a multiple of an e' g^k as above, and a with it.
+##   3'. Let b'_i = e' g^(i-1) for i <= m,
+##      b'_(m+1) = -sum_(0<l<=m) p_l e' g^-l with p_m = 1 and the p_l such
+##      that it is orthogonal to b'_2, ..., b'_m, and
+##      b'_(m+1+k) = b'_(m+k) g + p_k e' for 0 < k < m. These vectors have
+##      the Gram matrix of Step 3 and are orthogonal to a, and
+##      c' = g rho(e', (e' g^m - b'_(m+1)) / kappa, lam) is the cycle
+##      b'_1 -> ... -> b'_2m -> -b'_1 and fixes a.
+##   4'. s, t, delta, u and v are as above, and w_1 = tau a z^-1 with
+##      N(tau) = 1 / nu. The y above maps e to gamma e and fixes w_1, so
+##      the conjugates of rho(e, w_1, -h), h = RECOG.FormHalf, by its powers
+##      are the rho(e, a w_1, -N(a) h), a <> 0; x and y of odd degree are
+##      words in four of these and s.
+##
+##  So odd d needs a third element of Q, rho(e, w_1, -h).
+##
 #############################################################################
 
 # The number N of powers g^i which the direct GoingUp for SU(<d>,q0),
 # q0^2 = <q>, tries: each gives two vectors, which behave like random
 # vectors of e^perp, and d - 4 independent ones are needed
 RECOG.SU_DirectGoingUpPowers := {d, q} -> QuoInt(d, 2) + 6;
+
+# For odd degree d = 2m + 1: a record with the polynomials `root` = r and
+# `norm` = r r^dagger modulo <chi> such that a = c r(h) satisfies
+# beta(a h^i, a) = beta(a, a) for |i| <= m, or fail. Here h is an isometry
+# with squarefree characteristic polynomial <chi> without the root 1, a
+# polynomial in the sense of RECOG.Pol over <F> = GF(q0^2), c a cyclic
+# vector, and P[i + m + 1] = beta(c h^i, c) for -m <= i <= 2m. With
+# phi(y) = beta(c y(h), c), the self-adjoint N = r r^dagger has
+# phi(N (x - 1) x^i) = 0 for 0 <= i < m: 2m linear equations over GF(q0)
+# in its 2m + 1 coordinates, as in RECOG.Form_IsotropicKrylovPolynomial.
+# The vector e' = a (h - 1) then has beta(e' h^j, e') = 0 for |j| < m.
+RECOG.SU_AnisotropicKrylovPolynomial := function(P, F, chi)
+  local q, q0, m, o, rho, rhoc, omega, F0, M, k, c, z, zc, b, row, null, N,
+        nk, xi;
+
+  q := Size(F);
+  q0 := RootInt(q);
+  m := (Length(chi) - 2) / 2;
+  o := m + 1;
+
+  # rho[j + o] = phi(x^(j+1)) - phi(x^j), -m <= j < 2m; the unknowns are
+  # the coefficient n_0 in GF(q0) and n_k = a + b omega of x^k, k > 0
+  rho := RECOG.Pol(F, P{[2 .. 3 * m + 1]} - P{[1 .. 3 * m]});
+  Append(rho, ListWithIdenticalEntries(3 * m - Length(rho), Zero(F)));
+  rhoc := List(rho, y -> y^q0);
+  ConvertToVectorRep(rhoc, q);
+  omega := PrimitiveRoot(F);
+  F0 := (omega - omega^q0)^-1;
+  M := [];
+  for k in [0 .. m] do
+    for c in [One(F), omega] do
+      if k = 0 and c = omega then
+        continue;
+      elif k = 0 then
+        z := rho{[o .. o + m - 1]};
+        zc := rhoc{[o .. o + m - 1]};
+      else
+        z := c * rho{[k + o .. k + o + m - 1]}
+             + c^q0 * rho{[-k + o .. -k + o + m - 1]};
+        zc := c^q0 * rhoc{[k + o .. k + o + m - 1]}
+              + c * rhoc{[-k + o .. -k + o + m - 1]};
+      fi;
+      b := (z - zc) * F0;
+      row := Concatenation(z - omega * b, b);
+      ConvertToVectorRep(row, q0);
+      Add(M, row);
+    od;
+  od;
+  null := NullspaceMat(M);
+  if Length(null) <> 1 then
+    return fail;
+  fi;
+
+  # N = x^-m sum_k n_k x^(m+k) modulo chi, n_(-k) = n_k^sigma
+  N := ListWithIdenticalEntries(2 * m + 1, Zero(F));
+  N[m + 1] := null[1][1] * One(F);
+  for k in [1 .. m] do
+    nk := null[1][2 * k] * One(F) + null[1][2 * k + 1] * omega;
+    N[m + 1 + k] := nk;
+    N[m + 1 - k] := nk^q0;
+  od;
+  xi := -chi{[2 .. Length(chi)]} / chi[1];
+  N := RECOG.PolProductMod(RECOG.Pol(F, N), RECOG.PolPowerMod(xi, m, chi),
+                           chi);
+  if Length(N) = 0 or Length(GcdCoeffs(N, chi)) > 1 then
+    return fail;
+  elif IsEvenInt(q) then
+    return rec( root := RECOG.PolSquareRootMod(F, N, chi), norm := N );
+  fi;
+  return rec( root := RECOG.Form_UnitaryNormRoot(F, chi, N), norm := N );
+end;
 
 # The linear algebra of the direct GoingUp for the element <g> of
 # SU(<d>,q0), q0^2 = Size(<f>): the rows of <B> are a standard basis, <Bi>
@@ -103,11 +198,12 @@ RECOG.SU_DirectGoingUpPowers := {d, q} -> QuoInt(d, 2) + 6;
 #  - `kappa`: kappa
 #  - `roots`: roots[i] is a record with `kind`, "Sff" or "M1j", and `c`,
 #    for the root element b_i^-1 = kind(2, c) of H
-#  - `Z`, `R`: for rho(e, w_z, lam_z) and rho(e, w' z^-1, chi_m / kappa),
-#    a record with the list `chains` of records with the seed, as its
-#    index `s0`, 3 or 4, in U and `zeta`, and the list `steps` of records
-#    with `i`, `y` and `mu`, where h = b_i rho(e, y, mu) b_i^-1; and with
-#    `rem` and `lam`, the last factor rho(e, rem, lam), rem in U
+#  - `Z`, `R`, and `W` for odd d: for rho(e, w_z, lam_z), the element of
+#    Q in the cycle and rho(e, w_1, -h), a record with the list `chains`
+#    of records with the seed, as its index `s0`, 3 or 4, in U and `zeta`,
+#    and the list `steps` of records with `i`, `y` and `mu`, where
+#    h = b_i rho(e, y, mu) b_i^-1; and with `rem` and `lam`, the last
+#    factor rho(e, rem, lam), rem in U
 #  - `x`: a record with `pos`, 2 or m + 2, for b = b_pos, and `s0`, `beta0`
 #    with beta(w0, b) = zeta beta0, see RECOG.SU_DirectGoingUpWords
 RECOG.SU_DirectGoingUpData := function(f, d, g, B, Bi, N)
@@ -116,13 +212,15 @@ RECOG.SU_DirectGoingUpData := function(f, d, g, B, Bi, N)
         val, vec, ppol, epp, eppB, yB, kappa, wz, lamz, applyZinv, Omega,
         targets, rowOf, phi, proj, pw, P, c, toE, rows, where, D, T, solve,
         orbitCoords, stepFor, seedAcc, newChain, plan, res, name, bp, x1, x2,
-        bt, wzo, c1, c2, basis, pos, bB, s0;
+        bt, wzo, c1, c2, basis, pos, bB, s0, odd, an, sc, Npad, psi, nu, apol,
+        tau, lams, p, pp, xi, xinv, acc, bm1, z0, hi;
 
   q := Size(f);
   q0 := RootInt(q, 2);
   one := One(f);
   zero := Zero(f);
-  m := d / 2;
+  m := QuoInt(d, 2);
+  odd := IsOddInt(d);
   form := RECOG.ClassicalForm("SU", d, f);
   form4 := RECOG.ClassicalForm("SU", 4, f);
   J := form.gram;
@@ -153,15 +251,20 @@ RECOG.SU_DirectGoingUpData := function(f, d, g, B, Bi, N)
   fi;
   x := IndeterminateOfUnivariateRationalFunction(chi);
 
-  # S[l][o+k] is the l-th coordinate of e g^k, -N <= k < N + d, from those
-  # with 0 <= k < d, and cS[l] its image under sigma
+  # S[l][o+k] is the l-th coordinate of e g^k, -N <= k < hi + d, from
+  # those with 0 <= k < d, and cS[l] its image under sigma; hi = N, and
+  # at least d for odd d
   o := N + 1;
+  hi := N;
+  if odd then
+    hi := Maximum(N, d);
+  fi;
   extend := function(mid)
     local s, k;
     s := Concatenation(ListWithIdenticalEntries(N, zero), mid,
-                       ListWithIdenticalEntries(N, zero));
+                       ListWithIdenticalEntries(hi, zero));
     ConvertToVectorRep(s, q);
-    for k in [d .. N + d - 1] do
+    for k in [d .. hi + d - 1] do
       s[o + k] := a * s{[o + k - d .. o + k - 1]};
     od;
     for k in [-1, -2 .. -N] do
@@ -174,11 +277,25 @@ RECOG.SU_DirectGoingUpData := function(f, d, g, B, Bi, N)
   cS := List(S, conj);
 
   # e' = e p(g) g^k alpha / val, for the least k with
-  # val = beta(e p(g) g^k, e) <> 0
-  pc := RECOG.Form_IsotropicKrylovPolynomial(
-            List([0 .. d], i -> cS[2][o + i]), f, chi, "SU");
-  if pc = fail then
-    return "no isotropic orbit";
+  # val = beta(e p(g) g^k, e) <> 0; for odd d, p = r (x - 1) for the
+  # polynomial r of RECOG.SU_AnisotropicKrylovPolynomial
+  if odd then
+    if IsZero(Sum(co)) then
+      return "1 is an eigenvalue";
+    fi;
+    an := RECOG.SU_AnisotropicKrylovPolynomial(S[2]{[o - m .. o + 2 * m]}, f,
+                                               RECOG.Pol(f, co));
+    if an = fail then
+      return "no isotropic orbit";
+    fi;
+    pc := CoefficientsOfUnivariatePolynomial(
+              (UnivariatePolynomial(f, an.root) * (x - one)) mod chi);
+  else
+    pc := RECOG.Form_IsotropicKrylovPolynomial(
+              List([0 .. d], i -> cS[2][o + i]), f, chi, "SU");
+    if pc = fail then
+      return "no isotropic orbit";
+    fi;
   fi;
   pc := Concatenation(pc, ListWithIdenticalEntries(d - Length(pc), zero));
   k := -1;
@@ -216,11 +333,70 @@ RECOG.SU_DirectGoingUpData := function(f, d, g, B, Bi, N)
     return w;
   end;
 
-  Omega := UnivariatePolynomial(f, Concatenation([zero], co{[m + 2 .. d]}));
-  targets := rec(
-      Z := rec( w := wz, lam := lamz ),
-      R := rec( w := applyZinv(vec((ppol * Omega) mod chi) * Bi / -kappa),
-                lam := co[m + 1] / kappa ) );
+  targets := rec( Z := rec( w := wz, lam := lamz ) );
+  if odd then
+    # a = e r(g) g^k alpha / val, with psi[j - m + 2] = beta(a g^j, a) for
+    # m - 1 <= j <= 2m, which is nu = beta(a, a) for j <= m
+    sc := (alpha / val)^(q0 + 1);
+    Npad := Concatenation(an.norm,
+                          ListWithIdenticalEntries(d - Length(an.norm), zero));
+    ConvertToVectorRep(Npad, q);
+    psi := List([m - 1 .. 2 * m],
+                j -> sc * (Npad * S[2]{[o + j .. o + j + d - 1]}));
+    nu := psi[1];
+    if IsZero(nu) then
+      return "no isotropic orbit";
+    fi;
+    apol := (UnivariatePolynomial(f, an.root) * x^k) mod chi * (alpha / val);
+    tau := RootFFE(f, nu^-1, q0 + 1);
+
+    # lams[t + 1] = beta(e' g^-(m+t), e'), 0 <= t < m, and the p_l with
+    # p_m = 1 and sum_l p_l beta(e' g^-l, e' g^i) = 0 for 0 < i < m
+    lams := List([0 .. m - 1],
+                 t -> (2 * psi[t + 2] - psi[t + 3] - psi[t + 1])^q0);
+    ConvertToVectorRep(lams, q);
+    p := ListWithIdenticalEntries(m, zero);
+    ConvertToVectorRep(p, q);
+    p[m] := one;
+    for i in [2 .. m] do
+      p[m + 1 - i] := -(p{[m + 2 - i .. m]} * lams{[2 .. i]}) / lams[1];
+    od;
+
+    # b'_(m+1) = -sum_l p_l e' g^-l, by Horner's rule on the coefficients of
+    # polynomials modulo chi, where 1/x = -(chi_1 + ... + x^(d-1)) / chi_0
+    pp := ShallowCopy(CoefficientsOfUnivariatePolynomial(ppol));
+    Append(pp, ListWithIdenticalEntries(d - Length(pp), zero));
+    ConvertToVectorRep(pp, q);
+    xi := -co{[2 .. d + 1]} / co[1];
+    ConvertToVectorRep(xi, q);
+    xinv := function(c)
+      local res;
+      res := ShallowCopy(c);
+      res{[1 .. d - 1]} := c{[2 .. d]};
+      res[d] := zero;
+      AddRowVector(res, xi, c[1]);
+      return res;
+    end;
+    acc := ShallowCopy(pp);
+    for i in [m - 1, m - 2 .. 1] do
+      acc := xinv(acc);
+      AddRowVector(acc, pp, p[i]);
+    od;
+    bm1 := -(xinv(acc) * K);
+
+    # c' = g rho(e', z0, lam) with z0 = (e' g^m - b'_(m+1)) / kappa
+    z0 := (yB - bm1 * Bi) / kappa;
+    Assert(1, kappa = nu * Sum(co) and psi[2] = nu);
+    targets.R := rec( w := applyZinv(z0),
+                      lam := -(yB * J * conj(z0)) / kappa );
+    targets.W := rec( w := applyZinv(tau * (vec(apol) * Bi)), lam := -half );
+  else
+    Omega := UnivariatePolynomial(f,
+                 Concatenation([zero], co{[m + 2 .. d]}));
+    targets.R := rec(
+        w := applyZinv(vec((ppol * Omega) mod chi) * Bi / -kappa),
+        lam := co[m + 1] / kappa );
+  fi;
 
   # the values beta(D g^i, e g^j), 0 <= j < len, for D <> 0 in U
   rowOf := function(i, D, len)
@@ -462,7 +638,10 @@ RECOG.SU_DirectGoingUpData := function(f, d, g, B, Bi, N)
       res.roots[i] := rec( kind := pw[i].kind, c := pw[i].c );
     fi;
   od;
-  for name in ["Z", "R"] do
+  for name in ["Z", "R", "W"] do
+    if not IsBound(targets.(name)) then
+      continue;
+    fi;
     res.(name) := plan(targets.(name));
     if IsString(res.(name)) then
       return res.(name);
@@ -474,10 +653,18 @@ RECOG.SU_DirectGoingUpData := function(f, d, g, B, Bi, N)
   for i in [2 .. m] do
     bp[i] := bp[i - 1] * g;
   od;
-  bp[m + 1] := bp[m] * g + co{[m + 1 .. d]} * bp;
-  for k in [1 .. m - 1] do
-    bp[m + 1 + k] := bp[m + k] * g + co[m - k + 1] * epp;
-  od;
+  if odd then
+    bp[m + 1] := bm1;
+    for k in [1 .. m - 1] do
+      bp[m + 1 + k] := bp[m + k] * g + p[k] * epp;
+    od;
+    bp[d] := tau * vec(apol);
+  else
+    bp[m + 1] := bp[m] * g + co{[m + 1 .. d]} * bp;
+    for k in [1 .. m - 1] do
+      bp[m + 1 + k] := bp[m + k] * g + co[m - k + 1] * epp;
+    od;
+  fi;
   ConvertToMatrixRep(bp, q);
 
   # b_i = b'_i z^-1, as in applyZinv
@@ -495,6 +682,9 @@ RECOG.SU_DirectGoingUpData := function(f, d, g, B, Bi, N)
     basis[2 * i - 1] := bp[i];
     basis[2 * i] := bp[m + i] / kappa;
   od;
+  if odd then
+    basis[d] := bp[d];
+  fi;
   ConvertToMatrixRep(basis, q);
   res.basis := basis;
 
@@ -518,12 +708,12 @@ RECOG.SU_DirectGoingUpWords := function(f, d, data, F)
   local q, q0, one, m, gamma, alpha, kappa, RF, id, RE, G, powers, power,
         times, radicals, radical, seed, Xs, X, links, link, element, z, c,
         cm, Le, Lf, weyl, s, si, t, delta, v, s2, s2i, kx, kxi, rhoB, see, n,
-        n1;
+        n1, y, half, W, rhoW, A, b, norm;
 
   q := Size(f);
   q0 := RootInt(q, 2);
   one := One(f);
-  m := d / 2;
+  m := QuoInt(d, 2);
   gamma := Z(q);
   alpha := RECOG.UnitaryAlpha(f);
   kappa := data.kappa;
@@ -664,22 +854,58 @@ RECOG.SU_DirectGoingUpWords := function(f, d, data, F)
   # e_2 -> -e_1/l, with M1j(2, l) = See(2, l/alpha)^(s^-1) and
   # Mj1(2, l) = See(2, -l^q0/alpha)^s2
   n := function(l)
-    local M1j;
-    M1j := s * see(l / alpha) * si;
-    return [M1j, M1j * s2i * see(l^-q0 / alpha) * s2 * M1j];
+    local S, M1j;
+    S := see(l / alpha);
+    M1j := s * S * si;
+    if l^(q0 + 1) <> one then
+      S := see(l^-q0 / alpha);
+    fi;
+    return [M1j, M1j * s2i * S * s2 * M1j];
   end;
   n1 := n(one);
 
-  return [s, t, delta, n1[2] * s^2, v, n1[1], n(gamma)[2] * n1[2]^-1];
+  y := n(gamma)[2] * n1[2]^-1;
+  if not IsBound(data.W) then
+    return [s, t, delta, n1[2] * s^2, v, n1[1], y];
+  fi;
+
+  # odd degree: y maps e to gamma e and fixes w_1, so the conjugate of
+  # rho(e, w_1, -h) by y^j is rho(e, a w_1, -N(a) h) for a = gamma^(q0 j),
+  # h = RECOG.FormHalf; rhoW(a, lam) = rho(e, a w_1, lam), and its
+  # conjugate by s is rho(f_1, alpha^q0 a w_1, N(alpha) lam)
+  half := RECOG.FormHalf(RECOG.ClassicalForm("SU", d, f));
+  W := element(data.W);
+  rhoW := function(a, lam)
+    local yj;
+    yj := y^LogFFE(a^q0, gamma);
+    return times([yj^-1 * W * yj, Le(lam + a^(q0 + 1) * half)]);
+  end;
+  # x = rho(f_1, -w_1, -h) and y = rho(f_1, b w_1, A)
+  # rho(e, -(b / A) w_1, A^-q0) rho(f_1, b A^(q0-1) w_1, A) s^-1 with
+  # A = alpha gamma and N(b) = -(A + A^q0), as in RECOG.SU_GoingUpNewGenerators
+  A := alpha * gamma;
+  b := RootFFE(f, -(A + A^q0), q0 + 1);
+  norm := alpha^(q0 + 1);
+  return [s, t, delta, n1[2] * s^2, v,
+          si * rhoW(-alpha^-q0, -half / norm) * s,
+          si * rhoW(b / alpha^q0, A / norm) * s * rhoW(-b / A, A^-q0)
+          * si * rhoW(b * A^(q0 - 1) / alpha^q0, A / norm)];
 end;
 
-# The direct GoingUp for SU of even degree: <G> and <init> are as in
-# RECOG.GoingUp, with init.n = 4, and so is the record returned, except
-# that `bas` does not start with vectors of init.bas.
+# The number of elements g h, h in H, which the direct GoingUp tries after
+# a random g before it draws another one, as for Sp (see
+# RECOG.Sp_DirectGoingUpCheapTries)
+RECOG.SU_DirectGoingUpCheapTries := 12;
+
+# The direct GoingUp for SU: <G> and <init> are as in RECOG.GoingUp, with
+# init.n = 4, and so is the record returned, except that `bas` does not
+# start with vectors of init.bas.
 RECOG.SU_DirectGoingUp := function(G, init)
-  local f, d, bas, basi, N, gm, data, words;
+  local f, q, d, bas, basi, N, F, hs, basU, basiU, k, gm, g, word, i, data,
+        words;
 
   f := DefaultFieldOfMatrixGroup(G);
+  q := Size(f);
   d := DimensionOfMatrixGroup(G);
   if d = 4 then
     return rec( slp := init.slp, bas := init.bas );
@@ -688,17 +914,39 @@ RECOG.SU_DirectGoingUp := function(G, init)
   ConvertToMatrixRep(bas, f);
   basi := bas^-1;
 
-  N := RECOG.SU_DirectGoingUpPowers(d, Size(f));
+  N := RECOG.SU_DirectGoingUpPowers(d, q);
+  F := GeneratorsWithMemory(ListWithIdenticalEntries(8, ()));
+  # h - 1 on U for the standard generators h = s, t, delta, u, x, y of H
+  # (v = u in degree 4), by their positions
+  hs := [1, 2, 3, 4, 6, 7];
+  words := RECOG.ClassicalStandardGenerators("SU", 4, f).all;
+  hs := List(hs, i -> [i, words[i] - One(words[i])]);
+  basU := bas{[1 .. 4]};
+  basiU := TransposedMat(basi){[1 .. 4]};
+  k := RECOG.SU_DirectGoingUpCheapTries;
   repeat
-    gm := PseudoRandom(G);
-    data := RECOG.SU_DirectGoingUpData(f, d, StripMemory(gm), bas, basi, N);
+    if k = RECOG.SU_DirectGoingUpCheapTries then
+      gm := PseudoRandom(G);
+      g := StripMemory(gm);
+      word := F[8];
+      k := 0;
+    else
+      # g h for the next of these h, in turn: O(d^2) and one node, as
+      # h - 1 vanishes on U^perp and has its image in U
+      i := k mod Length(hs) + 1;
+      k := k + 1;
+      g := g + (TransposedMat(List(basiU, c -> g * c)) * hs[i][2]) * basU;
+      ConvertToMatrixRep(g, q);
+      word := word * F[hs[i][1]];
+    fi;
+    data := RECOG.SU_DirectGoingUpData(f, d, g, bas, basi, N);
     if IsString(data) then
       Info(InfoRecog_ClassicalNatural, 3, "GoingUp: ", data);
     fi;
   until IsRecord(data);
 
   words := RECOG.SU_DirectGoingUpWords(f, d, data,
-               GeneratorsWithMemory(ListWithIdenticalEntries(8, ())));
+               Concatenation(F{[1 .. 7]}, [word]));
   return rec( slp := CompositionOfStraightLinePrograms(SLPOfElms(words),
                          IntegratedStraightLineProgram(
                              [init.slp, SLPOfElms([gm])])),

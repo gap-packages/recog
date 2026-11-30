@@ -18,7 +18,7 @@
 #############################################################################
 
 # Whether RECOG.FindStdGens_SU goes up by RECOG.SU_DirectGoingUp, in one
-# step, instead of RECOG.GoingUp, for even d
+# step, instead of RECOG.GoingUp
 RECOG.SU_UseDirectGoingUp := true;
 
 # StandardGenerators of [EHNPR] (see ../GoingDown.gi), 'Outline of the
@@ -71,7 +71,7 @@ RECOG.FindStdGens_SU := function(G)
 
   Info(InfoRecog_ClassicalNatural, 1, "SU_n: going up");
   bas := RECOG.Form_CompleteStandardBasis(G, "SU", bas, 4);
-  if RECOG.SU_UseDirectGoingUp and IsEvenInt(d) then
+  if RECOG.SU_UseDirectGoingUp then
     up := RECOG.SU_DirectGoingUp(G, rec( slp := slp, bas := bas, n := 4 ));
   else
     up := RECOG.GoingUp(G, "SU", rec( slp := slp, bas := bas, n := 4 ));
