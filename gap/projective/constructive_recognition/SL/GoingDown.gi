@@ -50,7 +50,7 @@ RECOG.SLn_godown:=function(list)
      if InfoLevel(InfoRecog_ClassicalNatural) >= 3 then Print(".\c"); fi;
      r:=PseudoRandom(g);
      pol:=CharacteristicPolynomial(r);
-     factors:=Factors(pol);
+     factors:=Factors(PolynomialRing(GF(q)),pol);
      degrees:=AsSortedList(List(factors,Degree));
      newdim:=first(degrees);
   until (count>10) or (newdim <> fail and newdim<=Maximum(2,d/4));
@@ -181,7 +181,7 @@ RECOG.SLn_godownfromd:=function(g,q,d,dim)
     ready:=false;
     y:=PseudoRandom(g);
     pol:=CharacteristicPolynomial(y);
-    factors:=Factors(pol);
+    factors:=Factors(PolynomialRing(GF(q)),pol);
     degrees:=List(factors,Degree);
     if d-1 in degrees then
        order:=Order(y);

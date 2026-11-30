@@ -23,7 +23,7 @@ RECOG.DecomposeNilpotent := function(data,el)
   if o = 1 then
       return [el,el,0,0];
   fi;
-  f := Factors(o);
+  f := FactorsInt(o);
   fac := [];
   ker := [];
   for p in f do
@@ -86,8 +86,7 @@ function(ri)
       primes := ri!.primes;
   else
       ords := List(gens,OrderFunc(ri));
-      primes := Union(List(ords,o->Set(Factors(o))));
-      RemoveSet(primes,1);    # in case there were identities!
+      primes := Union(List(ords,PrimeDivisors));
   fi;
   if Length(primes) < 2 then
       return NeverApplicable;   # not our beer

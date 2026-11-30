@@ -209,7 +209,7 @@ end;
 RECOG.IsPower := function(d)
   local f, e, g, l, dd;
   # Intended for small d
-  f := Collected(Factors(d));
+  f := Collected(FactorsInt(d));
   e := List(f,x->x[2]);
   g := Gcd(e);
   d := DivisorsInt(g);
