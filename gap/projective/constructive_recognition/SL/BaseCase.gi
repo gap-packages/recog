@@ -116,3 +116,62 @@ RECOG.SLn_godownfromd:=function(g,q,d,dim)
   return [h,subsp];
 
 end;
+
+# FinalDescent for SL, the base case of RECOG.FindStdGens_SL: <data> is
+# the result [h, V] of RECOG.SLn_constructsl2 for SL(d,q), q = Size(<f>),
+# where h, with memory, acts as SL(n,q) on V, n = 2, or n = 4 for q in
+# [2,3,4,5,9].
+# Returns a record with the following components:
+#  - `slp`: SLP in the generators of h for the standard generators
+#    RECOG.MakeSL_StdGens(p,ext,n,n) of its action on V, relative to the
+#    first n rows of bas
+#  - `bas`: a d x d matrix whose first n rows span V and whose other rows
+#    span the fixed space of h
+RECOG.SL_FinalDescent := function(data, f)
+  local V,b,bas,ext,nu,nu2,p,q,resl2,sl2,sl2gens,sl2genss,slp,slpsl2std,st,
+        stdgens,i,ex;
+
+  p := Characteristic(f);
+  q := Size(f);
+  ext := DegreeOverPrimeField(f);
+
+  bas := ShallowCopy(BasisVectors(Basis(data[2])));
+  sl2 := data[1];
+  sl2gens := StripMemory(GeneratorsOfGroup(sl2));
+  V := data[2];
+  b := Basis(V,bas);
+  sl2genss := List(sl2gens,x->RECOG.LinearAction(b,f,x));
+
+  if q in [2,3,4,5,9] then
+      Info(InfoRecog_ClassicalNatural,1,"SL_n: base case SL(4,",q,")");
+      stdgens := RECOG.MakeSL_StdGens(p,ext,4,4).all;
+      slpsl2std := RECOG.FindStdGensUsingBSGS(Group(sl2genss),stdgens,
+                                              false,false);
+      nu := List(sl2gens, RECOG.FixspaceMat);
+      ex := SumIntersectionMat(nu[1],nu[2])[2];
+      for i in [3..Length(nu)] do
+          ex := SumIntersectionMat(nu[3],ex);
+      od;
+      Append(bas,ex);
+      ConvertToMatrixRep(bas,q);
+  else
+      # Now compute the natural SL2 action and run constructive recognition:
+      Info(InfoRecog_ClassicalNatural,1,"SL_n: base case SL(2,",q,")");
+      sl2genss := GeneratorsWithMemory(sl2genss);
+      resl2 := RECOG.RecogniseSL2Natural(Group(sl2genss),f);
+      slpsl2std := SLPOfElms(resl2.all);
+      bas := resl2.bas * bas;
+      # We need the actual transvections:
+      slp := SLPOfElms([resl2.s[1],resl2.t[1]]);
+      st := ResultOfStraightLineProgram(slp,
+                                        StripMemory(GeneratorsOfGroup(sl2)));
+
+      # Extend basis by something invariant under SL2:
+      nu := RECOG.FixspaceMat(StripMemory(st[1]));
+      nu2 := RECOG.FixspaceMat(StripMemory(st[2]));
+      Append(bas,SumIntersectionMat(nu,nu2)[2]);
+      ConvertToMatrixRep(bas,q);
+  fi;
+
+  return rec( slp := slpsl2std, bas := bas );
+end;
