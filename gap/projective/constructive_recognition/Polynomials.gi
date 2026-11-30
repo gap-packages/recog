@@ -22,7 +22,8 @@
 
 # The polynomial with the coefficients <c> over <F>
 RECOG.Pol := function(F, c)
-  c := ShallowCopy(c);
+  # coefficients in a subfield may arrive compressed over it
+  c := PlainListCopy(c);
   ConvertToVectorRep(c, Size(F));
   ShrinkRowVector(c);
   return c;

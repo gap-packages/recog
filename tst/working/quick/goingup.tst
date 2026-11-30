@@ -221,6 +221,24 @@ gap> ForAll([[3, 2], [3, 3], [3, 4], [4, 2], [4, 3], [4, 9], [5, 5], [6, 7],
 >           c -> CallFuncList(CheckDirectGoingUp, c));
 true
 
+# also from g s and from the next random g, if e is not cyclic for the
+# first n elements
+gap> data := RECOG.SL_DirectGoingUpData;;
+gap> skip := 0;;
+gap> RECOG.SL_DirectGoingUpData := function(arg)
+>     skip := skip - 1;
+>     if skip >= 0 then
+>         return fail;
+>     fi;
+>     return CallFuncList(data, arg);
+> end;;
+gap> ForAll([1 .. 4], function(n)
+>     skip := n;
+>     return CheckDirectGoingUp(8, 5) and CheckDirectGoingUp(9, 4);
+> end);
+true
+gap> RECOG.SL_DirectGoingUpData := data;;
+
 # RECOG.Sp_DirectGoingUp does the same from Sp(4,q), q odd
 gap> CheckSpDirectGoingUp := function(d, q)
 >     local f, B, init, std, gens, G, res;
@@ -376,6 +394,16 @@ gap> ForAll([[1, 3], [2, 3], [3, 3], [7, 3], [40, 3], [9, 5], [30, 5],
 >            [6, 65537], [1, 2], [2, 2], [9, 2], [40, 2], [15, 4], [12, 16],
 >            [7, 512]],
 >           c -> ForAll([1 .. 5], i -> CallFuncList(CheckPol, c) = true));
+true
+
+# Over a field with more than 256 elements RECOG.Pol makes a GF(2)-compressed
+# list plain: x is a factor of a polynomial over GF(512)
+gap> v := [0 * Z(2), Z(2)^0];; ConvertToVectorRep(v, 2);;
+gap> g := RECOG.Pol(GF(512), v);;
+gap> IsPlistRep(g);
+true
+gap> RECOG.PolInverseMod(RECOG.Pol(GF(512), [Z(512), Z(512)]), g)
+>    = [Z(512)^-1];
 true
 
 # RECOG.Form_NormPreimage solves z^(q^k+1) = a in the field F[x]/(f) of
