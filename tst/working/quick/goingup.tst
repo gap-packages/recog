@@ -354,6 +354,50 @@ gap> ForAll([1 .. 2 * RECOG.SU_DirectGoingUpCheapTries + 3], function(n)
 true
 gap> RECOG.SU_DirectGoingUpData := data;;
 
+# The direct GoingUp for orthogonal groups gives the standard generators
+# relative to the basis it returns
+gap> CheckOmegaDirectGoingUp := function(type, d, q)
+>     local f, B, init, std, gens, G, res;
+>     f := GF(q);
+>     B := RandomInvertibleMat(d, f);
+>     init := List(RECOG.ClassicalStandardGenerators("O+", 6, f).all,
+>                  x -> B^-1 * RECOG.GoingUpEmbed(x, d, f) * B);
+>     std := RECOG.ClassicalStandardGenerators(type, d, f).all;
+>     gens := Concatenation(init, List(std, x -> B^-1 * x * B));
+>     G := GroupWithMemory(Group(gens));
+>     res := RECOG.Omega_DirectGoingUp(G, type,
+>                rec( slp := StraightLineProgram(
+>                                [List([1 .. Length(init)], i -> [i, 1])],
+>                                Length(gens)),
+>                     bas := B, n := 6 ));
+>     return List(ResultOfStraightLineProgram(res.slp, gens),
+>                 x -> res.bas * x * res.bas^-1) = std;
+> end;;
+gap> ForAll([["O+", 6, 3], ["O+", 8, 3], ["O+", 10, 5], ["O+", 12, 9],
+>            ["O+", 20, 3], ["O+", 8, 2], ["O+", 10, 4], ["O+", 14, 8],
+>            ["O-", 8, 3], ["O-", 10, 25], ["O-", 16, 7], ["O-", 8, 2],
+>            ["O-", 12, 16], ["O", 7, 3], ["O", 9, 5], ["O", 11, 27],
+>            ["O", 21, 3], ["O+", 8, 343], ["O-", 8, 1024]],
+>           c -> CallFuncList(CheckOmegaDirectGoingUp, c));
+true
+
+# Over GF(2), a sixteenth of the powers of g gives no vectors for the
+# elements of Q; the others must still span, so no element passing the
+# earlier tests fails the span test
+gap> SpanFailures := function(type, d, q, tries)
+>     local f, G, B;
+>     f := GF(q);
+>     G := Group(RECOG.ClassicalStandardGenerators(type, d, f).all);
+>     B := IdentityMat(d, f);
+>     ConvertToMatrixRep(B, q);
+>     return Number([1 .. tries], i -> RECOG.Omega_DirectGoingUpData(f, d,
+>                type, PseudoRandom(G), B, B,
+>                RECOG.Omega_DirectGoingUpPowers(d, q)) = "span test failed");
+> end;;
+gap> Reset(GlobalMersenneTwister, 1);; Reset(GlobalRandomSource, 1);;
+gap> SpanFailures("O-", 400, 2, 20);
+0
+
 # RECOG.MinimalPolynomialOfSequence finds the recurrence of order L which
 # gives 2n terms from the start 0, ..., 0, 1
 gap> CheckRecurrence := function(q, n, L)
