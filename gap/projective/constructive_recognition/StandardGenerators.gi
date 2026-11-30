@@ -735,33 +735,15 @@ end;
 # orthogonal types and q even it is the quadratic form of
 # RECOG.InvariantQuadraticForm.
 RECOG.ClassicalInvariantForm := function(type, gens, f)
-  local M, frob, F, Fq, d, std, res;
+  local M, frob, F, Fq;
 
   M := GModuleByMats(gens, f);
   if type = "Sp" then
     return rec( gram := MTX.InvariantBilinearForm(M), frob := 1,
                 field := f );
-  elif type in RECOG.OrthogonalTypes and IsEvenInt(Size(f)) then
-    F := MTX.InvariantBilinearForm(M);
-    ConvertToMatrixRep(F, f);
-    res := rec( gram := F, frob := 1, field := f,
-                quad := RECOG.InvariantQuadraticForm(gens, F, f) );
-    if res.quad = fail then
-      ErrorNoReturn("RECOG.ClassicalInvariantForm: <gens> preserve no ",
-                    "quadratic form");
-    fi;
-    return res;
   elif type in RECOG.OrthogonalTypes then
-    F := MTX.InvariantBilinearForm(M);
-    d := NrRows(F);
-    std := RECOG.ClassicalStandardForm(type, d, f);
-    # for d odd, det(c F) = c^d det(F) lies in the square class of c det(F)
-    if IsOddInt(d) and not RECOG.IsSquareFFE(
-           DeterminantMat(F) / DeterminantMat(std), Size(f)) then
-      F := PrimitiveRoot(f) * F;
-    fi;
-    ConvertToMatrixRep(F, f);
-    return rec( gram := F, frob := 1, field := f );
+    return RECOG.OrthogonalFormRecord(type, gens,
+                                      MTX.InvariantBilinearForm(M), f);
   fi;
   if type <> "SU" then
     ErrorNoReturn("RECOG.ClassicalInvariantForm: unsupported type ", type);
@@ -780,6 +762,199 @@ RECOG.ClassicalInvariantForm := function(type, gens, f)
   fi;
   ConvertToMatrixRep(F, f);
   return rec( gram := F, frob := frob, field := f );
+end;
+
+# The form record of RECOG.ClassicalInvariantForm for the orthogonal type
+# <type>, from a symmetric (q odd) or alternating (q even) Gram matrix <F>
+# which <gens> preserve
+RECOG.OrthogonalFormRecord := function(type, gens, F, f)
+  local d, std, res;
+
+  ConvertToMatrixRep(F, f);
+  if IsEvenInt(Size(f)) then
+    res := rec( gram := F, frob := 1, field := f,
+                quad := RECOG.InvariantQuadraticForm(gens, F, f) );
+    if res.quad = fail then
+      ErrorNoReturn("RECOG.ClassicalInvariantForm: <gens> preserve no ",
+                    "quadratic form");
+    fi;
+    return res;
+  fi;
+  d := NrRows(F);
+  std := RECOG.ClassicalStandardForm(type, d, f);
+  # for d odd, det(c F) = c^d det(F) lies in the square class of c det(F)
+  if IsOddInt(d) and not RECOG.IsSquareFFE(
+         DeterminantMat(F) / DeterminantMat(std), Size(f)) then
+    F := PrimitiveRoot(f) * F;
+    ConvertToMatrixRep(F, f);
+  fi;
+  return rec( gram := F, frob := 1, field := f );
+end;
+
+# Whether RECOG.ClassicalInvariantFormFromSubspace tries
+# RECOG.ClassicalInvariantFormKrylov before the MeatAxe
+RECOG.ClassicalInvariantForm_UseKrylov := true;
+
+# The products of generators which RECOG.ClassicalInvariantFormKrylov
+# tries after the generators. Over GF(2) and GF(3), a third to a half of
+# these products in orthogonal groups are cyclic, and the generators of
+# Sp(d,q) and Omega(e,d,q) in GAP are not; for a cyclic element, most
+# vectors are cyclic.
+RECOG.ClassicalInvariantFormKrylovProducts := 20;
+
+# The form record of type <type> (see RECOG.ClassicalInvariantForm) which
+# the matrices <gens> over <f> preserve, up to a scalar, or fail. The rows
+# of <bas> are a basis of the natural module V; its first <n> rows span a
+# subspace W on which the form has Gram matrix <gram> up to a scalar, and
+# its other rows span the orthogonal complement of W. No MeatAxe: for v in
+# W, the functional w -> beta(w, v) is known on the basis, and a Krylov
+# basis B = (v, v h, ..., v h^(d-1)) of an element h, a generator or a
+# product of generators, turns the invariance under h into a Toeplitz Gram
+# matrix T = B F (B^frob)^T, determined by c_k = beta(v h^k, v):
+#   beta(v h^i, v h^j) = c_(i-j) for i >= j, eps * c_(j-i)^frob for i < j,
+# eps = -1 for "Sp" and 1 otherwise. The Gram matrix F returned is
+# invariant under all of <gens>: under h, if it is a generator, by the
+# recurrence of v h^d in B, under the others by g F (g^frob)^T = F. It is
+# the form whenever <gens> act absolutely irreducibly, whatever <bas> is;
+# a wrong <bas> leads to fail.
+RECOG.ClassicalInvariantFormKrylov := function(type, gens, f, bas, n, gram)
+  local d, k, frob, conj, eps, basi, Y, hi, h, lambda, v, y, B, i, Binv,
+        c, Z, T, a, s, F, g;
+
+  d := NrRows(bas);
+  k := Length(gens);
+  frob := 1;
+  if type = "SU" then
+    frob := RootInt(Size(f), 2);
+  fi;
+  conj := M -> RECOG.FormConjugate(rec( frob := frob, field := f ), M);
+  eps := One(f);
+  if type = "Sp" then
+    eps := -One(f);
+  fi;
+  basi := Inverse(bas);
+  if basi = fail then
+    return fail;
+  fi;
+  # y . w = beta(w, v) = w F (v^frob)^T for v = lambda * bas{[1 .. n]} is
+  # gram * lambda^frob on the first n rows of bas and 0 on the others
+  Y := TransposedMat(basi{[1 .. d]}{[1 .. n]});
+
+  for hi in [1 .. k + RECOG.ClassicalInvariantFormKrylovProducts] do
+    if hi <= k then
+      h := gens[hi];
+    elif hi = k + 1 then
+      h := Product(gens);
+    else
+      h := h * gens[(hi - k - 2) mod k + 1];
+    fi;
+    if hi = 1 then
+      lambda := IdentityMat(n, f)[1];
+    else
+      lambda := Random(f^n);
+    fi;
+    v := lambda * bas{[1 .. n]};
+    y := (gram * conj(lambda)) * Y;
+    # v h^i = v for 0 < i < d leaves B singular
+    B := [v];
+    i := 1;
+    repeat
+      i := i + 1;
+      B[i] := B[i - 1] * h;
+    until i = d or B[i] = v;
+    Binv := fail;
+    if not IsZero(v) and B[i] <> v then
+      ConvertToMatrixRep(B, f);
+      Binv := Inverse(B);
+    fi;
+    if Binv = fail then
+      continue;
+    fi;
+
+    # T is eps-hermitian, as the form must be, if c_0 = eps c_0^frob;
+    # the form is alternating for "Sp" and in characteristic 2
+    c := B * y;
+    if c[1] <> eps * c[1]^frob or
+       (frob = 1 and (type = "Sp" or IsEvenInt(Size(f)))
+        and not IsZero(c[1])) then
+      return fail;
+    fi;
+    # Z[p] = z_(d-p) with z_m the entry of T at (i, j), m = i - j
+    Z := Concatenation(Reversed(c), List(c{[2 .. d]}, x -> eps * x^frob));
+    T := List([0 .. d - 1], i -> Z{[d - i .. 2 * d - 1 - i]});
+    ConvertToMatrixRep(T, f);
+
+    # h has the matrix C in the basis B, with e_i C = e_(i+1) for i < d
+    # and e_d C = a, v h^d = a B; C T (C^frob)^T = T holds in the rows
+    # i, j < d by the Toeplitz form, and in the others by the following
+    if hi <= k then
+      a := (B[d] * h) * Binv;
+      s := a * T;
+      if s{[2 .. d]} <> T[d]{[1 .. d - 1]} or s * conj(a) <> T[d, d] then
+        return fail;
+      fi;
+    fi;
+
+    F := Binv * T * TransposedMat(conj(Binv));
+    for g in gens do
+      if not IsIdenticalObj(g, h)
+         and g * F * TransposedMat(conj(g)) <> F then
+        return fail;
+      fi;
+    od;
+    return rec( gram := F, frob := frob, field := f );
+  od;
+  return fail;
+end;
+
+# RECOG.ClassicalInvariantForm(<type>, <gens>, <f>), up to a scalar, from
+# a basis <bas> whose first <n> rows span a subspace W with Gram matrix
+# <gram>, up to a scalar, and whose other rows span the orthogonal
+# complement of W: by RECOG.ClassicalInvariantFormKrylov, or the MeatAxe
+# if that fails
+RECOG.ClassicalInvariantFormFromSubspace := function(type, gens, f, bas, n,
+                                                     gram)
+  local form;
+
+  form := fail;
+  if RECOG.ClassicalInvariantForm_UseKrylov then
+    form := RECOG.ClassicalInvariantFormKrylov(type, gens, f, bas, n, gram);
+  fi;
+  if form = fail then
+    Info(InfoRecog_ClassicalNatural, 2, "  invariant form by the MeatAxe");
+    return RECOG.ClassicalInvariantForm(type, gens, f);
+  elif type in RECOG.OrthogonalTypes then
+    return RECOG.OrthogonalFormRecord(type, gens, form.gram, f);
+  fi;
+  return form;
+end;
+
+# RECOG.ClassicalInvariantForm(<type>, <gens>, <f>), up to a scalar, for
+# "Sp" or an orthogonal type, from the result <down> of RECOG.GoingDown
+# for the group generated by <gens>, or fail: the terminal group H acts on
+# the span W of the first rows of down.bas, and fixes the span of the
+# others, which is orthogonal to [W, H] = W if H acts irreducibly on W.
+# The form on W comes from the MeatAxe in the terminal degree. If H is not
+# absolutely irreducible on W, it is not the terminal group Omega^+-(8,q)
+# of [EHNPR], and the result is fail: the callers restart GoingDown.
+RECOG.ClassicalInvariantFormFromDescent := function(type, gens, f, down)
+  local M, gram;
+
+  if not RECOG.ClassicalInvariantForm_UseKrylov then
+    return RECOG.ClassicalInvariantForm(type, gens, f);
+  fi;
+  M := GModuleByMats(down.gens, f);
+  if not MTX.IsAbsolutelyIrreducible(M) then
+    Info(InfoRecog_ClassicalNatural, 2, "  terminal group not absolutely ",
+         "irreducible, restart");
+    return fail;
+  fi;
+  gram := MTX.InvariantBilinearForm(M);
+  if gram = fail then
+    return fail;
+  fi;
+  return RECOG.ClassicalInvariantFormFromSubspace(type, gens, f, down.bas,
+                                                  NrRows(gram), gram);
 end;
 
 # The upper triangular matrix A of the quadratic form Q(x) = x A x^T with
