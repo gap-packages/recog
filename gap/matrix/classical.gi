@@ -1994,7 +1994,9 @@ function(recognise)
             if ppd <> false and ppd[1] = 3 and ppd[2] = true and
                IsPpdElement(recognise.field, recognise.cpol, d,
                             recognise.p, recognise.a) <> false and
-               ProjectiveOrder(recognise.g)[1] > 7 then
+               # order mod scalars is a multiple of the large ppd r >= 7;
+               # so we only need to make sure the order is not exactly 7:
+               not IsOneProjective(recognise.g^7) then
                 recognise.hasLBGt7 := true;
             fi;
         fi;
