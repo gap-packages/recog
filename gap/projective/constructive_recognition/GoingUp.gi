@@ -2185,19 +2185,18 @@ RECOG.Form_GoingUpNewGenerators := function(std, Y, R, g, opt...)
 end;
 
 # The basis <bas> with its rows n+1, ..., d replaced by a standard basis of
-# their span, for the multiple of the form of <G> of type <type> ("Sp", "SU"
-# or an orthogonal type) for which the first <n> rows are a standard basis,
-# of type "O+" for orthogonal groups, as at the end of the final descent of
-# [EHNPR] ('Terminal groups and initial groups'). The last d-n rows of
-# <bas> must span the orthogonal complement of the first n. For type "O",
-# that multiple must lie in the square class of the form of
-# RECOG.ClassicalInvariantForm.
-RECOG.Form_CompleteStandardBasis := function(G, type, bas, n)
-  local f, form, c;
+# their span, for the multiple of <form> (of type <type>: "Sp", "SU" or an
+# orthogonal type, as RECOG.ClassicalInvariantForm returns it) for which the
+# first <n> rows are a standard basis, of type "O+" for orthogonal groups,
+# as at the end of the final descent of [EHNPR] ('Terminal groups and
+# initial groups'). The last d-n rows of <bas> must span the orthogonal
+# complement of the first n. For type "O", that multiple must lie in the
+# square class of <form>.
+RECOG.Form_CompleteStandardBasis := function(form, type, bas, n)
+  local f, c;
 
-  f := DefaultFieldOfMatrixGroup(G);
-  form := RECOG.ClassicalInvariantForm(type,
-              StripMemory(GeneratorsOfGroup(G)), f);
+  f := form.field;
+  form := ShallowCopy(form);
   c := RECOG.FormValue(form, bas[1], bas[2]);
   form.gram := form.gram / c;
   if IsBound(form.quad) then
