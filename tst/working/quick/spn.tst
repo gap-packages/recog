@@ -88,25 +88,73 @@ gap> S := Sp(4, 16);;
 gap> Leaf(RECOG.TestGroup(S, false, Size(S)));
 "StabilizerChainProj"
 
-# The number of calls of RECOG.ClassicalInvariantForm, each a MeatAxe run,
-# made by <find> on <G>
+# The numbers of calls made by <find> on <G> of RECOG.ClassicalInvariantForm
+# in the degree of G, each a MeatAxe run, and of
+# RECOG.ClassicalInvariantFormKrylov
 gap> NrInvariantFormCalls := function(find, G)
->     local orig, n;
+>     local orig, origKrylov, n;
 >     orig := RECOG.ClassicalInvariantForm;
->     n := 0;
+>     origKrylov := RECOG.ClassicalInvariantFormKrylov;
+>     n := [0, 0];
 >     RECOG.ClassicalInvariantForm := function(args...)
->         n := n + 1;
+>         if NrRows(args[2][1]) = DimensionOfMatrixGroup(G) then
+>             n[1] := n[1] + 1;
+>         fi;
 >         return CallFuncList(orig, args);
+>     end;
+>     RECOG.ClassicalInvariantFormKrylov := function(args...)
+>         n[2] := n[2] + 1;
+>         return CallFuncList(origKrylov, args);
 >     end;
 >     find(G);
 >     RECOG.ClassicalInvariantForm := orig;
+>     RECOG.ClassicalInvariantFormKrylov := origKrylov;
 >     return n;
 > end;;
 
-# RECOG.FindStdGens_Sp computes the form of <G> once
+# RECOG.FindStdGens_Sp computes the form of <G> once, from the descent
+# for d > 8 or q odd
 gap> List([[10, 3], [10, 2], [6, 4]], c -> NrInvariantFormCalls(
 >         RECOG.FindStdGens_Sp, Sp(c[1], c[2])^PseudoRandom(GL(c[1], c[2]))));
-[ 1, 1, 1 ]
+[ [ 0, 1 ], [ 0, 1 ], [ 1, 0 ] ]
+
+# RECOG.ClassicalInvariantFormKrylov, from a nondegenerate subspace W and
+# a basis of its orthogonal complement, returns a multiple of the form of
+# the MeatAxe, with its quadratic form if given the one on W; from a basis
+# which does not span the complement, fail or such a multiple
+gap> KrylovCheck := function(type, G)
+>     local gens, f, F0, W, C, quad, IsMultiple, good, bad;
+>     gens := GeneratorsOfGroup(G);
+>     f := FieldOfMatrixGroup(G);
+>     F0 := RECOG.ClassicalInvariantForm(type, gens, f);
+>     repeat
+>         W := List([1 .. 4], i -> Random(f^NrRows(F0.gram)));
+>     until RankMat(RECOG.FormGram(F0, W)) = 4;
+>     C := MutableCopyMat(NullspaceMat(F0.gram
+>              * TransposedMat(RECOG.FormConjugate(F0, W))));
+>     quad := fail;
+>     if IsBound(F0.quad) then
+>         quad := RECOG.FormRestriction(F0, W).quad;
+>     fi;
+>     IsMultiple := F -> F <> fail and
+>         F.gram * F0.gram[1, PositionNonZero(F0.gram[1])]
+>         = F0.gram * F.gram[1, PositionNonZero(F0.gram[1])] and
+>         (quad = fail or F.quad * F0.gram[1, PositionNonZero(F0.gram[1])]
+>                         = F0.quad * F.gram[1, PositionNonZero(F0.gram[1])]);
+>     good := RECOG.ClassicalInvariantFormKrylov(type, gens, f,
+>                 Concatenation(W, C), 4, RECOG.FormGram(F0, W), quad);
+>     C[1] := C[1] + W[2];
+>     bad := RECOG.ClassicalInvariantFormKrylov(type, gens, f,
+>                Concatenation(W, C), 4, RECOG.FormGram(F0, W), quad);
+>     return [IsMultiple(good), bad = fail or IsMultiple(bad)];
+> end;;
+gap> Reset(GlobalMersenneTwister, 1);; Reset(GlobalRandomSource, 1);;
+gap> List([["Sp", Sp(20, 3)], ["Sp", Sp(20, 4)], ["SU", SU(11, 3)],
+>          ["O-", Omega(-1, 20, 2)], ["O", Omega(0, 21, 5)]],
+>         c -> KrylovCheck(c[1], c[2]^PseudoRandom(GL(
+>                  DimensionOfMatrixGroup(c[2]), FieldOfMatrixGroup(c[2])))));
+[ [ true, true ], [ true, true ], [ true, true ], [ true, true ], 
+  [ true, true ] ]
 
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);

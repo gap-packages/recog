@@ -29,7 +29,8 @@ RECOG.SpEven_UseDirectGoingUp := true;
 # RECOG.Sp_EvenGoingUp or RECOG.SpEven_DirectGoingUp; for d = 6,
 # RECOG.Sp_EvenOmega6 in place of the first two. A FinalDescent which
 # fails, also for want of a quadratic form, restarts GoingDown, which has
-# no naming test.
+# no naming test, and so does a terminal group which is not absolutely
+# irreducible, see RECOG.ClassicalInvariantFormFromDescent.
 RECOG.FindStdGens_SpEven := function(G)
   local f, d, gens, form, down, B8, gram, quad, init, slp, bas, up;
 
@@ -40,7 +41,10 @@ RECOG.FindStdGens_SpEven := function(G)
                   "for d = 6");
   fi;
   gens := StripMemory(GeneratorsOfGroup(G));
-  form := RECOG.ClassicalInvariantForm("Sp", gens, f);
+  form := fail;
+  if d <= 8 then
+    form := RECOG.ClassicalInvariantForm("Sp", gens, f);
+  fi;
 
   if d = 6 then
     Info(InfoRecog_ClassicalNatural, 1, "Sp_n: base case O+(6,", Size(f),
@@ -58,7 +62,10 @@ RECOG.FindStdGens_SpEven := function(G)
         down := RECOG.Sp_EvenDuo8(G, f, RECOG.GoingDownRandomBound);
       fi;
       init := fail;
-      if down <> fail then
+      if down <> fail and form = fail then
+        form := RECOG.ClassicalInvariantFormFromDescent("Sp", gens, f, down);
+      fi;
+      if down <> fail and form <> fail then
         B8 := down.bas{[1 .. 8]};
         gram := RECOG.FormGram(form, B8);
         quad := RECOG.InvariantQuadraticForm(down.gens, gram, f);

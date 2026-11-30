@@ -362,26 +362,36 @@ gap> Leaf(RECOG.TestGroup(G, true, Size(Omega(1, 8, 4))))!.fhmethsel.successMeth
 gap> Leaf(RECOG.TestGroup(GO(1, 10, 2), false, Size(GO(1, 10, 2))))!.fhmethsel.successMethod;
 "StabilizerChainProj"
 
-# The number of calls of RECOG.ClassicalInvariantForm, each a MeatAxe run,
-# made by <find> on <G>
+# The numbers of calls made by <find> on <G> of RECOG.ClassicalInvariantForm
+# in the degree of G, each a MeatAxe run, and of
+# RECOG.ClassicalInvariantFormKrylov
 gap> NrInvariantFormCalls := function(find, G)
->     local orig, n;
+>     local orig, origKrylov, n;
 >     orig := RECOG.ClassicalInvariantForm;
->     n := 0;
+>     origKrylov := RECOG.ClassicalInvariantFormKrylov;
+>     n := [0, 0];
 >     RECOG.ClassicalInvariantForm := function(args...)
->         n := n + 1;
+>         if NrRows(args[2][1]) = DimensionOfMatrixGroup(G) then
+>             n[1] := n[1] + 1;
+>         fi;
 >         return CallFuncList(orig, args);
+>     end;
+>     RECOG.ClassicalInvariantFormKrylov := function(args...)
+>         n[2] := n[2] + 1;
+>         return CallFuncList(origKrylov, args);
 >     end;
 >     find(G);
 >     RECOG.ClassicalInvariantForm := orig;
+>     RECOG.ClassicalInvariantFormKrylov := origKrylov;
 >     return n;
 > end;;
 
-# RECOG.FindStdGens_Omega computes the form of <G> once
-gap> List([[1, 10, 3], [-1, 10, 2], [0, 9, 3]], c -> NrInvariantFormCalls(
->         RECOG.FindStdGens_Omega,
->         Omega(c[1], c[2], c[3])^PseudoRandom(GL(c[2], c[3]))));
-[ 1, 1, 1 ]
+# RECOG.FindStdGens_Omega computes the form of <G> once, from the descent
+# for d > 8
+gap> List([[1, 10, 3], [-1, 10, 2], [0, 9, 3], [1, 8, 3]],
+>         c -> NrInvariantFormCalls(RECOG.FindStdGens_Omega,
+>                  Omega(c[1], c[2], c[3])^PseudoRandom(GL(c[2], c[3]))));
+[ [ 0, 1 ], [ 0, 1 ], [ 0, 1 ], [ 1, 0 ] ]
 
 #
 gap> STOP_TEST("on.tst");

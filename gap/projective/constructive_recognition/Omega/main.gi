@@ -28,7 +28,8 @@ RECOG.Omega_UseDirectGoingUp := true;
 # parity of d and the discriminant resp., for q even, the Arf invariant of
 # the invariant form.
 # A FinalDescent which uses up its random selections restarts GoingDown,
-# which has no naming test.
+# which has no naming test, and so does a terminal group which is not
+# absolutely irreducible, see RECOG.ClassicalInvariantFormFromDescent.
 # Returns a record with the following components:
 #  - `type`: "O+", "O-" or "O"
 #  - `slpstd`: SLP in the generators of <G> for the standard generators of
@@ -37,7 +38,7 @@ RECOG.Omega_UseDirectGoingUp := true;
 #  - `bas`: a standard basis for a multiple of the form of <G>, as a matrix
 #  - `basi`: its inverse
 RECOG.FindStdGens_Omega := function(G)
-  local f, d, gens, type, form, down, B8, init, slp, bas, up;
+  local f, d, gens, ftype, form, down, B8, init, type, slp, bas, up;
 
   f := FieldOfMatrixGroup(G);
   d := DimensionOfMatrixGroup(G);
@@ -52,30 +53,42 @@ RECOG.FindStdGens_Omega := function(G)
   fi;
   gens := StripMemory(GeneratorsOfGroup(G));
 
+  # for d even, the form does not depend on the type, and neither do the
+  # parameters of GoingDown
+  ftype := "O+";
   if IsOddInt(d) then
-    type := "O";
-    form := RECOG.ClassicalInvariantForm(type, gens, f);
-  else
-    # for d even, the form does not depend on the type
-    form := RECOG.ClassicalInvariantForm("O+", gens, f);
-    type := RECOG.FormOrthogonalType(form, IdentityMat(d, f));
+    ftype := "O";
+  fi;
+  form := fail;
+  if d = 8 then
+    form := RECOG.ClassicalInvariantForm(ftype, gens, f);
   fi;
 
   repeat
+    init := fail;
     if d > 8 then
-      Info(InfoRecog_ClassicalNatural, 1, "Omega_n: going down in ", type, "(",
+      Info(InfoRecog_ClassicalNatural, 1, "Omega_n: going down in Omega(",
            d, ",", Size(f), ")");
-      down := RECOG.GoingDown(G, type, RECOG.GoingDownRandomBound);
+      down := RECOG.GoingDown(G, ftype, RECOG.GoingDownRandomBound);
+      if form = fail then
+        form := RECOG.ClassicalInvariantFormFromDescent(ftype, gens, f, down);
+      fi;
     else
       down := rec( gens := gens, slp := SLPOfElms(GeneratorsOfGroup(G)),
                    bas := IdentityMat(d, f) );
     fi;
-    B8 := down.bas{[1 .. 8]};
-    Info(InfoRecog_ClassicalNatural, 1, "Omega_n: base case O+(6,",
-         Size(f), ")");
-    init := RECOG.Omega_FinalDescent(down.gens, f,
-                RECOG.FormRestriction(form, B8), RECOG.GoingDownRandomBound);
+    if form <> fail then
+      B8 := down.bas{[1 .. 8]};
+      Info(InfoRecog_ClassicalNatural, 1, "Omega_n: base case O+(6,",
+           Size(f), ")");
+      init := RECOG.Omega_FinalDescent(down.gens, f,
+                  RECOG.FormRestriction(form, B8), RECOG.GoingDownRandomBound);
+    fi;
   until init <> fail;
+  type := ftype;
+  if IsEvenInt(d) then
+    type := RECOG.FormOrthogonalType(form, IdentityMat(d, f));
+  fi;
   slp := CompositionOfStraightLinePrograms(init.slp, down.slp);
   bas := Concatenation(init.bas * B8, down.bas{[9 .. d]});
 
