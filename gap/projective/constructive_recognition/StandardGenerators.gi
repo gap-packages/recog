@@ -817,9 +817,18 @@ RECOG.ClassicalInvariantFormKrylovProducts := 20;
 # recurrence of v h^d in B, under the others by g F (g^frob)^T = F. It is
 # the form whenever <gens> act absolutely irreducibly, whatever <bas> is;
 # a wrong <bas> leads to fail.
-RECOG.ClassicalInvariantFormKrylov := function(type, gens, f, bas, n, gram)
+# If <quad> is not fail, for an orthogonal type and q even, it is the
+# upper triangular matrix of the quadratic form Q on W relative to the
+# first n rows of <bas>, with polar form <gram>, and the record has the
+# component `quad` for V. As Q(v h^k) = Q(v),
+#   Q(sum l_k v h^k) = Q(v) (sum l_k)^2 + l U l^T,
+# U the strict upper triangle of T, which gives Q on the standard basis
+# from the rows of B^-1. Q is invariant under h by Q(v h^d) = Q(v), under
+# the others by the diagonal of g A g^T.
+RECOG.ClassicalInvariantFormKrylov := function(type, gens, f, bas, n, gram,
+                                              quad)
   local d, k, frob, conj, eps, basi, Y, hi, h, lambda, v, y, B, i, Binv,
-        c, Z, T, a, s, F, g;
+        c, Z, T, a, s, F, g, t, U, Q, A;
 
   d := NrRows(bas);
   k := Length(gens);
@@ -902,7 +911,31 @@ RECOG.ClassicalInvariantFormKrylov := function(type, gens, f, bas, n, gram)
         return fail;
       fi;
     od;
-    return rec( gram := F, frob := frob, field := f );
+    if quad = fail then
+      return rec( gram := F, frob := frob, field := f );
+    fi;
+
+    t := lambda * quad * lambda;
+    U := List([0 .. d - 1], i -> Concatenation(
+                 ListWithIdenticalEntries(i + 1, Zero(f)),
+                 Z{[d + 1 .. 2 * d - 1 - i]}));
+    ConvertToMatrixRep(U, f);
+    if hi <= k and t * Sum(a)^2 + a * U * a <> t then
+      return fail;
+    fi;
+    Q := Binv * U;
+    s := Binv * ListWithIdenticalEntries(d, One(f));
+    A := List([1 .. d], i -> Concatenation(
+                 ListWithIdenticalEntries(i - 1, Zero(f)),
+                 [t * s[i]^2 + Q[i] * Binv[i]], F[i]{[i + 1 .. d]}));
+    ConvertToMatrixRep(A, f);
+    for g in gens do
+      if not IsIdenticalObj(g, h) and
+         ForAny([1 .. d], i -> (g[i] * A) * g[i] <> A[i, i]) then
+        return fail;
+      fi;
+    od;
+    return rec( gram := F, frob := 1, field := f, quad := A );
   od;
   return fail;
 end;
@@ -911,19 +944,21 @@ end;
 # a basis <bas> whose first <n> rows span a subspace W with Gram matrix
 # <gram>, up to a scalar, and whose other rows span the orthogonal
 # complement of W: by RECOG.ClassicalInvariantFormKrylov, or the MeatAxe
-# if that fails
+# if that fails. <quad> is fail or, for an orthogonal type and q even,
+# the quadratic form on W with polar form <gram>.
 RECOG.ClassicalInvariantFormFromSubspace := function(type, gens, f, bas, n,
-                                                     gram)
+                                                     gram, quad)
   local form;
 
   form := fail;
   if RECOG.ClassicalInvariantForm_UseKrylov then
-    form := RECOG.ClassicalInvariantFormKrylov(type, gens, f, bas, n, gram);
+    form := RECOG.ClassicalInvariantFormKrylov(type, gens, f, bas, n, gram,
+                                               quad);
   fi;
   if form = fail then
     Info(InfoRecog_ClassicalNatural, 2, "  invariant form by the MeatAxe");
     return RECOG.ClassicalInvariantForm(type, gens, f);
-  elif type in RECOG.OrthogonalTypes then
+  elif type in RECOG.OrthogonalTypes and not IsBound(form.quad) then
     return RECOG.OrthogonalFormRecord(type, gens, form.gram, f);
   fi;
   return form;
@@ -938,7 +973,7 @@ end;
 # absolutely irreducible on W, it is not the terminal group Omega^+-(8,q)
 # of [EHNPR], and the result is fail: the callers restart GoingDown.
 RECOG.ClassicalInvariantFormFromDescent := function(type, gens, f, down)
-  local M, gram;
+  local M, gram, quad;
 
   if not RECOG.ClassicalInvariantForm_UseKrylov then
     return RECOG.ClassicalInvariantForm(type, gens, f);
@@ -953,8 +988,13 @@ RECOG.ClassicalInvariantFormFromDescent := function(type, gens, f, down)
   if gram = fail then
     return fail;
   fi;
+  quad := fail;
+  if type in RECOG.OrthogonalTypes and IsEvenInt(Size(f)) then
+    ConvertToMatrixRep(gram, f);
+    quad := RECOG.InvariantQuadraticForm(down.gens, gram, f);
+  fi;
   return RECOG.ClassicalInvariantFormFromSubspace(type, gens, f, down.bas,
-                                                  NrRows(gram), gram);
+                                                  NrRows(gram), gram, quad);
 end;
 
 # The upper triangular matrix A of the quadratic form Q(x) = x A x^T with
