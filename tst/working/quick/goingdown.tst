@@ -7,10 +7,11 @@ gap> Reset(GlobalRandomSource, 1);;
 # RECOG.FindStingrayElement returns m-stingray elements: s fixes a
 # subspace of codimension m and its characteristic polynomial is
 # (x-1)^(d-m) times an irreducible polynomial of degree m.
-gap> IsStingray := function(s, m)
+gap> IsStingray := function(s, m, F)
 >     local cp;
 >     s := StripMemory(s);
->     cp := Collected(Factors(CharacteristicPolynomial(s)));
+>     cp := Collected(Factors(PolynomialRing(F),
+>                             CharacteristicPolynomial(F, F, s)));
 >     return Length(RECOG.FixspaceMat(s)) = NrRows(s) - m and Length(cp) = 2
 >            and ForAny(cp, c -> Degree(c[1]) = m and c[2] = 1);
 > end;;
@@ -21,7 +22,7 @@ gap> G := GroupWithMemory(SL(30, 7));;
 gap> ForAll([1..10], function(i)
 >      local r;
 >      r := RECOG.FindStingrayElement(G, D, 100);
->      return r <> fail and r.dim in D and IsStingray(r.element, r.dim);
+>      return r <> fail and r.dim in D and IsStingray(r.element, r.dim, GF(7));
 >    end);
 true
 

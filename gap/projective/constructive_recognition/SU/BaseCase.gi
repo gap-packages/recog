@@ -308,11 +308,11 @@ RECOG.SU_FinalDescentEven := function(gens, f)
     while true do
       t := PseudoRandom(h);
       o := Order(StripMemory(t));
-      for r in Set(Factors(o)) do
+      for r in Set(FactorsInt(o)) do
         if r = 2 then
           continue;
         fi;
-        j := t^(o / r^Number(Factors(o), x -> x = r));
+        j := t^(o / r^Number(FactorsInt(o), x -> x = r));
         D := StripMemory(j) - One(StripMemory(j));
         if RankMat(D) = 2 then
           D := BaseMat(D);
