@@ -82,9 +82,9 @@ RECOG.SL_DirectGoingUpPowers := {d, q} ->
 #    y_i, by increasing i
 #  - `lambda2`: w_2(f)
 RECOG.SL_DirectGoingUpData := function(f, d, g, e, fv, c1, c2, N)
-  local q, one, zero, K, i, top, Kinv, a, a0, phi, o, extend, E1, E2, alpha,
-        beta, F1, F2, D0, cand, row, rows, solveL, xs, r, sols, T, solve,
-        res, k, sol, Lmat;
+  local q, one, zero, K, i, top, solve, T, a, a0, phi, o, extend, E1, E2,
+        alpha, beta, F1, F2, D0, cand, row, rows, solveL, xs, r, sols, res,
+        k, sol, Lmat;
 
   q := Size(f);
   one := One(f);
@@ -97,14 +97,36 @@ RECOG.SL_DirectGoingUpData := function(f, d, g, e, fv, c1, c2, N)
   od;
   top := Remove(K);
   ConvertToMatrixRep(K, q);
-  Kinv := Inverse(K);
-  if Kinv = fail then
+
+  # the coefficients of w in the rows of the matrix with the semi-echelon
+  # form T, or fail
+  solve := function(T, w)
+    local c, col, k;
+    w := ShallowCopy(w);
+    c := ListWithIdenticalEntries(Length(T.vectors), zero);
+    for col in [1 .. d] do
+      k := T.heads[col];
+      if k > 0 and not IsZero(w[col]) then
+        c[k] := w[col];
+        AddRowVector(w, T.vectors[k], -c[k]);
+      fi;
+    od;
+    if not IsZero(w) then
+      return fail;
+    fi;
+    ConvertToVectorRep(c, q);
+    return c * T.coeffs;
+  end;
+
+  # a[j+1] = a_j, and f = sum_j phi[j+1] e g^j: two systems, which cost
+  # less than the inverse of K
+  T := SemiEchelonMatTransformation(K);
+  if Length(T.vectors) < d then
     return fail;
   fi;
-  # a[j+1] = a_j, and f = sum_j phi[j+1] e g^j
-  a := top * Kinv;
+  a := solve(T, top);
   a0 := a[1];
-  phi := fv * Kinv;
+  phi := solve(T, fv);
 
   # s[o+k] for -N <= k < N + d, from the s[o+k] with 0 <= k < d
   o := N + 1;
@@ -160,24 +182,7 @@ RECOG.SL_DirectGoingUpData := function(f, d, g, e, fv, c1, c2, N)
   rows := Concatenation([E2{[o .. o + d - 1]}], List(cand, row));
   ConvertToMatrixRep(rows, q);
   T := SemiEchelonMatTransformation(rows);
-  solve := function(w)
-    local c, col, k;
-    w := ShallowCopy(w);
-    c := ListWithIdenticalEntries(Length(T.vectors), zero);
-    for col in [1 .. d] do
-      k := T.heads[col];
-      if k > 0 and not IsZero(w[col]) then
-        c[k] := w[col];
-        AddRowVector(w, T.vectors[k], -c[k]);
-      fi;
-    od;
-    if not IsZero(w) then
-      return fail;
-    fi;
-    ConvertToVectorRep(c, q);
-    return c * T.coeffs;
-  end;
-  sols := List(xs, solve);
+  sols := List(xs, w -> solve(T, w));
   if fail in sols then
     return false;
   fi;
@@ -356,7 +361,7 @@ end;
 # The direct GoingUp for SL: <G> and <init> are as in RECOG.GoingUp, with
 # init.n = 2, and so is the record returned.
 RECOG.SL_DirectGoingUp := function(G, init)
-  local f, d, q, bas, cols, N, gm, data, res;
+  local f, d, q, bas, cols, N, F, sm, data, gm, g, word, res;
 
   f := DefaultFieldOfMatrixGroup(G);
   d := DimensionOfMatrixGroup(G);
@@ -367,10 +372,30 @@ RECOG.SL_DirectGoingUp := function(G, init)
   cols := TransposedMat(bas^-1){[1, 2]};
 
   N := RECOG.SL_DirectGoingUpPowers(d, q);
+  F := GeneratorsWithMemory(ListWithIdenticalEntries(6, ()));
+  # s - 1 on U for the standard generator s of H
+  sm := RECOG.ClassicalStandardGenerators("SL", 2, f).s;
+  sm := sm - One(sm);
+  data := false;
   repeat
-    gm := PseudoRandom(G);
-    data := RECOG.SL_DirectGoingUpData(f, d, StripMemory(gm), bas[1], bas[2],
-                                       cols[1], cols[2], N);
+    if data = fail and IsIdenticalObj(word, F[6]) then
+      # If e is not cyclic for a random g, g s is tried once: it costs
+      # O(d^2) and one node, as s - 1 vanishes on T and has its image in
+      # U, where a random element costs several products of matrices. A
+      # subspace containing U which g leaves invariant is one of every
+      # g h, h in H; then no g h is accepted, nor after a failed span
+      # test. Otherwise g s or g s t is accepted nearly always, and the
+      # second is not worth its orbit.
+      g := g + (TransposedMat(List(cols, c -> g * c)) * sm) * bas{[1, 2]};
+      ConvertToMatrixRep(g, q);
+      word := F[6] * F[1];
+    else
+      gm := PseudoRandom(G);
+      g := StripMemory(gm);
+      word := F[6];
+    fi;
+    data := RECOG.SL_DirectGoingUpData(f, d, g, bas[1], bas[2], cols[1],
+                                       cols[2], N);
     if data = fail then
       Info(InfoRecog_ClassicalNatural, 3, "GoingUp: e is not cyclic");
     elif data = false then
@@ -379,7 +404,7 @@ RECOG.SL_DirectGoingUp := function(G, init)
   until IsRecord(data);
 
   res := RECOG.SL_DirectGoingUpWords(f, d, data,
-             GeneratorsWithMemory(ListWithIdenticalEntries(6, ())));
+             Concatenation(F{[1 .. 5]}, [word]));
   return rec( slp := CompositionOfStraightLinePrograms(SLPOfElms(res.words),
                          IntegratedStraightLineProgram(
                              [init.slp, SLPOfElms([gm])])),
