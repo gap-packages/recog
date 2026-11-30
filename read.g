@@ -72,6 +72,7 @@ ReadPackage("recog","gap/projective/constructive_recognition/Sp_OddChar/DirectGo
 ReadPackage("recog","gap/projective/constructive_recognition/Sp_OddChar/main.gi");
 ReadPackage("recog","gap/projective/constructive_recognition/Sp_EvenChar/BaseCase.gi");
 ReadPackage("recog","gap/projective/constructive_recognition/Sp_EvenChar/GoingUp.gi");
+ReadPackage("recog","gap/projective/constructive_recognition/Sp_EvenChar/DirectGoingUp.gi");
 ReadPackage("recog","gap/projective/constructive_recognition/Sp_EvenChar/main.gi");
 ReadPackage("recog","gap/projective/constructive_recognition/SU/BaseCase.gi");
 ReadPackage("recog","gap/projective/constructive_recognition/SU/GoingUp.gi");
