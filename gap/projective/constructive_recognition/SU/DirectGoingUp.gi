@@ -16,11 +16,11 @@
 ##  SU(d,q0) in one step, modelled on that for Sp (see
 ##  ../Sp_OddChar/DirectGoingUp.gi). Even d comes first.
 ##
-##  Vectors are rows of coordinates relative to a standard basis
-##  (e_1, f_1, ..., e_m, f_m), d = 2m, over GF(q), q = q0^2, sigma is
-##  c -> c^q0, N(x) = beta(x, x) for the form beta of RECOG.ClassicalForm,
-##  U = <e_1, f_1, e_2, f_2>, H = SU(U) fixes T = U^perp pointwise, and
-##  e = e_1. For isotropic p, z in p^perp and lam + lam^sigma = -N(z),
+##  Vectors are rows over GF(q), q = q0^2, with sigma given by c -> c^q0.
+##  The first four descent vectors form a standard basis (e_1, f_1,
+##  e_2, f_2) of U, and the rest span T = U^perp. The group H = SU(U)
+##  fixes T pointwise, e = e_1, beta(e_1, f_1) = 1, and N(x) = beta(x, x).
+##  For isotropic p, z in p^perp and lam + lam^sigma = -N(z),
 ##
 ##      rho(p, z, lam): x -> x + beta(x, z) p - beta(x, p) z
 ##                             + lam beta(x, p) p
@@ -191,8 +191,9 @@ RECOG.SU_AnisotropicKrylovPolynomial := function(P, F, chi)
 end;
 
 # The linear algebra of the direct GoingUp for the element <g> of
-# SU(<d>,q0), q0^2 = Size(<f>): the rows of <B> are a standard basis, <Bi>
-# is its inverse, and the i <= <N> are tried. Returns a string saying why
+# SU(<d>,q0), q0^2 = Size(<f>): the first four rows of <B> form a standard
+# basis of U and the other rows span its orthogonal complement. <Bi> is
+# its inverse, and the i <= <N> are tried. Returns a string saying why
 # g is of no use, or a record with the following components:
 #  - `basis`: the new standard basis, as a matrix
 #  - `kappa`: kappa
@@ -207,13 +208,13 @@ end;
 #  - `x`: a record with `pos`, 2 or m + 2, for b = b_pos, and `s0`, `beta0`
 #    with beta(w0, b) = zeta beta0, see RECOG.SU_DirectGoingUpWords
 RECOG.SU_DirectGoingUpData := function(f, d, g, B, Bi, N)
-  local q, q0, one, zero, m, form, form4, J, J4, id4, conj, beta4, alpha,
+  local q, q0, one, zero, m, form4, J4, id4, conj, beta4, alpha,
         half, K, i, top, Kinv, a, a0, co, chi, x, o, extend, S, cS, pc, k,
         val, vec, ppol, epp, eppB, yB, kappa, wz, lamz, applyZinv, Omega,
         targets, rowOf, phi, proj, pw, P, c, toE, rows, where, D, T, solve,
         orbitCoords, stepFor, seedAcc, newChain, plan, res, name, bp, x1, x2,
         bt, wzo, c1, c2, basis, pos, bB, s0, odd, an, sc, Npad, psi, nu, apol,
-        tau, lams, p, pp, xi, xinv, acc, bm1, z0, hi;
+        tau, lams, p, pp, xi, xinv, acc, bm1, z0, hi, diagonals, J, toOrbit, beta;
 
   q := Size(f);
   q0 := RootInt(q, 2);
@@ -221,15 +222,13 @@ RECOG.SU_DirectGoingUpData := function(f, d, g, B, Bi, N)
   zero := Zero(f);
   m := QuoInt(d, 2);
   odd := IsOddInt(d);
-  form := RECOG.ClassicalForm("SU", d, f);
   form4 := RECOG.ClassicalForm("SU", 4, f);
-  J := form.gram;
   J4 := form4.gram;
   id4 := IdentityMat(4, f);
-  conj := v -> RECOG.FormConjugate(form, v);
+  conj := v -> RECOG.FormConjugate(form4, v);
   beta4 := {v, w} -> RECOG.FormValue(form4, v, w);
   alpha := RECOG.UnitaryAlpha(f);
-  half := RECOG.FormHalf(form);
+  half := RECOG.FormHalf(form4);
 
   # K[k+1] = e g^k, and chi = x^d - sum_j a_j x^j
   K := [B[1]];
@@ -314,11 +313,22 @@ RECOG.SU_DirectGoingUpData := function(f, d, g, B, Bi, N)
     ConvertToVectorRep(c, q);
     return c * K;
   end;
+  # In the cyclic basis the (i,j) Gram entry is beta(e, e g^(j-i)).
+  # Negative diagonals are the conjugates of the positive diagonals.
+  diagonals := Concatenation(Reversed(S[2]{[o + 1 .. o + d - 1]}),
+                             cS[2]{[o .. o + d - 1]});
+  ConvertToVectorRep(diagonals, q);
+  J := List([d, d - 1 .. 1], i -> diagonals{[i .. i + d - 1]});
+  ConvertToMatrixRep(J, q);
+  toOrbit := v -> v * B * Kinv;
+  orbitCoords := v -> toOrbit(v) * J;
+  beta := {v, w} -> orbitCoords(v) * conj(toOrbit(w));
+
   ppol := (UnivariatePolynomial(f, pc) * x^k) mod chi * (alpha / val);
   epp := vec(ppol);
   eppB := epp * Bi;
   yB := vec((ppol * x^m) mod chi) * Bi;
-  kappa := yB * J * conj(eppB);
+  kappa := beta(yB, eppB);
 
   # w_z and lam_z, and the map v -> v z^-1 = v rho(e, -w_z, lam_z^sigma) s^-1
   wz := -eppB / alpha;
@@ -327,7 +337,7 @@ RECOG.SU_DirectGoingUpData := function(f, d, g, B, Bi, N)
   applyZinv := function(v)
     local w, c;
     w := v + v[2] * wz;
-    c := w[1] + lamz^q0 * v[2] - v * J * conj(wz);
+    c := w[1] + lamz^q0 * v[2] - beta(v, wz);
     w[1] := v[2] / alpha;
     w[2] := c * alpha^q0;
     return w;
@@ -388,7 +398,7 @@ RECOG.SU_DirectGoingUpData := function(f, d, g, B, Bi, N)
     z0 := (yB - bm1 * Bi) / kappa;
     Assert(1, kappa = nu * Sum(co) and psi[2] = nu);
     targets.R := rec( w := applyZinv(z0),
-                      lam := -(yB * J * conj(z0)) / kappa );
+                      lam := -beta(yB, z0) / kappa );
     targets.W := rec( w := applyZinv(tau * (vec(apol) * Bi)), lam := -half );
   else
     Omega := UnivariatePolynomial(f,
@@ -489,8 +499,6 @@ RECOG.SU_DirectGoingUpData := function(f, d, g, B, Bi, N)
     ConvertToVectorRep(c, q);
     return c * T.coeffs;
   end;
-  # the values beta(w, e g^j), 0 <= j < d
-  orbitCoords := w -> conj(K * (Bi * conj(w * J)));
 
   # the record of the step D g^i from w, where A is the projection of
   # w g^-i to U, or fail
@@ -670,7 +678,7 @@ RECOG.SU_DirectGoingUpData := function(f, d, g, B, Bi, N)
   # b_i = b'_i z^-1, as in applyZinv
   x1 := bp * (Bi * IdentityMat(d, f)[1]);
   x2 := bp * (Bi * IdentityMat(d, f)[2]);
-  bt := bp * (Bi * (J * conj(wz)));
+  bt := bp * (Kinv * conj(orbitCoords(wz)));
   wzo := wz * B;
   c1 := x2 / alpha - x1 - wz[1] * x2;
   c2 := alpha^q0 * (x1 + (wz[1] + lamz^q0) * x2 - bt) - x2;
@@ -898,8 +906,8 @@ end;
 RECOG.SU_DirectGoingUpCheapTries := 12;
 
 # The direct GoingUp for SU: <G> and <init> are as in RECOG.GoingUp, with
-# init.n = 4, and so is the record returned, except that `bas` does not
-# start with vectors of init.bas.
+# init.n = 4 and any basis of the orthogonal complement after row 4.
+# The returned basis is standard.
 RECOG.SU_DirectGoingUp := function(G, init)
   local f, q, d, bas, basi, N, F, hs, basU, basiU, k, gm, g, word, i, data,
         words;

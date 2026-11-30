@@ -249,6 +249,11 @@ gap> CheckSpDirectGoingUp := function(d, q)
 >     std := RECOG.ClassicalStandardGenerators("Sp", d, f).all;
 >     gens := Concatenation(init, List(std, x -> B^-1 * x * B));
 >     G := GroupWithMemory(Group(gens));
+>     if d >= 8 then
+>         # Preserve the complement but destroy its hyperbolic pairing.
+>         B := MutableCopyMat(B);
+>         B[5] := B[5] + B[7];
+>     fi;
 >     res := RECOG.Sp_DirectGoingUp(G,
 >                rec( slp := StraightLineProgram(
 >                                [List([1 .. Length(init)], i -> [i, 1])],
@@ -318,6 +323,10 @@ gap> CheckSUDirectGoingUp := function(d, q)
 >     std := RECOG.ClassicalStandardGenerators("SU", d, f).all;
 >     gens := Concatenation(init, List(std, x -> B^-1 * x * B));
 >     G := GroupWithMemory(Group(gens));
+>     if d > 4 then
+>         B := MutableCopyMat(B);
+>         B[5] := Z(q) * B[5];
+>     fi;
 >     res := RECOG.SU_DirectGoingUp(G,
 >                rec( slp := StraightLineProgram(
 >                                [List([1 .. Length(init)], i -> [i, 1])],

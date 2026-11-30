@@ -16,10 +16,10 @@
 ##  Sp(4,q) to Sp(d,q) in one step, modelled on that for SL (see
 ##  ../SL/DirectGoingUp.gi).
 ##
-##  Vectors are rows of coordinates relative to a standard basis
-##  (e_1, f_1, ..., e_m, f_m), d = 2m, beta is the form of
-##  RECOG.ClassicalForm, U = <e_1, f_1, e_2, f_2>, H = Sp(U) fixes
-##  T = U^perp pointwise, and e = e_1. T(w, lambda) is the transvection
+##  Vectors are rows and d = 2m. The first four descent vectors
+##  (e_1, f_1, e_2, f_2) form a standard basis of U, and the rest span
+##  T = U^perp. The group H = Sp(U) fixes T pointwise, e = e_1, and
+##  beta(e_1, f_1) = 1. T(w, lambda) is the transvection
 ##  x -> x + lambda beta(x, w) w. For w in e^perp,
 ##
 ##      R(w): x -> x + beta(x, e) w + beta(x, w) e
@@ -119,7 +119,8 @@ RECOG.MinimalPolynomialOfSequence := function(f, s)
 end;
 
 # The linear algebra of the direct GoingUp for the element <g> of
-# Sp(<d>,q), q = Size(<f>) odd: the rows of <B> are a standard basis,
+# Sp(<d>,q), q = Size(<f>) odd: the first four rows of <B> form a
+# standard basis of U and the other rows span its orthogonal complement,
 # <Bi> is its inverse, and the i <= <N> are tried. Returns a string
 # saying why g is of no use, or a record with the following components:
 #  - `basis`: the new standard basis, as a matrix
@@ -134,20 +135,19 @@ end;
 #    or, if that is 0 for both, with `a` = beta(w0, b_(m+2))/kappa, see
 #    RECOG.Sp_DirectGoingUpWords
 RECOG.Sp_DirectGoingUpData := function(f, d, g, B, Bi, N)
-  local q, zero, m, J, J4, id4, e1, form, form4, K, i, top, BiU, seq, co,
+  local q, zero, m, J4, id4, e1, form, form4, K, i, top, BiU, seq, co,
         chi, x, Kinv, a, a0, o, extend, S, pc, k, val, vec, ppol, epp, eppB,
         yB, kappa, Omega, wz, applyZinv, P, phi, blocks, block, rowOf, perp,
         rows, where, D, T, solve, orbitCoords, toVector, plan, res, name,
-        targets, bp, x1, x2, bt, wzo, c1, c2, basis, b2, bm2, w0, val2;
+        targets, bp, x1, x2, bt, wzo, c1, c2, basis, b2, bm2, w0, val2,
+        diagonals, H, Hi, toOrbit;
 
   q := Size(f);
   zero := Zero(f);
   m := d / 2;
-  J := RECOG.ClassicalStandardForm("Sp", d, f);
   J4 := RECOG.ClassicalStandardForm("Sp", 4, f);
   id4 := IdentityMat(4, f);
   e1 := IdentityMat(d, f)[1];
-  form := {v, w} -> v * J * w;
   form4 := {v, w} -> v * J4 * w;
 
   # K[k+1] = e g^k
@@ -166,8 +166,8 @@ RECOG.Sp_DirectGoingUpData := function(f, d, g, B, Bi, N)
   BiU := TransposedMat(Bi){[1 .. 4]};
   seq := List(K, v -> v * BiU[2]);
   Add(seq, top * BiU[2]);
-  co := RECOG.MinimalPolynomialOfSequence(f,
-            Concatenation(-Reversed(seq{[2 .. d]}), seq));
+  diagonals := Concatenation(-Reversed(seq{[2 .. d]}), seq);
+  co := RECOG.MinimalPolynomialOfSequence(f, diagonals);
   if Length(co) <= d then
     return "e is not cyclic";
   fi;
@@ -222,6 +222,16 @@ RECOG.Sp_DirectGoingUpData := function(f, d, g, B, Bi, N)
     ConvertToVectorRep(c, q);
     return c * K;
   end;
+  # Gram matrix in the cyclic basis, with entry (i,j) = phi_(j-i).
+  ConvertToVectorRep(diagonals, q);
+  H := List([d, d - 1 .. 1], i -> diagonals{[i .. i + d - 1]});
+  ConvertToMatrixRep(H, q);
+  Hi := Inverse(H);
+  toOrbit := v -> v * B * Kinv;
+  orbitCoords := w -> H * toOrbit(w);
+  toVector := vals -> (Hi * vals) * K * Bi;
+  form := {v, w} -> toOrbit(v) * orbitCoords(w);
+
   ppol := (UnivariatePolynomial(f, pc) * x^k) mod chi / val;
   epp := vec(ppol);
   eppB := epp * Bi;
@@ -321,10 +331,6 @@ RECOG.Sp_DirectGoingUpData := function(f, d, g, B, Bi, N)
     ConvertToVectorRep(c, q);
     return c * T.coeffs;
   end;
-  # the values of a vector at the e g^j, and back
-  orbitCoords := w -> K * (Bi * (J * w));
-  toVector := vals -> -(J * (B * (Kinv * vals)));
-
   # the record for R(what), or fail
   plan := function(what)
     local sol, steps, k, last, rounds, total, todo, tried, rest, applied,
@@ -432,7 +438,7 @@ RECOG.Sp_DirectGoingUpData := function(f, d, g, B, Bi, N)
   # + (beta(v, w_z) - 2 v_2) f_1 for c = v_2 - v_1 - v_2 w_z1
   x1 := bp * (Bi * e1);
   x2 := bp * (Bi * IdentityMat(d, f)[2]);
-  bt := bp * (Bi * (J * wz));
+  bt := bp * (Kinv * orbitCoords(wz));
   wzo := wz * B;
   c1 := x2 - x1 - wz[1] * x2;
   c2 := c1 - 2 * x2 + bt;
@@ -630,8 +636,8 @@ end;
 RECOG.Sp_DirectGoingUpCheapTries := 12;
 
 # The direct GoingUp for Sp, q odd: <G> and <init> are as in RECOG.GoingUp,
-# with init.n = 4, and so is the record returned, except that `bas` does
-# not start with vectors of init.bas.
+# with init.n = 4 and any basis of the orthogonal complement after row 4.
+# The returned basis is standard.
 RECOG.Sp_DirectGoingUp := function(G, init)
   local f, q, d, bas, basi, N, F, hs, basU, basiU, k, gm, g, word, i, data,
         words;

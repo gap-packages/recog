@@ -112,11 +112,11 @@ gap> NrInvariantFormCalls := function(find, G)
 >     return n;
 > end;;
 
-# RECOG.FindStdGens_Sp computes the form of <G> once, from the descent
-# for d > 8 or q odd
+# The direct ascent for odd q uses the orbit pairings without a global
+# form. The even cases use the descent form or the full form for d = 6.
 gap> List([[10, 3], [10, 2], [6, 4]], c -> NrInvariantFormCalls(
 >         RECOG.FindStdGens_Sp, Sp(c[1], c[2])^PseudoRandom(GL(c[1], c[2]))));
-[ [ 0, 1 ], [ 0, 1 ], [ 1, 0 ] ]
+[ [ 0, 0 ], [ 0, 1 ], [ 1, 0 ] ]
 
 # RECOG.ClassicalInvariantFormKrylov, from a nondegenerate subspace W and
 # a basis of its orthogonal complement, returns a multiple of the form of

@@ -70,13 +70,13 @@ RECOG.FindStdGens_SU := function(G)
                        down.bas{[n + 1 .. d]});
 
   Info(InfoRecog_ClassicalNatural, 1, "SU_n: going up");
-  form := RECOG.ClassicalInvariantFormFromSubspace("SU",
-              StripMemory(GeneratorsOfGroup(G)), f, bas, 4,
-              RECOG.ClassicalStandardForm("SU", 4, f), fail);
-  bas := RECOG.Form_CompleteStandardBasis(form, "SU", bas, 4);
   if RECOG.SU_UseDirectGoingUp then
     up := RECOG.SU_DirectGoingUp(G, rec( slp := slp, bas := bas, n := 4 ));
   else
+    form := RECOG.ClassicalInvariantFormFromSubspace("SU",
+                StripMemory(GeneratorsOfGroup(G)), f, bas, 4,
+                RECOG.ClassicalStandardForm("SU", 4, f), fail);
+    bas := RECOG.Form_CompleteStandardBasis(form, "SU", bas, 4);
     up := RECOG.GoingUp(G, "SU", rec( slp := slp, bas := bas, n := 4 ));
   fi;
   return rec( slpstd := up.slp, bas := up.bas, basi := up.bas^-1 );

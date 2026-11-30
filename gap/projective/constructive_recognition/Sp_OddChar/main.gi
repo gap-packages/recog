@@ -59,13 +59,13 @@ RECOG.FindStdGens_Sp := function(G)
   fi;
 
   Info(InfoRecog_ClassicalNatural, 1, "Sp_n: going up");
-  form := RECOG.ClassicalInvariantFormFromSubspace("Sp",
-              StripMemory(GeneratorsOfGroup(G)), f, bas, 4,
-              RECOG.ClassicalStandardForm("Sp", 4, f), fail);
-  bas := RECOG.Form_CompleteStandardBasis(form, "Sp", bas, 4);
   if RECOG.Sp_UseDirectGoingUp then
     up := RECOG.Sp_DirectGoingUp(G, rec( slp := slp, bas := bas, n := 4 ));
   else
+    form := RECOG.ClassicalInvariantFormFromSubspace("Sp",
+                StripMemory(GeneratorsOfGroup(G)), f, bas, 4,
+                RECOG.ClassicalStandardForm("Sp", 4, f), fail);
+    bas := RECOG.Form_CompleteStandardBasis(form, "Sp", bas, 4);
     up := RECOG.GoingUp(G, "Sp", rec( slp := slp, bas := bas, n := 4 ));
   fi;
   return rec( slpstd := up.slp, bas := up.bas, basi := up.bas^-1 );
