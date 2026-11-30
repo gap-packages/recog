@@ -2932,12 +2932,16 @@ AddMethod(ClassicalMethDbForDegree2, FindHomMethodsClassical.IsAlt5Alt4Sym4, 30)
 AddMethod(ClassicalMethDbForDegree2, FindHomMethodsClassical.IsSL2Contained, 20);
 
 
-# Target probability that RecogniseClassical misses a d = 4 witness of
-# NonGenericSymplectic or NonGenericOrthogonalPlus, for independent uniform
-# random elements; PseudoRandom elements miss somewhat more often
+# Accepted probability that RecogniseClassical leaves a d = 4 group "unknown"
+# because no witness for NonGenericSymplectic or NonGenericOrthogonalPlus was
+# among the random elements. The extra elements are sized for independent
+# uniform random elements; PseudoRandom elements are neither, so the observed
+# rate can be higher.
 RECOG.Degree4NamingErrorBound := 1/10000;
 
-# Witnesses enter the collection from about this random element on
+# Elements drawn before this one do not count toward the d = 4 witnesses:
+# NonGenericOrthogonalPlus asks for Kronecker factors from the 10th random
+# element on, NonGenericSymplectic for large basic ppd-elements from the 7th.
 RECOG.Degree4FirstWitnessElement := 10;
 
 # Whether a Kronecker factor of projective order o, dividing q+1, is the
