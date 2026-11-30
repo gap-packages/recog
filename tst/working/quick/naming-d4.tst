@@ -15,6 +15,12 @@ gap> ForAll([1 .. 20], i ->
 >        RecogniseClassical(Omega(1, 4, 31)).isOmegaContained = true);
 true
 
+# q even, in a basis where the quadratic form is not diagonal
+gap> ForAll([8, 16], q -> ForAll([1 .. 5], i -> RecogniseClassical(
+>        Omega(1, 4, q)^RandomInvertibleMat(4, GF(q))).isOmegaContained
+>        = true));
+true
+
 # SL(2,25) acting on the tensor product of the natural module and its Frobenius
 # twist: a diagonal subgroup of Omega^+(4,25), with o1 = o2 for every element
 gap> H := Group(List(GeneratorsOfGroup(SL(2, 25)),

@@ -231,7 +231,7 @@ FindBaseC2 := function( field, qf )
              [[0,0,0,-1],[0,0,1,0],[0,0,0,0],[0,0,0,0]]*One(field), field);
      mat := BaseChangeToCanonical(qf);
      mat2 := BaseChangeToCanonical(form2);
-     mat := mat2 / mat;
+     mat := LeftQuotient(mat2, mat);
      return mat;
 
 end;
