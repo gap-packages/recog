@@ -296,6 +296,10 @@ gap> CheckSpEvenGoingUp := function(up, d, q)
 >     std := RECOG.ClassicalStandardGenerators("Sp", d, f).all;
 >     gens := Concatenation(init, List(std, x -> B^-1 * x * B));
 >     G := GroupWithMemory(Group(gens));
+>     if up = RECOG.SpEven_DirectGoingUp and d >= 10 then
+>         B := MutableCopyMat(B);
+>         B[7] := B[7] + B[9];
+>     fi;
 >     res := up(G,
 >                rec( slp := StraightLineProgram(
 >                                [List([1 .. Length(init)], i -> [i, 1])],

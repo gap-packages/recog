@@ -16,11 +16,11 @@
 ##  Omega^+(6,q) to Sp(d,q) in one step, after that for q odd (see
 ##  ../Sp_OddChar/DirectGoingUp.gi).
 ##
-##  Vectors are rows of coordinates relative to a standard basis
-##  (e_1, f_1, ..., e_m, f_m), d = 2m, beta is the form of
-##  RECOG.ClassicalForm, theta the standard quadratic form of type + with
-##  polar form beta, U = <e_1, ..., f_3>, H = Omega(U, theta) fixes
-##  T = U^perp pointwise, and e = e_1. Signs do not matter. For w in e^perp,
+##  Vectors are rows and d = 2m. The first six descent vectors are a
+##  standard basis of U = <e_1, f_1, ..., e_3, f_3>, the rest span T = U^perp.
+##  The symplectic form beta is normalized by beta(e_1, f_1) = 1. Let theta
+##  have polar form beta and restrict to the standard quadratic form on U.
+##  Then H = Omega(U, theta) fixes T pointwise. Put e = e_1. For w in e^perp,
 ##
 ##      R(w, lambda): x -> x + beta(x, e) w + beta(x, w) e
 ##                           + lambda beta(x, e) e
@@ -117,7 +117,8 @@ end;
 RECOG.SpEven_DirectGoingUpHelpers := 12;
 
 # The linear algebra of the direct GoingUp for the element <g> of
-# Sp(<d>,q), q = Size(<f>) even: the rows of <B> are a standard basis,
+# Sp(<d>,q), q = Size(<f>) even: the first six rows of <B> are a standard
+# basis of U and the rest span its orthogonal complement,
 # <Bi> is its inverse, and the i <= <N> are tried. Returns a string
 # saying why g is of no use, or a record with the following components:
 #  - `basis`: the new standard basis, as a matrix
@@ -135,26 +136,23 @@ RECOG.SpEven_DirectGoingUpHelpers := 12;
 #    for all four w0, with `a` = beta(w0, b_(m+2))/kappa, see
 #    RECOG.SpEven_DirectGoingUpWords
 RECOG.SpEven_DirectGoingUpData := function(f, d, g, B, Bi, N)
-  local q, zero, one, m, J, J6, id6, e1, form, form6, theta, theta6, sqrt,
+  local q, zero, one, m, Q, H, J6, id6, e1, form, form6, theta6, sqrt,
         K, i, top, BiU, seq, co, chi, x, Kinv, a, a0, o, extend, S, pc, k,
-        val, vec, ppol, epp, eppB, yB, kappa, KB, th, sig, phi, Lg, acc,
+        val, vec, ppol, epp, eppB, yB, kappa, diagonals, th, sig, phi, Lg, acc,
         lam, wz, lz, applyZinv, wR, targets, P, blocks, block, rowOf,
         maps, pvec, bmat, kinds, kk, c, p, L, rows, where, D, solve,
         orbitCoords, helper, plan, res, name, bp, x1, x2, x3, x4, bt, wzo,
         y1, y3, y4, basis, b2, cand, t, rows6, where6, helper6, solve6,
-        plan6, solver, stepsOf, projection;
+        plan6, solver, stepsOf, projection, toOrbit, pairings;
 
   q := Size(f);
   zero := Zero(f);
   one := One(f);
   m := d / 2;
-  J := RECOG.ClassicalStandardForm("Sp", d, f);
   J6 := RECOG.ClassicalStandardForm("Sp", 6, f);
   id6 := IdentityMat(6, f);
   e1 := IdentityMat(d, f)[1];
-  form := {v, w} -> v * J * w;
   form6 := {v, w} -> v * J6 * w;
-  theta := v -> v{[1, 3 .. d - 1]} * v{[2, 4 .. d]};
   theta6 := v -> v{[1, 3, 5]} * v{[2, 4, 6]};
   sqrt := y -> RECOG.SqrtFFE2(y, q);
 
@@ -225,6 +223,17 @@ RECOG.SpEven_DirectGoingUpData := function(f, d, g, B, Bi, N)
     ConvertToVectorRep(c, q);
     return c * K;
   end;
+  # In the cyclic basis H[i,j] = beta(e, e g^(j-i)). Its strict upper
+  # triangle Q represents a quadratic form vanishing on that basis.
+  diagonals := Concatenation(ListWithIdenticalEntries(d - 1, zero), seq);
+  ConvertToVectorRep(diagonals, q);
+  Q := List([d, d - 1 .. 1], i -> diagonals{[i .. i + d - 1]});
+  ConvertToMatrixRep(Q, q);
+  H := Q + TransposedMat(Q);
+  toOrbit := v -> v * B * Kinv;
+  pairings := v -> H * toOrbit(v);
+  form := {v, w} -> toOrbit(v) * pairings(w);
+
   ppol := (UnivariatePolynomial(f, pc) * x^k) mod chi / val;
   epp := vec(ppol);
   eppB := epp * Bi;
@@ -236,15 +245,18 @@ RECOG.SpEven_DirectGoingUpData := function(f, d, g, B, Bi, N)
   # vector phi_l of coordinates relative to the e g^t,
   # l_g(u_l g^k) = sum_t phi_(l,t) sig_(t+k), and
   # l_(g^i) = sum_(k<i) l_g o g^k.
-  KB := K * Bi;
-  th := List(KB, theta);
-  Add(th, theta(top * Bi));
-  sig := List([1 .. d], t -> sqrt(th[t] + th[t + 1]));
+  # Add c^2 to Q, taking c(u_l) = sqrt(Q(u_l)) and c zero on U^perp.
+  # Then theta agrees with theta6 on U. The entries of th are
+  # sqrt(theta(e g^k)), including k = d, where e g^d has coordinates a.
+  phi := List([1 .. 6], l -> B[l] * Kinv);
+  c := List(phi, v -> sqrt(v * Q * v)) * BiU;
+  th := K * c;
+  Add(th, sqrt(a * Q * a) + top * c);
+  sig := List([1 .. d], t -> th[t] + th[t + 1]);
   for t in [d + 1 .. d + N] do
     sig[t] := a * sig{[t - d .. t - 1]};
   od;
   ConvertToVectorRep(sig, q);
-  phi := List([1 .. 6], l -> B[l] * Kinv);
   Lg := [];
   acc := ListWithIdenticalEntries(6, zero);
   for i in [1 .. N] do
@@ -377,7 +389,7 @@ RECOG.SpEven_DirectGoingUpData := function(f, d, g, B, Bi, N)
   solve := solver(rows);
   orbitCoords := function(t)
     local w;
-    w := Concatenation(K * (Bi * (J * t[1])), [t[2]]);
+    w := Concatenation(pairings(t[1]), [t[2]]);
     ConvertToVectorRep(w, q);
     return w;
   end;
@@ -557,7 +569,7 @@ RECOG.SpEven_DirectGoingUpData := function(f, d, g, B, Bi, N)
     local sol, steps, contrib, items, injected, lambda, realize, queue,
           stalled, helpers, i, A, kmax, cols, rhs, prev, k, cand, s, rem;
 
-    sol := solve6(K * (Bi * (J * t[1])));
+    sol := solve6(pairings(t[1]));
     if sol = fail then
       return "span test failed";
     fi;
@@ -632,7 +644,7 @@ RECOG.SpEven_DirectGoingUpData := function(f, d, g, B, Bi, N)
 
     rem := sol{[1 .. 5]} * id6{[1, 3, 4, 5, 6]} - injected;
     Assert(1, Sum(steps, y -> rowOf(y[1], y[2]), rowOf(0, injected + rem))
-              = K * (Bi * (J * t[1])));
+              = pairings(t[1]));
     return rec( items := items,
                 rem := [rem, t[2] + lambda
                              + form6(projection(contrib, 0, []), rem)] );
@@ -668,7 +680,7 @@ RECOG.SpEven_DirectGoingUpData := function(f, d, g, B, Bi, N)
   x2 := bp * BiU[2];
   x3 := bp * BiU[3];
   x4 := bp * BiU[4];
-  bt := bp * (Bi * (J * wz));
+  bt := bp * (Kinv * pairings(wz));
   wzo := wz * B;
   y1 := x1 + wz[1] * x2 + bt + lz * x2;
   y3 := x3 + wz[3] * x2;
@@ -876,7 +888,8 @@ RECOG.SpEven_DirectGoingUpCheapTries := 14;
 
 # The direct GoingUp for Sp, q even: <G> is Sp(d,q) with generators with
 # memory, and <init> describes an embedded Omega^+(6,q) as for
-# RECOG.Sp_EvenGoingUp, with init.n = 6. Returns a record as
+# RECOG.Sp_EvenGoingUp, with init.n = 6 and any basis of its orthogonal
+# complement after row 6. Returns a record as
 # RECOG.Sp_EvenGoingUp does, except that `bas` does not start with
 # vectors of init.bas.
 RECOG.SpEven_DirectGoingUp := function(G, init)
