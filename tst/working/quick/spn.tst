@@ -86,6 +86,26 @@ gap> S := Sp(4, 16);;
 gap> Leaf(RECOG.TestGroup(S, false, Size(S)));
 "StabilizerChainProj"
 
+# The number of calls of RECOG.ClassicalInvariantForm, each a MeatAxe run,
+# made by <find> on <G>
+gap> NrInvariantFormCalls := function(find, G)
+>     local orig, n;
+>     orig := RECOG.ClassicalInvariantForm;
+>     n := 0;
+>     RECOG.ClassicalInvariantForm := function(args...)
+>         n := n + 1;
+>         return CallFuncList(orig, args);
+>     end;
+>     find(G);
+>     RECOG.ClassicalInvariantForm := orig;
+>     return n;
+> end;;
+
+# RECOG.FindStdGens_Sp computes the form of <G> once
+gap> List([[10, 3], [10, 2], [6, 4]], c -> NrInvariantFormCalls(
+>         RECOG.FindStdGens_Sp, Sp(c[1], c[2])^PseudoRandom(GL(c[1], c[2]))));
+[ 1, 1, 1 ]
+
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
 gap> STOP_TEST("spn.tst");

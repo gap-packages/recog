@@ -71,7 +71,7 @@ RECOG.FindStdGens_SpEven := function(G)
   fi;
 
   Info(InfoRecog_ClassicalNatural, 1, "Sp_n: going up");
-  bas := RECOG.Form_CompleteStandardBasis(G, "Sp", bas, 6);
+  bas := RECOG.Form_CompleteStandardBasis(form, "Sp", bas, 6);
   up := RECOG.Sp_EvenGoingUp(G, rec( slp := slp, bas := bas, n := 6 ));
   return rec( slpstd := up.slp, bas := up.bas, basi := up.bas^-1 );
 end;

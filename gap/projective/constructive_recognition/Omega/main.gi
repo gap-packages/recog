@@ -49,11 +49,12 @@ RECOG.FindStdGens_Omega := function(G)
 
   if IsOddInt(d) then
     type := "O";
+    form := RECOG.ClassicalInvariantForm(type, gens, f);
   else
-    type := RECOG.FormOrthogonalType(
-                RECOG.ClassicalInvariantForm("O+", gens, f), IdentityMat(d, f));
+    # for d even, the form does not depend on the type
+    form := RECOG.ClassicalInvariantForm("O+", gens, f);
+    type := RECOG.FormOrthogonalType(form, IdentityMat(d, f));
   fi;
-  form := RECOG.ClassicalInvariantForm(type, gens, f);
 
   repeat
     if d > 8 then
@@ -74,7 +75,7 @@ RECOG.FindStdGens_Omega := function(G)
   bas := Concatenation(init.bas * B8, down.bas{[9 .. d]});
 
   Info(InfoRecog_ClassicalNatural, 1, "Omega_n: going up");
-  bas := RECOG.Form_CompleteStandardBasis(G, type, bas, 6);
+  bas := RECOG.Form_CompleteStandardBasis(form, type, bas, 6);
   up := RECOG.GoingUp(G, type, rec( slp := slp, bas := bas, n := 6 ));
   return rec( type := type, slpstd := up.slp, bas := up.bas,
               basi := up.bas^-1 );

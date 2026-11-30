@@ -362,5 +362,26 @@ gap> Leaf(RECOG.TestGroup(G, true, Size(Omega(1, 8, 4))))!.fhmethsel.successMeth
 gap> Leaf(RECOG.TestGroup(GO(1, 10, 2), false, Size(GO(1, 10, 2))))!.fhmethsel.successMethod;
 "StabilizerChainProj"
 
+# The number of calls of RECOG.ClassicalInvariantForm, each a MeatAxe run,
+# made by <find> on <G>
+gap> NrInvariantFormCalls := function(find, G)
+>     local orig, n;
+>     orig := RECOG.ClassicalInvariantForm;
+>     n := 0;
+>     RECOG.ClassicalInvariantForm := function(args...)
+>         n := n + 1;
+>         return CallFuncList(orig, args);
+>     end;
+>     find(G);
+>     RECOG.ClassicalInvariantForm := orig;
+>     return n;
+> end;;
+
+# RECOG.FindStdGens_Omega computes the form of <G> once
+gap> List([[1, 10, 3], [-1, 10, 2], [0, 9, 3]], c -> NrInvariantFormCalls(
+>         RECOG.FindStdGens_Omega,
+>         Omega(c[1], c[2], c[3])^PseudoRandom(GL(c[2], c[3]))));
+[ 1, 1, 1 ]
+
 #
 gap> STOP_TEST("on.tst");
