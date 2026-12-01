@@ -231,7 +231,7 @@ FindBaseC2 := function( field, qf )
              [[0,0,0,-1],[0,0,1,0],[0,0,0,0],[0,0,0,0]]*One(field), field);
      mat := BaseChangeToCanonical(qf);
      mat2 := BaseChangeToCanonical(form2);
-     mat := mat2 / mat;
+     mat := LeftQuotient(mat2, mat);
      return mat;
 
 end;
@@ -920,7 +920,7 @@ IsPrimitivePrimeDivisor := function( b, a, p )
         return false;
     fi;
     for i in [ 1 .. a-1 ] do
-        if b^i-1 mod p = 0 then
+        if (b^i-1) mod p = 0 then
             return false;
         fi;
     od;
@@ -1789,7 +1789,7 @@ end);
 BindRecogMethod("FindHomMethodsClassical", "NonGenericUnitary",
 "tests whether group is non-generic Unitary",
 function(recognise)
-    local grp, d, q, g, f1, f2, o, CheckFlag, isHermForm, order;
+    local grp, d, q, g, f1, f2, o, CheckFlag, isHermForm, order, ppd;
     grp := recognise.grp;
 
     isHermForm := f -> IsSesquilinearForm(f) and IsHermitianForm(f);
@@ -1985,11 +1985,22 @@ function(recognise)
             return CheckFlag();
         fi;
     elif d = 3 and q >= 49 then
-        if not 3 in recognise.LE or not 3 in recognise.BE then
-           return TemporaryFailure;
+        # [NP99, proof of Theorem 5.6] needs a basic lppd(3,q;3)-element of
+        # order greater than 7 modulo scalars: for q0 = p = 3 or 5 mod 7,
+        # PSL(2,7) < SU(3,p) has basic lppd(3,q;3)-elements of order 7.
+        # recognise.ppd may belong to an earlier element, so test this one.
+        if recognise.hasLBGt7 = false then
+            ppd := IsPpdElement(recognise.field, recognise.cpol, d, q, 1);
+            if ppd <> false and ppd[1] = 3 and ppd[2] = true and
+               IsPpdElement(recognise.field, recognise.cpol, d,
+                            recognise.p, recognise.a) <> false and
+               # order mod scalars is a multiple of the large ppd r >= 7;
+               # so we only need to make sure the order is not exactly 7:
+               not IsOneProjective(recognise.g^7) then
+                recognise.hasLBGt7 := true;
+            fi;
         fi;
-        if not recognise.ppd[1] = 3 or not recognise.ppd[2]=true
-           or not recognise.ppd[3]=true then
+        if recognise.hasLBGt7 = false then
             return TemporaryFailure;
         fi;
         if recognise.hasSpecialEle = false then
@@ -3013,6 +3024,7 @@ function( grp, arg... )
                    orders := [],
                    porders := [],
                    hasSpecialEle := false,
+                   hasLBGt7 := false,
                    bc := "unknown",
                    kroneckerFactors := "unknown",
                    factorWitnesses := [],
