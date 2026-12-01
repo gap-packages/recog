@@ -178,8 +178,9 @@ end);
 #! projective group on a system of imprimitivity of its natural module.
 #! Alongside with the hint it gets a matrix <M>t</M> whose rows are bases of
 #! the blocks, one block after the other, and the common block size. The
-#! kernel maps every block to itself, so conjugating with <M>t</M> makes all
-#! its elements block diagonal. The method reports this base change as an
+#! kernel maps every block to itself, so the base change
+#! <M>x \mapsto t x t^{-1}</M> makes all its elements block diagonal. The
+#! method reports this base change as an
 #! isomorphism and hands the image a hint to
 #! <Ref Subsect="Blocks" Style="Text"/>.
 #! @EndChunk
@@ -209,10 +210,13 @@ end);
 
 #! @BeginChunk Blocks
 #! This method is only called by a hint, for a projective group of block
-#! diagonal matrices whose diagonal blocks all have the same size. The homomorphism is the identity. The image is recognised with
-#! <Ref Subsect="BlocksModScalars" Style="Text"/>, that is each diagonal
-#! block modulo its own scalars. The kernel then consists of matrices whose
-#! diagonal blocks are all scalar; it is abelian, so its generators come from
+#! diagonal matrices whose diagonal blocks all have the same size. The
+#! homomorphism is the identity mapping, but the image is recognised with
+#! <Ref Subsect="BlocksModScalars" Style="Text"/>, which regards two matrices
+#! as equal if each diagonal block of one is a scalar multiple of the
+#! corresponding block of the other. The kernel therefore consists of the
+#! matrices whose diagonal blocks are all scalar; it is abelian, so its
+#! generators come from
 #! random elements, and it gets a hint to
 #! <Ref Subsect="BlocksBackToMats" Style="Text"/>. For blocks of size 1 the
 #! image is trivial and the whole group is passed to the kernel.
@@ -264,10 +268,12 @@ end;
 #! @BeginChunk BlocksBackToMats
 #! This method is only called by a hint, for a projective group of block
 #! diagonal matrices whose diagonal blocks are all scalar. It multiplies each
-#! matrix by the inverse of its last diagonal entry. This picks a
-#! representative of each projective element and is an isomorphism onto a
-#! matrix group, which is then recognised with
-#! <Ref Subsect="BlockScalar" Style="Text"/> on the remaining blocks.
+#! matrix by the inverse of its last diagonal entry, so that the last block
+#! becomes the identity. Matrices that differ by a scalar factor have the same
+#! image, and only scalar matrices map to the identity, so this induces an
+#! isomorphism from the projective group onto the matrix group of the images.
+#! That group is recognised with <Ref Subsect="BlockScalar" Style="Text"/> on
+#! the remaining blocks.
 #! @EndChunk
 BindRecogMethod("FindHomMethodsProjective", "BlocksBackToMats",
 "turn scalar diagonal blocks modulo scalars into a matrix group",

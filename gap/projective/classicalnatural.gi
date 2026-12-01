@@ -491,7 +491,9 @@ end;
 #! <Ref Func="RecogniseClassical"/> finds that <A>G</A> contains
 #! <M>SL(d,q)</M>. It then scales each generator by a <M>d</M>-th root of
 #! the inverse of its determinant, so that the generators lie in
-#! <M>SL(d,q)</M>.
+#! <M>SL(d,q)</M>. These roots lie in <M>GF(q)</M>:
+#! <Ref Subsect="ProjDeterminant" Style="Text"/> has higher rank and splits
+#! off every determinant that is not a <M>d</M>-th power.
 #! <P/>
 #! For <M>d = 2</M> it computes standard generators of <M>SL(2,q)</M>
 #! directly. For <M>d \ge 4</M> it first finds an <M>SL(2,q)</M> acting on

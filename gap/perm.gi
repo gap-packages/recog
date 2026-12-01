@@ -170,12 +170,13 @@ end);
 #! This method creates a balanced composition tree for the kernel of an
 #! imprimitive group. This is guaranteed as the method is just called
 #! from <C>FindHomMethodsPerm.</C><Ref Subsect="Imprimitive" Style="Text"/>
-#! and itself. The homomorphism for the split in the composition tree used is
-#! induced by the action of <A>G</A> on
-#! half of its blocks.
+#! and itself, so <A>G</A> maps every block to itself. The homomorphism is
+#! the action of <A>G</A> on the points in the second half of the list of
+#! blocks; the kernel fixes these points and is recognised on the first half.
+#! Both get a hint to this method again while they have more than one block.
 #! @EndChunk
 BindRecogMethod("FindHomMethodsPerm", "BalTreeForBlocks",
-"split the kernel of a block action by acting on half of the blocks",
+"restrict a group fixing every block to the points of the second half of the blocks",
 function(ri)
   local G,blocks,cut,hom,lowerhalf,nrblocks,o,upperhalf,l,n,seto;
   G := Grp(ri);

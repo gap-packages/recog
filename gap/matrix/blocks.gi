@@ -250,13 +250,16 @@ end;
 
 #! @BeginChunk BlockScalar
 #! This method is only called by a hint. Alongside with the hint it gets
-#! a block decomposition respected by the matrix group <A>G</A> to be recognised
-#! and the promise that all diagonal blocks of all group elements
-#! will only be scalar matrices. This method recursively builds a balanced tree
-#! and does scalar recognition in each leaf.
+#! a list of blocks and the promise that the elements of <A>G</A> are
+#! diagonal matrices which are constant on each block. The homomorphism
+#! restricts each matrix to the second half of the list of blocks; the kernel
+#! consists of the elements that are the identity there, and is recognised on
+#! the first half. Both get a hint to this method again, so the method builds
+#! a balanced tree. A single block is recognised with
+#! <Ref Subsect="Scalar" Style="Text"/>.
 #! @EndChunk
 BindRecogMethod("FindHomMethodsMatrix", "BlockScalar",
-"split a group with scalar diagonal blocks into two halves of the blocks",
+"restrict diagonal matrices, constant on each block, to the second half of the blocks",
 function(ri)
   # We assume that ri!.blocks is a list of ranges where the non-trivial
   # scalar blocks are. Note that their length does not have to sum up to
@@ -837,14 +840,20 @@ end);
 #! The method uses the fact that this kernel is a <M>p</M>-group where
 #! <M>p</M> is the characteristic of the underlying field. It exploits
 #! this fact and uses this special structure to find nice generators
-#! and a method to express group elements in terms of these. Internally it
-#! works layer-by-layer with the strict lower block diagonals determined by
-#! <C>ri!.blocks</C>; the auxiliary data <C>ri!.lens</C> records the length of
-#! each extracted layer, measured over the prime field if
-#! <C>ri!.basisOfFieldExtension</C> is bound to a non-<K>fail</K> value.
+#! and a method to express group elements in terms of these.
+#! <P/>
+#! Layer <M>i</M> is the <M>i</M>-th strict lower block diagonal with respect
+#! to <C>ri!.blocks</C>, that is the blocks at block positions
+#! <M>(i+1,1), (i+2,2), \ldots</M>. The elements that are zero on layers
+#! <M>1, \ldots, i-1</M> below the diagonal form a normal subgroup
+#! <M>U_i</M>, and <M>U_i/U_{i+1}</M> is elementary abelian, given by the
+#! entries on layer <M>i</M>. The method row reduces one layer after the
+#! other. The auxiliary data <C>ri!.lens</C> records the length of each layer,
+#! measured over the prime field if <C>ri!.basisOfFieldExtension</C> is bound
+#! to a non-<K>fail</K> value.
 #! @EndChunk
 BindRecogMethod("FindHomMethodsMatrix", "LowerLeftPGroup",
-"recognise the p-group below the diagonal blocks layer by layer",
+"recognise block lower unitriangular matrices one block subdiagonal at a time",
 function(ri)
   local f,p;
   # Do we really have our favorite situation?
