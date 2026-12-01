@@ -100,8 +100,8 @@ end;
 # <D>, not dividing the degree of any other factor. Its power s = h^B,
 # with B killing the other primary components, is a deg(P)-stingray
 # element if and only if x^B generates GF(q)[x]/<P> over GF(q).
-# s is computed on the body ker P(h) of h, where h^B = h^(B mod (q^m-1)),
-# and is the identity on the tail im P(h) ([EHNPR], remark after the
+# s is computed on the body ker P(h) of h, where h^B = gamma(h) with
+# gamma = x^B mod P, and is the identity on the tail im P(h) ([EHNPR], remark after the
 # algorithm); this avoids powering h in full degree.
 # Returns either fail, or else a record with the following components:
 #  - `element`: the stingray element s, without memory
@@ -151,8 +151,9 @@ RECOG.FindStingrayElement := function(G, D, N)
       fi;
 
       # U = ker P(h) is the body, E = im P(h) the tail, and A is h
-      # restricted to U; in the basis C = [U, E], s = diag(A^B, 1), so
-      # s - 1 = K * (A^B - 1) * U with K the first m columns of C^-1
+      # restricted to U; P(A) = 0, so A^B = gamma(A); in the basis
+      # C = [U, E], s = diag(gamma(A), 1), so
+      # s - 1 = K * (gamma(A) - 1) * U with K the first m columns of C^-1
       mat := StripMemory(h);
       T := SemiEchelonMatTransformation(Value(P, mat));
       U := T.relations;
@@ -165,7 +166,7 @@ RECOG.FindStingrayElement := function(G, D, N)
       ConvertToMatrixRep(C, F);
       K := (C^-1){[1..Length(C)]}{[1..m]};
       ConvertToMatrixRep(K, F);
-      return rec( element := One(mat) + K * ((A^(B mod (q^m - 1)) - One(A)) * U),
+      return rec( element := One(mat) + K * ((Value(gamma, A) - One(A)) * U),
                   dim := m, remaining := N, body := U, tail := E,
                   candidate := h, exponent := B );
     od;

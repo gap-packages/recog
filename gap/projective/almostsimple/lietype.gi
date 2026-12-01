@@ -29,7 +29,7 @@ RECOG.LieTypeNmrTrials := 10;
 
 RECOG.OMppdset := function(p, o)
     local   primes;
-    primes := Set(Factors(o));
+    primes := ShallowCopy(PrimeDivisors(o));
     RemoveSet(primes,p);
     return Set(primes, l->OrderMod(p,l));
 end;
@@ -38,10 +38,10 @@ RECOG.VerifyOrders := function (type, n, q, orders)
     local   p,  allowed,  maxprime,  r,  rq,  ii, LargestPrimeOccurs;
     LargestPrimeOccurs := function(r, orders)
         local   maxp;
-        maxp := Maximum(Factors(r));
+        maxp := Maximum(FactorsInt(r));
         return ForAny(orders, i->i mod maxp = 0);
     end;
-    p := Factors(q)[1];
+    p := FactorsInt(q)[1];
     allowed := orders;
     maxprime := true;
     if type = "L" then
@@ -282,9 +282,9 @@ end;   # DistinguishSpO
 
 RECOG.ComputeArtin := function (o, p)
     local   IsFermat,  IsMersenne,  primes,  orders;
-    IsFermat := n-> IsPrime(n) and Set(Factors(n-1)) = [2];
-    IsMersenne := n->IsPrime(n) and Set(Factors(n+1)) = [2];
-    primes := Set(Factors(o));
+    IsFermat := n-> IsPrime(n) and PrimeDivisors(n-1) = [2];
+    IsMersenne := n->IsPrime(n) and PrimeDivisors(n+1) = [2];
+    primes := ShallowCopy(PrimeDivisors(o));
     RemoveSet(primes,p);
     RemoveSet(primes,2);
     orders := Set(primes, x-> OrderMod(p, x));
@@ -376,7 +376,7 @@ end;
 # PSL (2, p^k) vs PSp (4, p^(k / 2))
 RECOG.PSLvsPSP := function (G, ppd, q, SampleSize, NmrTrials, orders)
     local   p,  g,  o,  v1,  values,  temp,  prob;
-   p := Factors (q)[1];
+   p := FactorsInt(q)[1];
    if q = 2 then
       repeat
          SampleSize := SampleSize - 1;

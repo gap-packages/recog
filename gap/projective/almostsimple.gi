@@ -643,7 +643,7 @@ RECOG.MakePSL2Hint := function( name, G )
   q := Size(f);
   p := Characteristic(f);
   d := DimensionOfMatrixGroup(G);
-  defchar := Factors(name[3])[1];
+  defchar := FactorsInt(name[3])[1];
   if p = defchar then
       return fail;
   fi;
@@ -830,7 +830,7 @@ end);
 #     prims := [];
 #     for m in orders do
 #         if m > 1 then
-#             f := Collected(Factors(m));
+#             f := Collected(FactorsInt(m));
 #             Sort(f);
 #             n := Sum(f, x->x[1]^x[2]);
 #             if f[1][1] = 2 then n := n+2; fi;
