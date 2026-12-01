@@ -20,31 +20,10 @@
 # Add a method to a database with "AddMethod" and call a method from a
 # database with "CallMethods".
 #
-InstallGlobalFunction("AddMethod", function(methodDb, method, rank, extra...)
-    local pos, name, oldfunc;
+InstallGlobalFunction("AddMethod", function(methodDb, method, rank)
+    local pos;
     if not IsRecogMethod(method) then
-        if Length(extra) = 2 then
-            # HACK: matgrp <= 0.70 (bundled with GAP 4.13) uses the API of
-            # recog <= 1.4: a function of (ri, G) returning true, false or
-            # fail, plus stamp and comment.
-            oldfunc := method;
-            method := RecogMethod(extra[1], extra[2], function(ri)
-                local result;
-                result := oldfunc(ri, Grp(ri));
-                if result = true then
-                    return Success;
-                elif result = false then
-                    return NeverApplicable;
-                elif result = fail then
-                    return TemporaryFailure;
-                fi;
-                return result;
-            end);
-        else
-            ErrorNoReturn("<method> must be a RecogMethod");
-        fi;
-    elif Length(extra) > 0 then
-        Error("Error, Function: number of arguments must be 3 (not ", 3 + Length(extra), ")");
+        ErrorNoReturn("<method> must be a RecogMethod");
     fi;
     pos := PositionSortedBy(methodDb, -rank, m -> -m.rank);
     Add(methodDb, rec(method := method, rank := rank), pos);
