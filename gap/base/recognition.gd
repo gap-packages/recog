@@ -48,9 +48,7 @@ DeclareOperation( "RecogNode", [ IsGroup, IsBool, IsRecord ]);
 DeclareInfoClass( "InfoRecog" );
 SetInfoLevel(InfoRecog,1);
 
-if IsBound(InfoSLP) then
-    SetInfoLevel(InfoSLP,0);
-fi;
+SetInfoLevel(InfoSLP,0);
 
 # A place for package-local functions:
 BindGlobal( "RECOG", rec() );

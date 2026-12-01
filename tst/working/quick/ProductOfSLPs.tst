@@ -1,7 +1,6 @@
-# RECOG.ProductOfStraightLinePrograms replaces
-# NewProductOfStraightLinePrograms of the GAP library, which returns a wrong
-# product if the first factor assigns to one of its own input slots; see
-# https://github.com/gap-system/gap/pull/6891.
+# RECOG.ProductOfStraightLinePrograms on factors that assign to their own
+# input slots, which NewProductOfStraightLinePrograms of GAP <= 4.16 got
+# wrong (https://github.com/gap-system/gap/pull/6891).
 #
 # `over` is such a factor: on inputs x, y it assigns x*y to slot 1 and then
 # x*y^2 to slot 2, which is its result. `first` returns its first input.
@@ -14,7 +13,7 @@ true
 
 # Each product is a program in the inputs a, b, c, d (or a, b). The lists
 # say from which of these slots a factor reads its two inputs. The first
-# case is the one the library function gets wrong.
+# case is the one GAP <= 4.16 got wrong.
 gap> p := RECOG.ProductOfStraightLinePrograms(over, [ 3, 4 ],
 >                                             first, [ 1, 2 ], 4);;
 gap> ResultOfStraightLineProgram(p, [ a, b, c, d ]) = (c * d^2) * a;
