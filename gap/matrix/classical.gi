@@ -1658,6 +1658,23 @@ end);
 ##
 ##  Recognise non-generic symplectic matrix groups over finite fields
 ##
+# Whether g is the second witness for naming Sp(4,q), q >= 4, q <> 5, besides
+# a large basic ppd(4,q;4)-element: the characteristic polynomial of g^2 has a
+# root in GF(q) of multiplicity 1, which no element of GammaL(2,q^2) has: its
+# square lies in GL(2,q^2), where these roots have even multiplicity. If q is
+# an odd power of 2, also that of g has an irreducible quadratic factor, which
+# no element of Sz(q) x Z has.
+RECOG.IsSp4NamingWitness := function(g, cpol, F)
+    local R, facs;
+    R := PolynomialRing(F);
+    if Characteristic(F) = 2 and IsOddInt(DegreeOverPrimeField(F)) and
+       not ForAny(Factors(R, cpol), f -> Degree(f) = 2) then
+        return false;
+    fi;
+    facs := Collected(Factors(R, CharacteristicPolynomial(g^2)));
+    return ForAny(facs, f -> Degree(f[1]) = 1 and f[2] = 1);
+end;
+
 BindRecogMethod("FindHomMethodsClassical", "NonGenericSymplectic",
 "tests whether group is non-generic Symplectic",
 function(recognise)
@@ -1718,7 +1735,6 @@ function(recognise)
     elif d = 4 then
         recognise.needOrders := true;
         recognise.needLB := true;
-        recognise.needE2 := true;
     fi;
 
 
@@ -1749,27 +1765,17 @@ function(recognise)
         if not HasElementsMultipleOf(recognise.orders, [13,15]) then
             return TemporaryFailure;
         fi;
-    elif d = 4 and not IsPowerOfTwo(q+1) and not ((q+1) mod 3 = 0 and
-                   IsPowerOfTwo((q+1)/3)) and q<>2 then
-        if not 4 in recognise.LB then
-            return TemporaryFailure;
+    elif d = 4 then
+        # q = 4 or q >= 7: by [NP99, Theorem 3.1] a large basic
+        # ppd(4,q;4)-element leaves Sp(4,q), G' = Sz(q) (q an odd power
+        # of 2) and subgroups of GammaL(2,q^2); a witness of
+        # RECOG.IsSp4NamingWitness rules out the last two
+        if not recognise.hasSp4Witness and
+           RECOG.IsSp4NamingWitness(recognise.g, recognise.cpol,
+                                    recognise.field) then
+            recognise.hasSp4Witness := true;
         fi;
-        if not 2 in recognise.LS then
-            return TemporaryFailure;
-        fi;
-    elif d = 4 and q >= 7 and IsPowerOfTwo(q+1) then
-        if not 4 in recognise.LB then
-            return TemporaryFailure;
-        fi;
-        if not HasElementsMultipleOf(recognise.orders, [4]) then
-            return TemporaryFailure;
-        fi;
-
-    elif d = 4 and q >= 11 and IsPowerOfTwo((q+1)/3) then
-        if not HasElementsMultipleOf(recognise.orders, [3,4]) then
-            return TemporaryFailure;
-        fi;
-        if not 4 in recognise.LB then
+        if not 4 in recognise.LB or not recognise.hasSp4Witness then
             return TemporaryFailure;
         fi;
     else
@@ -2959,25 +2965,26 @@ end;
 # ("symplectic") or NonGenericOrthogonalPlus ("orthogonalplus") needs in
 # Sp(4,q) or Omega^+(4,q); 0 if that test uses no such witness for this q
 RECOG.Degree4WitnessProportion := function(type, q)
-    local p, a, R, k, thr, Torus;
+    local p, a, k, thr, Torus;
     p := SmallestRootInt(q);
     a := LogInt(q, p);
     if type = "symplectic" then
-        if q in [2, 3, 5] or IsPowerOfTwo(q+1) or
-           ((q+1) mod 3 = 0 and IsPowerOfTwo((q+1)/3)) then
+        # witnesses of RECOG.IsSp4NamingWitness
+        if q < 4 or q = 5 then
             return 0;
         fi;
-        # Large special ppd(4,q;2)-elements are the regular elements (x, y) of
-        # a torus C_{q+1}^2, |N(T)| = 8(q+1)^2, whose parts in the ppd part
-        # C_R are nontrivial with y <> x^(+-1): (R-1)(R-3) pairs, as R is odd.
-        # IsPpdElementD2 tests largeness only on the first quadratic factor
-        # that Factors returns, so for 3 | R a pair with a part of order 3
-        # may fail. Without those pairs, (R-3)(R-5) remain, a lower bound.
-        R := PrimitivePrimeDivisors(2*a, p).ppds;
-        if R mod 3 = 0 then
-            return (R - 3) * (R - 5) / (8 * R^2);
+        if p = 2 and IsOddInt(a) then
+            # The regular elements (y, x) of a torus C_{q-1} x C_{q+1},
+            # |N(T)| = 4(q^2-1), with y^4 <> 1 and x^2 <> 1
+            return (q - 2) * q / (4 * (q^2 - 1));
         fi;
-        return (R - 1) * (R - 3) / (8 * R^2);
+        # g1 x g2 in Sp(2,q) x Sp(2,q) with g1 split semisimple with
+        # eigenvalues y^(+-1), y^4 <> 1, and g2 in a non-split torus, or
+        # +-1 times a unipotent element: (q-1-(4,q-1))/(2(q-1)) times
+        # (q-1)/(2(q+1)) + (2,q-1)*q/(q^2-1)
+        k := Gcd(2, q-1);
+        return (q - 1 - Gcd(4, q-1)) / (2 * (q-1)) *
+               ((q-1) / (2 * (q+1)) + k * q / (q^2 - 1));
     fi;
 
     # type = "orthogonalplus"
@@ -3097,6 +3104,7 @@ function( grp, arg... )
                    orders := [],
                    porders := [],
                    hasSpecialEle := false,
+                   hasSp4Witness := false,
                    bc := "unknown",
                    kroneckerFactors := "unknown",
                    factorWitnesses := [],
