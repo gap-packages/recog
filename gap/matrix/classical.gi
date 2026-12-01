@@ -1892,7 +1892,7 @@ function(recognise)
 
         # check of o is divisible by a prime >= 11; projective orders,
         # since a scalar can bring any prime dividing q-1
-        f1 := o -> PositionProperty(Factors(o[1]), i-> i >= 11) <> fail;
+        f1 := o -> PositionProperty(PrimeDivisors(o[1]), i-> i >= 11) <> fail;
         if PositionProperty(recognise.porders, f1) <> fail then
             return CheckFlag();
         fi;

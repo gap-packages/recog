@@ -1814,7 +1814,7 @@ end;
 #! @EndChunk
 SLCR.FindHom := function(ri, G, d, q)
     local GM, data, e, genlist, gens, i, j, p, slp, y;
-    p := Factors(q);
+    p := FactorsInt(q);
     e := Length(p);
     p := p[1];
     GM := GroupWithMemory(G);
@@ -1909,7 +1909,7 @@ function(ri)
     # Try the recognition method
     n := ri!.dimension;
     q := Size(ri!.field);
-    p := Factors(q)[1];
+    p := FactorsInt(q)[1];
     e := LogInt(q, p);
     grpmem := GroupWithMemory(G);
     # TODO find a reasonable number of tries

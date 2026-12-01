@@ -464,7 +464,7 @@ RECOG.BlindDescent := function(r,n,grp,limit)
                 return [y^(oy/r),abel[3]];
             fi;
         fi;
-        for p in Union(List( Collected(Factors(oy)), i->i[1]),[1]) do
+        for p in Union(List( Collected(FactorsInt(oy)), i->i[1]),[1]) do
             z :=Comm(x,y^(oy/p));
             if not RECOG.IsScalarMat(z) then
                 x := z;

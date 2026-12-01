@@ -90,7 +90,7 @@ function(ri)
   # the kernel:
   q := Size(ri!.field);
   findgensNmeth(ri).method := FindKernelRandom;
-  findgensNmeth(ri).args := [Length(Factors(q-1))+5];
+  findgensNmeth(ri).args := [Length(FactorsInt(q-1))+5];
   return Success;
 end);
 
