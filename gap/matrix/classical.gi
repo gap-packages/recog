@@ -954,6 +954,10 @@ function(recognise)
         ord := ProjectiveOrder(g);
         AddSet( recognise.porders, ord );
     fi;
+    if recognise.needSp4Witness and not recognise.hasSp4Witness and
+       RECOG.IsSp4NamingWitness(g, cpol, f) then
+        recognise.hasSp4Witness := true;
+    fi;
 
     ppd := IsPpdElement(f, cpol, d, q, 1);
     # if the element is no ppd we get out
@@ -1718,7 +1722,7 @@ function(recognise)
     elif d = 4 then
         recognise.needOrders := true;
         recognise.needLB := true;
-        recognise.needE2 := true;
+        recognise.needSp4Witness := q >= 4;
     fi;
 
 
@@ -1745,31 +1749,10 @@ function(recognise)
            recognise.isSpContained := false;
            return NeverApplicable;
         fi;
-    elif d = 4 and q = 5 then
-        if not HasElementsMultipleOf(recognise.orders, [13,15]) then
-            return TemporaryFailure;
-        fi;
-    elif d = 4 and not IsPowerOfTwo(q+1) and not ((q+1) mod 3 = 0 and
-                   IsPowerOfTwo((q+1)/3)) and q<>2 then
-        if not 4 in recognise.LB then
-            return TemporaryFailure;
-        fi;
-        if not 2 in recognise.LS then
-            return TemporaryFailure;
-        fi;
-    elif d = 4 and q >= 7 and IsPowerOfTwo(q+1) then
-        if not 4 in recognise.LB then
-            return TemporaryFailure;
-        fi;
-        if not HasElementsMultipleOf(recognise.orders, [4]) then
-            return TemporaryFailure;
-        fi;
-
-    elif d = 4 and q >= 11 and IsPowerOfTwo((q+1)/3) then
-        if not HasElementsMultipleOf(recognise.orders, [3,4]) then
-            return TemporaryFailure;
-        fi;
-        if not 4 in recognise.LB then
+    elif d = 4 then
+        # q >= 4; for q = 5, the large basic ppd(4,q;4)-elements are those of
+        # order divisible by 13
+        if not 4 in recognise.LB or not recognise.hasSp4Witness then
             return TemporaryFailure;
         fi;
     else
@@ -2955,32 +2938,58 @@ RECOG.IsOPlus4PlusWitness := function(o, q, p, a)
     return ForAny(PrimeDivisors(o), r -> IsPrimitivePrimeDivisor(p, 2*a, r));
 end;
 
+# Whether g, with characteristic polynomial cpol over the field f of size
+# q >= 4, is the second witness of NonGenericSymplectic for d = 4: for q <> 5,
+# (a) cpol has an irreducible quadratic factor and (b) the characteristic
+# polynomial of g^2 has a root of multiplicity 1 in f; for q = 5, 15 divides
+# the order of g and cpol has a root in f.
+#
+# With a large basic ppd(4,q;4)-element, [NP99, Theorem 3.1] leaves Sp(4,q)
+# <= G, G' = Sz(q), or G <= GammaL(2,q^2). (a) rules out Sz(q) Z, which is the
+# normaliser of Sz(q) in GL(4,q): gcd(|Sz(q)|, q^2-1) = q-1. (b) rules out
+# GammaL(2,q^2), scalars included: g^2 lies in GL(2,q^2), and over GF(q) an
+# element of GL(2,q^2) has characteristic polynomial chi chi^sigma, whose
+# roots in GF(q) have even multiplicity. For q = 5, if g^m has order 15, it
+# lies in GL(2,25) and is c u, with c a GF(25)-scalar of order 3 and u
+# unipotent; so neither g^m nor g has an eigenvalue in GF(5).
+RECOG.IsSp4NamingWitness := function(g, cpol, f)
+    local R, facs;
+    R := PolynomialRing(f);
+    facs := Factors(R, cpol);
+    if Size(f) = 5 then
+        return ForAny(facs, h -> Degree(h) = 1) and Order(g) mod 15 = 0;
+    fi;
+    if not ForAny(facs, h -> Degree(h) = 2) then
+        return false;
+    fi;
+    facs := Collected(Factors(R, CharacteristicPolynomial(f, f, g^2)));
+    return ForAny(facs, h -> Degree(h[1]) = 1 and h[2] = 1);
+end;
+
 # Proportion of the rarest witness that the d = 4 test of NonGenericSymplectic
 # ("symplectic") or NonGenericOrthogonalPlus ("orthogonalplus") needs in
 # Sp(4,q) or Omega^+(4,q); 0 if that test uses no such witness for this q
 RECOG.Degree4WitnessProportion := function(type, q)
-    local p, a, R, k, thr, Torus;
-    p := SmallestRootInt(q);
-    a := LogInt(q, p);
+    local p, a, k, thr, Torus;
     if type = "symplectic" then
-        if q in [2, 3, 5] or IsPowerOfTwo(q+1) or
-           ((q+1) mod 3 = 0 and IsPowerOfTwo((q+1)/3)) then
+        # RECOG.IsSp4NamingWitness. For q <> 5, the witnesses are the
+        # conjugates of the elements (y, x) of a torus C_{q-1} x C_{q+1},
+        # |N(T)| = 4(q^2-1), with y^4 <> 1 and x^2 <> 1. For q = 5, they are
+        # (+-u, x) in SL(2,5) x SL(2,5), u <> 1 unipotent and x of order 3
+        # or 6, with proportion (2/5) (4/12).
+        if q in [2, 3] then
             return 0;
+        elif q = 5 then
+            return 2/15;
+        elif IsEvenInt(q) then
+            return q * (q - 2) / (4 * (q^2 - 1));
         fi;
-        # Large special ppd(4,q;2)-elements are the regular elements (x, y) of
-        # a torus C_{q+1}^2, |N(T)| = 8(q+1)^2, whose parts in the ppd part
-        # C_R are nontrivial with y <> x^(+-1): (R-1)(R-3) pairs, as R is odd.
-        # IsPpdElementD2 tests largeness only on the first quadratic factor
-        # that Factors returns, so for 3 | R a pair with a part of order 3
-        # may fail. Without those pairs, (R-3)(R-5) remain, a lower bound.
-        R := PrimitivePrimeDivisors(2*a, p).ppds;
-        if R mod 3 = 0 then
-            return (R - 3) * (R - 5) / (8 * R^2);
-        fi;
-        return (R - 1) * (R - 3) / (8 * R^2);
+        return (q - 1 - Gcd(4, q - 1)) / (4 * (q + 1));
     fi;
 
     # type = "orthogonalplus"
+    p := SmallestRootInt(q);
+    a := LogInt(q, p);
     if q <> 8 and q < 11 then
         return 0;
     fi;
@@ -3097,6 +3106,8 @@ function( grp, arg... )
                    orders := [],
                    porders := [],
                    hasSpecialEle := false,
+                   needSp4Witness := false,
+                   hasSp4Witness := false,
                    bc := "unknown",
                    kroneckerFactors := "unknown",
                    factorWitnesses := [],

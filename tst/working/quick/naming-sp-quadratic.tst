@@ -10,6 +10,12 @@ gap> meth := Remove(ClassicalMethDb, pos);;
 gap> ForAll([Omega(-1, 8, 2), GO(-1, 8, 2)], G -> ForAll([1 .. 10], i ->
 >        RecogniseClassical(G).isSpContained = false));
 true
+
+# For q even, O^-(4,q) contains both witnesses of NonGenericSymplectic for
+# Sp(4,q)
+gap> ForAll([4, 8], q -> ForAll([Omega(-1, 4, q), GO(-1, 4, q)], G ->
+>        ForAll([1 .. 5], i -> RecogniseClassical(G).isSpContained = false)));
+true
 gap> Add(ClassicalMethDb, meth, pos);
 
 #
