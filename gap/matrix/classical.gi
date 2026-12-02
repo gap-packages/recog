@@ -1762,6 +1762,10 @@ function(recognise)
            return NeverApplicable;
         fi;
     elif d = 4 and q = 5 then
+        # By [NP99, Theorem 3.1] an element of order divisible by 13 leaves
+        # Sp(4,5) and subgroups of Sp(2,25):2 or GU(2,5):2, times scalars of
+        # order dividing 4. Sp(2,25):2 has no element of order divisible by
+        # 15, and 13 does not divide the order of GU(2,5):2.
         if not HasElementsMultipleOf(recognise.orders, [13,15]) then
             return TemporaryFailure;
         fi;
