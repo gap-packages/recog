@@ -55,6 +55,18 @@ gap> RECOG.Sp4Even_TensorFactors(RECOG.Sp4Even_TensorImage(A, B, f), f)
 true
 gap> RECOG.Sp4Even_TensorFactors(PermutationMat((3, 4), 4, f), f);
 fail
+gap> RECOG.Sp4Even_TensorFactors(NullMat(4, 4, f), f);
+fail
+gap> RECOG.Sp4Even_TensorFactors(IdentityMat(4, f){[1, 2, 3, 1]}, f);
+fail
+
+# Invalid input
+gap> RECOG.FindStdGensSp4Even(GeneratorsOfGroup(Sp(6, 4)), GF(4));
+Error, RECOG.FindStdGensSp4Even: <gens> must be 4x4 matrices
+gap> RECOG.FindStdGensSp4Even(GeneratorsOfGroup(Sp(4, 5)), GF(5));
+Error, RECOG.FindStdGensSp4Even: <f> must have even order
+gap> RECOG.FindStdGens_SpEven(GroupWithMemory(Sp(2, 4)));
+Error, RECOG.FindStdGens_SpEven: needs d >= 4, and q > 2 for d = 6
 
 #
 gap> SetInfoLevel(InfoOrb, oldInfoLevel);
