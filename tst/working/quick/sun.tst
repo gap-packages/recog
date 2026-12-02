@@ -4,14 +4,14 @@ gap> SetInfoLevel(InfoRecog, 0);
 gap> Reset(GlobalMersenneTwister, 1);;
 gap> Reset(GlobalRandomSource, 1);;
 
-# RECOG.FindStdGensSU4 must express the standard generators of SU(4,q) as
+# RECOG.FindStdGensSUBase must express the standard generators of SU(4,q) as
 # straight line programs in the given generators, with respect to the basis
 # it returns, which is a standard basis for a multiple of the form.
 gap> CheckFindStdGensSU4 := function(q)
 >     local F, G, res, gens, std, form;
 >     F := GF(q^2);
 >     G := SU(4, q)^PseudoRandom(GL(4, F));
->     res := RECOG.FindStdGensSU4(GeneratorsOfGroup(G), F);
+>     res := RECOG.FindStdGensSUBase(GeneratorsOfGroup(G), F);
 >     gens := ResultOfStraightLineProgram(res.slp, GeneratorsOfGroup(G));
 >     std := RECOG.ClassicalStandardGenerators("SU", 4, F).all;
 >     form := RECOG.ClassicalInvariantForm("SU", GeneratorsOfGroup(G), F);

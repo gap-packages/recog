@@ -54,6 +54,11 @@ RECOG.SU_RewriteRootElements := function(Y, d, f)
   Assert(1, ResultOfStraightLineProgram(SLPOfElms(P), std.all)
             = List(RECOG.ClassicalStandardGenerators("SU", 2 * m, f).all,
                    x -> RECOG.GoingUpEmbed(x, d, f)));
+  # for d = 3, yp is the identity; y scales e_1 to e_1 instead
+  if m = 1 then
+    R.torus := Y[7];
+    R.torusDiag := [gamma, gamma^-q0, gamma^(q0 - 1)];
+  fi;
 
   # rho(f_1, z, lam) maps e_1 to e_1 - z + lam f_1, rho(e_1, z, lam) maps
   # f_1 to f_1 - z + lam e_1

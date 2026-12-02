@@ -737,7 +737,7 @@ RECOG.ClassicalNaturalGroupWithMemory := function(ri,gens,changed)
 end;
 
 # ClassicalNatural for <ri> containing PSp(d,q), PSU(d,q0) or
-# POmega(d,q), d even for Sp, at least 4 for SU, at least 6 for Sp with
+# POmega(d,q), d even for Sp, at least 3 for SU, at least 6 for Sp with
 # q even and at least 8 for Omega, q odd except for Sp, for SU with
 # q0 <> 2 and for Omega^+-(d,q), as <classical> of RecogniseClassical
 # says; <type> is "Sp", "SU" or "O", which stands for all orthogonal types
@@ -775,8 +775,9 @@ RECOG.ClassicalNaturalForm := function(ri,classical,type)
                    frob := 1, field := f );
   fi;
   # Small cases are left to the other methods, which end in a
-  # stabiliser chain
-  if (q^d-1)/(q-1) <= 1000 then
+  # stabiliser chain. Not SU(3,q0): for q0 <= 5 the stabiliser chain takes
+  # 10 times as long and its SLPs pay that back only after ~1500 calls.
+  if (q^d-1)/(q-1) <= 1000 and not (type = "SU" and d = 3) then
       Info(InfoRecog,2,"ClassicalNatural: ",type,"(",d,",",q,") is small.");
       return TemporaryFailure;
   fi;
@@ -881,7 +882,7 @@ function(ri)
   # Sp(2,q) = SL(2,q) is left to the code for SL_2 below
   if d > 2 and classical.isSpContained = true and (IsOddInt(q) or d >= 6) then
       return RECOG.ClassicalNaturalForm(ri,classical,"Sp");
-  elif classical.isSUContained = true and q <> 4 and d >= 4 then
+  elif classical.isSUContained = true and q <> 4 and d >= 3 then
       return RECOG.ClassicalNaturalForm(ri,classical,"SU");
   elif classical.isOmegaContained = true and d >= 8
        and (IsOddInt(q) or IsEvenInt(d)) then

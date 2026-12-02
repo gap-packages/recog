@@ -18,8 +18,8 @@
 #############################################################################
 
 # StandardGenerators of [EHNPR] (see ../GoingDown.gi), 'Outline of the
-# algorithm', for SU(d,q0), d >= 4 and q0 <> 2: RECOG.FindStdGensSU4 for
-# d = 4, otherwise GoingDown to SU(6,q0) (none for d = 5), FinalDescent
+# algorithm', for SU(d,q0), d >= 3 and q0 <> 2: RECOG.FindStdGensSUBase for
+# d <= 4, otherwise GoingDown to SU(6,q0) (none for d = 5), FinalDescent
 # to SU(4,q0), and GoingUp (see ../GoingUp.gi). [EHNPR] also covers
 # q0 = 2, with GoingDown to SU(10,2); here neither the final descent nor
 # the base case work for q0 = 2.
@@ -37,15 +37,15 @@ RECOG.FindStdGens_SU := function(G)
   if q = 4 then
     ErrorNoReturn("RECOG.FindStdGens_SU: q0 must not be 2");
   fi;
-  if d < 4 then
-    ErrorNoReturn("RECOG.FindStdGens_SU: the degree must be at least 4");
+  if d < 3 then
+    ErrorNoReturn("RECOG.FindStdGens_SU: the degree must be at least 3");
   fi;
   if not IsObjWithMemory(GeneratorsOfGroup(G)[1]) then
     G := GroupWithMemory(G);
   fi;
 
-  if d = 4 then
-    init := RECOG.FindStdGensSU4(StripMemory(GeneratorsOfGroup(G)), f);
+  if d <= 4 then
+    init := RECOG.FindStdGensSUBase(StripMemory(GeneratorsOfGroup(G)), f);
     return rec( slpstd := init.slp, bas := init.bas,
                 basi := init.bas^-1 );
   fi;
