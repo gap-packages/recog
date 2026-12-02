@@ -2991,8 +2991,8 @@ RECOG.Degree4WitnessProportion := function(type, q)
         fi;
         # g1 x g2 in Sp(2,q) x Sp(2,q) with g1 split semisimple with
         # eigenvalues y^(+-1), y^4 <> 1, and g2 in a non-split torus, or
-        # +-1 times a unipotent element: (q-1-(4,q-1))/(2(q-1)) times
-        # (q-1)/(2(q+1)) + (2,q-1)*q/(q^2-1)
+        # +-1 times a unipotent element, possibly 1:
+        # (q-1-(4,q-1))/(2(q-1)) times (q-1)/(2(q+1)) + (2,q-1)*q/(q^2-1)
         k := Gcd(2, q-1);
         return (q - 1 - Gcd(4, q-1)) / (2 * (q-1)) *
                ((q-1) / (2 * (q+1)) + k * q / (q^2 - 1));
