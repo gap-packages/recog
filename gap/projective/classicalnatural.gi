@@ -737,8 +737,8 @@ RECOG.ClassicalNaturalGroupWithMemory := function(ri,gens,changed)
 end;
 
 # ClassicalNatural for <ri> containing PSp(d,q), PSU(d,q0) or
-# POmega(d,q), d even for Sp, at least 4 for SU, at least 6 for Sp with
-# q even and at least 8 for Omega, q odd except for Sp, for SU with
+# POmega(d,q), d even for Sp, at least 4 for SU and Sp, and at least 8
+# for Omega, q odd except for Sp, for SU with
 # q0 <> 2 and for Omega^+-(d,q), as <classical> of RecogniseClassical
 # says; <type> is "Sp", "SU" or "O", which stands for all orthogonal types
 # here. The generators are scaled into Sp(d,q), SU(d,q0) or Omega(d,q).
@@ -775,8 +775,9 @@ RECOG.ClassicalNaturalForm := function(ri,classical,type)
                    frob := 1, field := f );
   fi;
   # Small cases are left to the other methods, which end in a
-  # stabiliser chain
-  if (q^d-1)/(q-1) <= 1000 then
+  # stabiliser chain; Sp(4,q), q even, is faster without it from q = 4 on
+  if (q^d-1)/(q-1) <= 1000
+     and not (type = "Sp" and d = 4 and IsEvenInt(q) and q > 2) then
       Info(InfoRecog,2,"ClassicalNatural: ",type,"(",d,",",q,") is small.");
       return TemporaryFailure;
   fi;
@@ -879,7 +880,7 @@ function(ri)
   # First check whether we are applicable:
   classical := RecogniseClassical(g);
   # Sp(2,q) = SL(2,q) is left to the code for SL_2 below
-  if d > 2 and classical.isSpContained = true and (IsOddInt(q) or d >= 6) then
+  if d > 2 and classical.isSpContained = true then
       return RECOG.ClassicalNaturalForm(ri,classical,"Sp");
   elif classical.isSUContained = true and q <> 4 and d >= 4 then
       return RECOG.ClassicalNaturalForm(ri,classical,"SU");

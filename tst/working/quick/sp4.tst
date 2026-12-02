@@ -30,6 +30,32 @@ gap> Filtered([[6, 3], [6, 5], [6, 9], [8, 3], [8, 7], [8, 27]],
 >             args -> not CallFuncList(CheckSp_FinalDescent, args));
 [  ]
 
+# RECOG.FindStdGensSp4Even, for q even, with the same result; q = 2 by a
+# stabiliser chain
+gap> CheckSp4Even := function(q)
+>     local f, G, gens, res, std;
+>     f := GF(q);
+>     G := Sp(4, q)^PseudoRandom(GL(4, q));
+>     gens := GeneratorsOfGroup(G);
+>     res := RECOG.FindStdGensSp4Even(gens, f);
+>     std := RECOG.ClassicalStandardGenerators("Sp", 4, f).all;
+>     return List(ResultOfStraightLineProgram(res.slp, gens),
+>                 g -> res.bas * g * res.bas^-1) = std;
+> end;;
+gap> Filtered([2, 4, 4, 8, 8, 16, 16, 32, 64, 256, 1024],
+>             q -> not CheckSp4Even(q));
+[  ]
+
+# Omega^+(4,q) = SL(2,q) x SL(2,q): RECOG.Sp4Even_TensorFactors inverts
+# RECOG.Sp4Even_TensorImage, and fails outside Omega
+gap> f := GF(16);;
+gap> A := PseudoRandom(SL(2, 16));; B := PseudoRandom(SL(2, 16));;
+gap> RECOG.Sp4Even_TensorFactors(RECOG.Sp4Even_TensorImage(A, B, f), f)
+>    = [A, B];
+true
+gap> RECOG.Sp4Even_TensorFactors(PermutationMat((3, 4), 4, f), f);
+fail
+
 #
 gap> SetInfoLevel(InfoOrb, oldInfoLevel);
 gap> STOP_TEST("sp4.tst");

@@ -27,12 +27,13 @@ gap> List([[4,3,1], [4,5,1], [6,3,1], [6,7,1], [6,3,2], [8,3,1], [12,3,1],
 >         args -> CallFuncList(CheckFindStdGens_Sp, args));
 [ true, true, true, true, true, true, true, true, true, true, true ]
 
-# For q even, through Omega^+(6,q): d = 6 directly, d = 10 and 18 where
-# the orthogonal chain reaches d, and the others through its last step
-gap> List([[6,2,2], [6,2,3], [8,2,1], [8,2,2], [10,2,1], [10,2,2],
->          [12,2,1], [14,2,3], [18,2,1], [20,2,2]],
+# For q even, d = 4 by RECOG.FindStdGensSp4Even, and the others through
+# Omega^+(6,q): d = 6 directly, d = 10 and 18 where the orthogonal chain
+# reaches d, and the others through its last step
+gap> List([[4,2,1], [4,2,4], [6,2,2], [6,2,3], [8,2,1], [8,2,2], [10,2,1],
+>          [10,2,2], [12,2,1], [14,2,3], [18,2,1], [20,2,2]],
 >         args -> CallFuncList(CheckFindStdGens_Sp, args));
-[ true, true, true, true, true, true, true, true, true, true ]
+[ true, true, true, true, true, true, true, true, true, true, true, true ]
 
 # RECOG.Form_Rewrite must return an SLP in the standard generators for
 # elements of the standard copy
@@ -72,7 +73,7 @@ gap> Leaf(RECOG.TestGroup(Group(Concatenation(GeneratorsOfGroup(S), [simil])),
 >                         false, 2 * Size(S)));
 "ClassicalNatural"
 
-# The same for q even, d >= 6; Sp(4,q) falls through
+# The same for q even
 gap> S := Sp(8, 4);;
 gap> Leaf(RECOG.TestGroup(S^PseudoRandom(GL(8, 4)), false, Size(S)));
 "ClassicalNatural"
@@ -83,8 +84,15 @@ gap> S := Sp(10, 2);;
 gap> Leaf(RECOG.TestGroup(S^PseudoRandom(GL(10, 2)), false, Size(S)));
 "ClassicalNatural"
 gap> S := Sp(4, 16);;
-gap> Leaf(RECOG.TestGroup(S, false, Size(S)));
-"StabilizerChainProj"
+gap> Leaf(RECOG.TestGroup(S^PseudoRandom(GL(4, 16)), false, Size(S)));
+"ClassicalNatural"
+gap> S := Sp(4, 8);;
+gap> Leaf(RECOG.TestGroup(S^PseudoRandom(GL(4, 8)), false, Size(S)));
+"ClassicalNatural"
+gap> G := Group(List(GeneratorsOfGroup(Sp(4, 64)),
+>                     x -> Z(64)^Random([0 .. 62]) * x));;
+gap> Leaf(RECOG.TestGroup(G, true, Size(Sp(4, 64))));
+"ClassicalNatural"
 
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
