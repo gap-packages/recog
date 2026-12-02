@@ -17,3 +17,5 @@ gap> CallRecogMethod(x -> x, 1);
 Error, <m> must be a RecogMethod, but is function ( x )
     return x;
 end
+gap> AddMethod([], x -> x, 1);
+Error, <method> must be a RecogMethod
