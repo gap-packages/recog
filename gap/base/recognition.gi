@@ -803,13 +803,10 @@ InstallGlobalFunction( SLPforElement,
 # The product of the results of <s1> and <s2>, which read their inputs from
 # the slots <inputs1> and <inputs2> of a program with <nrinputs> inputs.
 #
-# Workaround for a bug in the GAP library (seen in 4.13.1 and 4.17dev), see
-# https://github.com/gap-system/gap/pull/6891:
-# NewProductOfStraightLinePrograms does the same, but tells
-# RewriteStraightLineProgram that no slot is in use. A line that overwrites
-# an input slot can then become a line without target, which writes behind
-# the inputs, while the result is still read from the input slot. Remove
-# this once recog requires a GAP in which that is fixed.
+# Do not use NewProductOfStraightLinePrograms instead: that undocumented
+# GAP library function came from early recog, is unmaintained, and is to
+# be removed from GAP. Up to GAP 4.16 it also miscomputed products whose
+# first factor overwrites one of its input slots (gap#6891).
 RECOG.ProductOfStraightLinePrograms := function(s1, inputs1, s2, inputs2,
                                                 nrinputs)
   local x, y;
