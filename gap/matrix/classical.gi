@@ -1658,6 +1658,23 @@ end);
 ##
 ##  Recognise non-generic symplectic matrix groups over finite fields
 ##
+# Whether g is the second witness for naming Sp(4,q), q >= 4, q <> 5, besides
+# a large basic ppd(4,q;4)-element: the characteristic polynomial of g^2 has a
+# root in GF(q) of multiplicity 1, which no element of GammaL(2,q^2) has: its
+# square lies in GL(2,q^2), where these roots have even multiplicity. If q is
+# an odd power of 2, also that of g has an irreducible quadratic factor, which
+# no element of Sz(q) x Z has.
+RECOG.IsSp4NamingWitness := function(g, cpol, F)
+    local R, facs;
+    R := PolynomialRing(F);
+    if Characteristic(F) = 2 and IsOddInt(DegreeOverPrimeField(F)) and
+       not ForAny(Factors(R, cpol), f -> Degree(f) = 2) then
+        return false;
+    fi;
+    facs := Collected(Factors(R, CharacteristicPolynomial(g^2)));
+    return ForAny(facs, f -> Degree(f[1]) = 1 and f[2] = 1);
+end;
+
 BindRecogMethod("FindHomMethodsClassical", "NonGenericSymplectic",
 "tests whether group is non-generic Symplectic",
 function(recognise)
@@ -1718,7 +1735,6 @@ function(recognise)
     elif d = 4 then
         recognise.needOrders := true;
         recognise.needLB := true;
-        recognise.needE2 := true;
     fi;
 
 
@@ -1749,27 +1765,17 @@ function(recognise)
         if not HasElementsMultipleOf(recognise.orders, [13,15]) then
             return TemporaryFailure;
         fi;
-    elif d = 4 and not IsPowerOfTwo(q+1) and not ((q+1) mod 3 = 0 and
-                   IsPowerOfTwo((q+1)/3)) and q<>2 then
-        if not 4 in recognise.LB then
-            return TemporaryFailure;
+    elif d = 4 then
+        # q = 4 or q >= 7: by [NP99, Theorem 3.1] a large basic
+        # ppd(4,q;4)-element leaves Sp(4,q), G' = Sz(q) (q an odd power
+        # of 2) and subgroups of GammaL(2,q^2); a witness of
+        # RECOG.IsSp4NamingWitness rules out the last two
+        if not recognise.hasSp4Witness and
+           RECOG.IsSp4NamingWitness(recognise.g, recognise.cpol,
+                                    recognise.field) then
+            recognise.hasSp4Witness := true;
         fi;
-        if not 2 in recognise.LS then
-            return TemporaryFailure;
-        fi;
-    elif d = 4 and q >= 7 and IsPowerOfTwo(q+1) then
-        if not 4 in recognise.LB then
-            return TemporaryFailure;
-        fi;
-        if not HasElementsMultipleOf(recognise.orders, [4]) then
-            return TemporaryFailure;
-        fi;
-
-    elif d = 4 and q >= 11 and IsPowerOfTwo((q+1)/3) then
-        if not HasElementsMultipleOf(recognise.orders, [3,4]) then
-            return TemporaryFailure;
-        fi;
-        if not 4 in recognise.LB then
+        if not 4 in recognise.LB or not recognise.hasSp4Witness then
             return TemporaryFailure;
         fi;
     else
@@ -2943,6 +2949,18 @@ AddMethod(ClassicalMethDbForDegree2, FindHomMethodsClassical.IsAlt5Alt4Sym4, 30)
 AddMethod(ClassicalMethDbForDegree2, FindHomMethodsClassical.IsSL2Contained, 20);
 
 
+# Accepted probability that RecogniseClassical leaves a d = 4 group "unknown"
+# because no witness for NonGenericSymplectic or NonGenericOrthogonalPlus was
+# among the random elements. The extra elements are sized for independent
+# uniform random elements; PseudoRandom elements are neither, so the observed
+# rate can be higher.
+RECOG.Degree4NamingErrorBound := 1/10000;
+
+# Elements drawn before this one do not count toward the d = 4 witnesses:
+# NonGenericOrthogonalPlus asks for Kronecker factors from the 10th random
+# element on, NonGenericSymplectic for large basic ppd-elements from the 7th.
+RECOG.Degree4FirstWitnessElement := 10;
+
 # Whether a Kronecker factor of projective order o, dividing q+1, is the
 # (q+1)-type witness of NonGenericOrthogonalPlus for d = 4
 RECOG.IsOPlus4PlusWitness := function(o, q, p, a)
@@ -2954,10 +2972,82 @@ RECOG.IsOPlus4PlusWitness := function(o, q, p, a)
     return ForAny(PrimeDivisors(o), r -> IsPrimitivePrimeDivisor(p, 2*a, r));
 end;
 
+# Proportion of the rarest witness that the d = 4 test of NonGenericSymplectic
+# ("symplectic") or NonGenericOrthogonalPlus ("orthogonalplus") needs in
+# Sp(4,q) or Omega^+(4,q); 0 if that test uses no such witness for this q
+RECOG.Degree4WitnessProportion := function(type, q)
+    local p, a, k, thr, Torus;
+    p := SmallestRootInt(q);
+    a := LogInt(q, p);
+    if type = "symplectic" then
+        # witnesses of RECOG.IsSp4NamingWitness
+        if q < 4 or q = 5 then
+            return 0;
+        fi;
+        if p = 2 and IsOddInt(a) then
+            # The regular elements (y, x) of a torus C_{q-1} x C_{q+1},
+            # |N(T)| = 4(q^2-1), with y^4 <> 1 and x^2 <> 1
+            return (q - 2) * q / (4 * (q^2 - 1));
+        fi;
+        # g1 x g2 in Sp(2,q) x Sp(2,q) with g1 split semisimple with
+        # eigenvalues y^(+-1), y^4 <> 1, and g2 in a non-split torus, or
+        # +-1 times a unipotent element: (q-1-(4,q-1))/(2(q-1)) times
+        # (q-1)/(2(q+1)) + (2,q-1)*q/(q^2-1)
+        k := Gcd(2, q-1);
+        return (q - 1 - Gcd(4, q-1)) / (2 * (q-1)) *
+               ((q-1) / (2 * (q+1)) + k * q / (q^2 - 1));
+    fi;
+
+    # type = "orthogonalplus"
+    if q <> 8 and q < 11 then
+        return 0;
+    fi;
+    # Each Kronecker factor is uniform in PSL(2,q), where a torus of
+    # order m has a normaliser of order 2m and Phi(o) elements of order o
+    Torus := {m, cond} -> Sum(Filtered(DivisorsInt(m), cond), Phi) / (2*m);
+    k := Gcd(2, q-1);
+    thr := 2 * k;
+    return Minimum(
+        Torus((q+1)/k, o -> o > thr and RECOG.IsOPlus4PlusWitness(o, q, p, a)),
+        Torus((q-1)/k, o -> o > thr));
+end;
+
+# Number of further random elements that bring the probability of missing a
+# witness of a d = 4 test that is still undecided below
+# RECOG.Degree4NamingErrorBound; the bound is shared by up to 4 witnesses.
+# The symplectic test also needs a large basic ppd(4,q;4)-element, which has
+# proportion about 1/4, so a group without one is not Sp(4,q)
+RECOG.Degree4ExtraRandomElements := function(recognise, ms, nrrandels)
+    local tests, t, pi, N;
+    if recognise.d <> 4 then
+        return 0;
+    fi;
+    tests := [rec(type := "symplectic", method := "NonGenericSymplectic",
+                  flag := "isSpContained", ready := r -> 4 in r.LB),
+              rec(type := "orthogonalplus", method := "NonGenericOrthogonalPlus",
+                  flag := "isOmegaContained", ready := r -> true)];
+    for t in tests do
+        if recognise.(t.flag) <> "unknown" or
+           IsBound(ms.inapplicableMethods.(t.method)) or
+           not t.ready(recognise) then
+            continue;
+        fi;
+        pi := RECOG.Degree4WitnessProportion(t.type, recognise.q);
+        if pi = 0 then
+            continue;
+        fi;
+        N := RECOG.Degree4FirstWitnessElement +
+             Int(Log(Float(RECOG.Degree4NamingErrorBound / 4)) /
+                 Log(Float(1 - pi))) + 1;
+        return Maximum(0, N - nrrandels);
+    od;
+    return 0;
+end;
+
 
 InstallGlobalFunction( RecogniseClassical,
 function( grp, arg... )
-  local ret, recognise, opt, f, q, originalInfoLevel, db;
+  local ret, recognise, opt, f, q, originalInfoLevel, db, defaultBudget, extra;
 
   f := FieldOfMatrixGroup(grp);
   q := Size(f);
@@ -2974,7 +3064,8 @@ function( grp, arg... )
   if not IsBound(opt.case) then
       opt.case := "unknown";
   fi;
-  if not IsBound(opt.nrrandels) then
+  defaultBudget := not IsBound(opt.nrrandels);
+  if defaultBudget then
       opt.nrrandels := 30;
       if DimensionOfMatrixGroup(grp) = 8 then
           opt.nrrandels := 200;
@@ -3025,6 +3116,7 @@ function( grp, arg... )
                    porders := [],
                    hasSpecialEle := false,
                    hasLBGt7 := false,
+                   hasSp4Witness := false,
                    bc := "unknown",
                    kroneckerFactors := "unknown",
                    factorWitnesses := [],
@@ -3073,6 +3165,16 @@ function( grp, arg... )
   SetInfoLevel(InfoRecog_MethSel,opt.infoLevel);
   ret := CallMethods( db, opt.nrrandels, recognise );
 
+  # A second round for d = 4 tests whose witnesses are rare, without the
+  # methods found inapplicable
+  if defaultBudget and ret.result <> Success then
+      extra := RECOG.Degree4ExtraRandomElements(recognise, ret, opt.nrrandels);
+      if extra > 0 then
+          db := Filtered(db,
+                    m -> not IsBound(ret.inapplicableMethods.(Stamp(m.method))));
+          ret := CallMethods( db, extra, recognise );
+      fi;
+  fi;
   SetInfoLevel(InfoRecog_MethSel,originalInfoLevel);
   # TODO: honor ret in some way?
 

@@ -182,9 +182,8 @@ end;
 # E_i = ker(s_i-1) satisfy W1 \cap W2 = 0 and V = (W1+W2) + (E1 \cap E2)
 # (a stingray duo), such that the restrictions of s1, s2 to W1+W2
 # generate the classical group there. Uses at most <N> random selections.
-# Unlike [EHNPR], s2 is a random conjugate s1^g rather than a second
-# stingray element, which saves the search for one. It neither restricts
-# nor returns a form, as
+# As in [EHNPR], s2 is a random conjugate s1^g, which saves the search for
+# a second stingray element. It neither restricts nor returns a form, as
 # RecogniseClassical computes the form itself, and it does not return the
 # remaining bound, as GoingDown gives every step <N>.
 # Returns either fail, or else a record with the following components:
