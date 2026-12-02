@@ -32,11 +32,6 @@ To enable GAP to find recog you can start GAP via
 
     gap --packagedirs "~/packages;"
 
-> [!IMPORTANT]
-> Note that `--packagedirs` was introduced in GAP 4.15. For older versions, please
-> refer to [Chapter 76 of the GAP reference manual](https://docs.gap-system.org/doc/ref/chap76.html)
-> for alternative solutions.
-
 > [!TIP]
 > You can add this option to your GAP startup script. More information about
 > this can be found in [Chapter 3 of the GAP reference manual](https://docs.gap-system.org/doc/ref/chap3.html).

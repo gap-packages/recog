@@ -275,12 +275,12 @@ PackageDoc := rec(
 ),
 
 Dependencies := rec(
-  GAP := ">=4.13",
+  GAP := ">=4.16",
   NeededOtherPackages := [
-    ["AtlasRep", ">= 2.1.0"],
+    ["AtlasRep", ">= 2.1.11"],
     ["FactInt", ">= 1.6.3"],
-    ["Forms", ">= 1.2.11"],
-    ["genss", ">= 1.6.8"],
+    ["Forms", ">= 1.3.0"],
+    ["genss", ">= 1.6.9"],
     ["Orb", ">= 5.1.0"],
   ],
   SuggestedOtherPackages := [],
