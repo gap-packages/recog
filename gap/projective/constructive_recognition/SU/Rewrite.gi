@@ -27,10 +27,12 @@
 # and gamma^-k = -alpha. The assertion checks these words.
 # Fw and Ew are the unitary Siegel transformations rho(f_1, z, lam) and
 # rho(e_1, z, lam) of ../SU/GoingUp.gi with z in <w_1>: the conjugates of
-# x = rho(f_1, -w_1, c) by the y^-i, whose parameters z span <w_1> over
-# GF(p), and their conjugates by s. Their products are not rho(., z, lam)
-# for a lam fixed by z; aniso.lambda(kind, z) returns the lam of the word
-# for z, by rho(p, z, lam) rho(p, z', lam') = rho(p, z + z', lam + lam' -
+# x = rho(f_1, -w_1, c) by the y+^-i, whose parameters z = -gamma^i w_1
+# span <w_1> over GF(p), and their conjugates by s. Conjugation by y^-i
+# instead scales z by gamma^(i (q0^2-q0+1)), which is 1 for q0 = 2.
+# Their products are not rho(., z, lam) for a lam fixed by z;
+# aniso.lambda(kind, z) returns the lam of the word for z, by
+# rho(p, z, lam) rho(p, z', lam') = rho(p, z + z', lam + lam' -
 # beta(z, z')).
 RECOG.SU_RewriteRootElements := function(Y, d, f)
   local std, q, q0, p, gamma, alpha, m, s2, k, xp, yp, P, R, ext, ts, lam,
@@ -58,12 +60,13 @@ RECOG.SU_RewriteRootElements := function(Y, d, f)
   # rho(f_1, z, lam) maps e_1 to e_1 - z + lam f_1, rho(e_1, z, lam) maps
   # f_1 to f_1 - z + lam e_1
   ext := DegreeOverPrimeField(f);
-  ts := List([0 .. ext - 1], i -> std.x^(std.y^-i));
+  ts := List([0 .. ext - 1],
+             i -> std.x^((std.y * (std.y^-1)^std.u)^-i));
   zF := List(ts, x -> -x[1, d]);
   zE := List(ts, x -> -(x^std.s)[2, d]);
   lam := rec( Fw := List(ts, x -> x[1, 2]),
               Ew := List(ts, x -> (x^std.s)[2, 1]) );
-  R.Fw := List([0 .. ext - 1], i -> Y[6]^(Y[7]^-i));
+  R.Fw := List([0 .. ext - 1], i -> Y[6]^(yp^-i));
   R.Ew := List(R.Fw, x -> x^Y[1]);
   R.bases.Fw := Basis(VectorSpace(GF(p), zF), zF);
   R.bases.Ew := Basis(VectorSpace(GF(p), zE), zE);

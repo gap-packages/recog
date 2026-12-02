@@ -18,11 +18,10 @@
 #############################################################################
 
 # StandardGenerators of [EHNPR] (see ../GoingDown.gi), 'Outline of the
-# algorithm', for SU(d,q0), d >= 4 and q0 <> 2: RECOG.FindStdGensSU4 for
-# d = 4, otherwise GoingDown to SU(6,q0) (none for d = 5), FinalDescent
-# to SU(4,q0), and GoingUp (see ../GoingUp.gi). [EHNPR] also covers
-# q0 = 2, with GoingDown to SU(10,2); here neither the final descent nor
-# the base case work for q0 = 2.
+# algorithm', for SU(d,q0), d >= 4: RECOG.FindStdGensSU4 for d = 4 and
+# q0 <> 2, otherwise GoingDown to the terminal degree, SU(6,q0) or
+# SU(10,2) (none below it), FinalDescent to SU(4,q0), and GoingUp (see
+# ../GoingUp.gi).
 # Returns a record with the following components:
 #  - `slpstd`: SLP in the generators of <G> for the standard generators of
 #    SU(d,q0), as in RECOG.ClassicalStandardGenerators, relative to bas
@@ -34,9 +33,6 @@ RECOG.FindStdGens_SU := function(G)
   f := FieldOfMatrixGroup(G);
   q := Size(f);
   d := DimensionOfMatrixGroup(G);
-  if q = 4 then
-    ErrorNoReturn("RECOG.FindStdGens_SU: q0 must not be 2");
-  fi;
   if d < 4 then
     ErrorNoReturn("RECOG.FindStdGens_SU: the degree must be at least 4");
   fi;
@@ -44,13 +40,13 @@ RECOG.FindStdGens_SU := function(G)
     G := GroupWithMemory(G);
   fi;
 
-  if d = 4 then
+  if d = 4 and q <> 4 then
     init := RECOG.FindStdGensSU4(StripMemory(GeneratorsOfGroup(G)), f);
     return rec( slpstd := init.slp, bas := init.bas,
                 basi := init.bas^-1 );
   fi;
 
-  if d = 5 then
+  if d < RECOG.GoingDownParameters("SU", q).terminal then
     down := rec( gens := StripMemory(GeneratorsOfGroup(G)),
                  slp := SLPOfElms(GeneratorsOfGroup(G)),
                  bas := IdentityMat(d, f) );

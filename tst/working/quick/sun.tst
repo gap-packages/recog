@@ -1,6 +1,8 @@
 gap> START_TEST("sun.tst");
 gap> oldInfoLevel := InfoLevel(InfoRecog);;
 gap> SetInfoLevel(InfoRecog, 0);
+gap> oldOrbInfoLevel := InfoLevel(InfoOrb);;
+gap> SetInfoLevel(InfoOrb, 0); # genss may warn "Schreier tree is not shallow"
 gap> Reset(GlobalMersenneTwister, 1);;
 gap> Reset(GlobalRandomSource, 1);;
 
@@ -59,6 +61,12 @@ gap> List([[4,4], [5,4], [6,4], [7,4], [8,8], [9,8], [12,16], [13,4],
 >         args -> CallFuncList(CheckFindStdGens_SU, args));
 [ true, true, true, true, true, true, true, true, true, true ]
 
+# q0 = 2: GoingDown stops in degree 10, the final descent goes to SU(6,2).
+gap> List([[4,2], [5,2], [6,2], [7,2], [8,2], [9,2], [10,2], [11,2],
+>          [12,2], [15,2]],
+>         args -> CallFuncList(CheckFindStdGens_SU, args));
+[ true, true, true, true, true, true, true, true, true, true ]
+
 # RECOG.Form_Rewrite must return an SLP in the standard generators for
 # elements of the standard copy
 gap> CheckForm_Rewrite := function(d, q)
@@ -72,7 +80,7 @@ gap> CheckForm_Rewrite := function(d, q)
 >     return ForAll(els, g -> ResultOfStraightLineProgram(
 >                                 RECOG.Form_Rewrite(W, g), std.all) = g);
 > end;;
-gap> ForAll([4 .. 9], d -> ForAll([3, 4, 5, 8, 9, 16],
+gap> ForAll([4 .. 9], d -> ForAll([2, 3, 4, 5, 8, 9, 16],
 >                                   q -> CheckForm_Rewrite(d, q)));
 true
 
@@ -126,6 +134,20 @@ gap> ForAll([1 .. 5], function(i)
 >                SLPforElement(ri, Z(16)^i * x), NiceGens(ri)), x);
 > end);
 true
+gap> S := SU(7, 2)^PseudoRandom(GL(7, 4));;
+gap> ri := Leaf(RECOG.TestGroup(S, false, Size(S)));;
+gap> ri!.fhmethsel.successMethod;
+"ClassicalNatural"
+gap> ForAll([1 .. 5], function(i)
+>     local x;
+>     x := PseudoRandom(S);
+>     return IsScalarMultiple(ResultOfStraightLineProgram(
+>                SLPforElement(ri, Z(4)^i * x), NiceGens(ri)), x);
+> end);
+true
+gap> S := SU(12, 2)^PseudoRandom(GL(12, 4));;
+gap> Leaf(RECOG.TestGroup(S, false, Size(S)))!.fhmethsel.successMethod;
+"ClassicalNatural"
 gap> Leaf(RECOG.TestGroup(SU(4, 2), false, Size(SU(4, 2))))!.fhmethsel.successMethod;
 "StabilizerChainProj"
 gap> G := Group(List(GeneratorsOfGroup(SU(5, 3)), x -> Z(9)^(2 * Random([0 .. 3])) * x));;
@@ -139,4 +161,5 @@ gap> Leaf(RECOG.TestGroup(GU(4, 5), false, Size(GU(4, 5))))!.fhmethsel.successMe
 
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
+gap> SetInfoLevel(InfoOrb, oldOrbInfoLevel);
 gap> STOP_TEST("sun.tst");
