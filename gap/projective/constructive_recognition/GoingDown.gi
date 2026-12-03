@@ -247,6 +247,25 @@ RECOG.GoingDownStep := function(G, params, N)
   return fail;
 end;
 
+# <G> if its generators are memory generators that are their own memory
+# slots, else a group with fresh memory on the same matrices. The SLP of an
+# element of the result is then an SLP in the generators of <G>; generators
+# that carry words in other memory generators would give SLPs in those.
+RECOG.GroupWithOwnMemory := function(G)
+  local gens, k, slp;
+
+  gens := GeneratorsOfGroup(G);
+  k := Length(gens);
+  if IsObjWithMemory(gens[1]) then
+    slp := SLPOfElms(gens);
+    if NrInputsOfStraightLineProgram(slp) = k and
+       LinesOfStraightLineProgram(slp) = [List([1 .. k], i -> [i, 1])] then
+      return G;
+    fi;
+  fi;
+  return GroupWithMemory(StripMemory(gens));
+end;
+
 # GoingDown of [EHNPR], Section 'GoingDown algorithm': apply
 # GoingDownStep to <G>, a classical group of type <type> in its natural
 # representation with generators with memory, and then to the group
@@ -267,6 +286,7 @@ end;
 RECOG.GoingDown := function(G, type, N)
   local d, F, params, H, n, bas, slp, step;
 
+  G := RECOG.GroupWithOwnMemory(G);
   d := DimensionOfMatrixGroup(G);
   F := DefaultFieldOfMatrixGroup(G);
   params := RECOG.GoingDownParameters(type, Size(F));

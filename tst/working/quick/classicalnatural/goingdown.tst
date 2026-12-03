@@ -68,6 +68,22 @@ gap> List([[5, 2], [9, 3], [20, 5], [33, 4], [40, 121]],
 >         args -> CallFuncList(CheckGoingDown, args));
 [ true, true, true, true, true ]
 
+# The SLPs of GoingDown and FindStdGens_SL are in the generators of <G>
+# also when they carry words in other memory generators
+gap> m := GeneratorsWithMemory(GeneratorsOfGroup(SL(5, 3)));;
+gap> G := Group([m[1] * m[2], m[2]]);;
+gap> down := RECOG.GoingDown(G, "SL", RECOG.GoingDownRandomBound);;
+gap> u := ResultOfStraightLineProgram(down.slp,
+>                                     StripMemory(GeneratorsOfGroup(G)));;
+gap> ForAll([1 .. Length(u)], i -> down.bas * u[i] * down.bas^-1
+>            = DirectSumMat(down.gens[i], IdentityMat(1, GF(3))));
+true
+gap> sl := RECOG.FindStdGens_SL(G);;
+gap> List(ResultOfStraightLineProgram(sl.slpstd,
+>                                     StripMemory(GeneratorsOfGroup(G))),
+>         x -> sl.bas * x * sl.basi) = RECOG.MakeSL_StdGens(3, 1, 5, 5).all;
+true
+
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
 gap> STOP_TEST("goingdown.tst");

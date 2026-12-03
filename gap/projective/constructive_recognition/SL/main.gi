@@ -26,9 +26,7 @@ RECOG.FindStdGens_SL := function(sld)
   q := Size(f);
   ext := DegreeOverPrimeField(f);
   d := DimensionOfMatrixGroup(sld);
-  if not IsObjWithMemory(GeneratorsOfGroup(sld)[1]) then
-      sld := GroupWithMemory(sld);
-  fi;
+  sld := RECOG.GroupWithOwnMemory(sld);
 
   # First find an SL4, then an SL2 with the space it acts on:
   Info(InfoRecog_ClassicalNatural,1,"SL_n: going down in SL(",d,",",q,")");
