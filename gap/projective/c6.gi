@@ -572,7 +572,7 @@ end;
 #! returns <K>NeverApplicable</K>. Otherwise, it returns either a homomorphism of
 #! <A>G</A> into <M>Sp(2n,r)</M>, or a homomorphism into the C2 permutation
 #! action of <A>G</A> on a decomposition of <M>GF(q)^d</M>, or
-#! <K>TemporaryFailure</K>.
+#! <K>TemporaryFailure</K>. It is based on <Cite Key="BNS06"/>.
 #! @EndChunk
 BindRecogMethod("FindHomMethodsProjective", "C6",
 "find either an (imprimitive) action or a symplectic one",

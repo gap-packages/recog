@@ -361,7 +361,8 @@ end );
 #! found acts irreducibly; its generators come from the search or from
 #! <C>FastNormalClosure</C>. If <M>N</M> acts reducibly,
 #! <C>RECOG.SortOutReducibleNormalSubgroup</C> uses the homogeneous
-#! components of the natural module restricted to <M>N</M>. If there are
+#! components of the natural module restricted to <M>N</M>, as in
+#! <Cite Key="HLGOR96a"/>. If there are
 #! several, the image is the permutation action of <A>G</A> on them (D2). If
 #! there is one, with constituents of dimension greater than one, a base
 #! change writes the elements of <A>G</A> as Kronecker products and hands the
