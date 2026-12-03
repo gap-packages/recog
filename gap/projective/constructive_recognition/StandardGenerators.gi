@@ -58,6 +58,8 @@ end;
 # finite field `field`, where y^frob raises each entry of y to the power
 # frob: frob = 1 for a bilinear form, and frob = q0 for a sesquilinear form
 # over GF(q0^2).
+# All forms here are reflexive, beta(y, x) = eps * beta(x, y)^frob with
+# eps = 1 or -1, as alternating and hermitian forms are.
 
 # The standard form of type <type>, "Sp" or "SU", on GF(q)^<d>,
 # q = Size(<f>), as a form record
@@ -107,8 +109,129 @@ RECOG.FormHalf := function(form)
   return One(form.field) / 2;
 end;
 
+# The Gram matrix of the rows of <M>
+RECOG.FormGram := {form, M} ->
+    M * form.gram * TransposedMat(RECOG.FormConjugate(form, M));
+
+# A hyperbolic pair [e, f], beta(e, e) = beta(f, f) = 0 and
+# beta(e, f) = 1, in the span of the rows <vecs> for <form>, an
+# alternating form, or a hermitian form in odd characteristic, where
+# dual[i] = vecs[i] * form.gram. Returns a record
+# with components `e`, `f`, `eJ` = e * form.gram, `fJ` and `drop`, two
+# positions in <vecs> whose rows together with e and f span the span of
+# <vecs>, or fail if
+# the step finds no pair; it finds one if the span is non-degenerate of
+# dimension at least 2.
+RECOG.FormHyperbolicPairStep := function(form, vecs, dual)
+  local conj, x, cx, a, lam, y, yJ, cy, b, c, e, eJ, j, ce, i, drop, bJ, f,
+        fJ;
+
+  if Length(vecs) < 2 then
+    return fail;
+  fi;
+  conj := v -> RECOG.FormConjugate(form, v);
+
+  # an isotropic vector e, and the position j of a row of <vecs> whose
+  # coefficient in e is nonzero: x = vecs[1], or for y in <vecs[1], vecs[2]>
+  # orthogonal to x, y or x + c y with c^(frob+1) = -beta(x, x) / beta(y, y)
+  x := vecs[1];
+  cx := conj(x);
+  a := dual[1] * cx;
+  if IsZero(a) then
+    e := x;
+    eJ := dual[1];
+    j := 1;
+  else
+    lam := dual[2] * cx / a;
+    y := vecs[2] - lam * x;
+    yJ := dual[2] - lam * dual[1];
+    cy := conj(y);
+    b := yJ * cy;
+    if IsZero(b) then
+      e := y;
+      eJ := yJ;
+      j := 2;
+    else
+      c := RootFFE(form.field, -a / b, form.frob + 1);
+      e := x + c * y;
+      eJ := dual[1] + c * yJ;
+      j := 2;
+    fi;
+  fi;
+  ce := conj(e);
+
+  # b with beta(b, e) <> 0, among the rows other than the j-th: one exists,
+  # as e is isotropic and the span non-degenerate
+  i := First([1 .. Length(vecs)], k -> k <> j and not IsZero(dual[k] * ce));
+  if i = fail then
+    return fail;
+  fi;
+  drop := [j, i];
+  b := vecs[i];
+  bJ := dual[i];
+
+  # beta(e, c b) = c^frob beta(e, b), and f + c e with beta(e, f) = 1 has
+  # norm beta(f, f) + c + eps c^frob, which is 0 for c = -beta(f, f) h,
+  # h = RECOG.FormHalf(form); an alternating form, also in characteristic
+  # 2, needs no correction
+  c := (1 / (eJ * conj(b)))^form.frob;
+  f := c * b;
+  fJ := c * bJ;
+  c := fJ * conj(f);
+  if not IsZero(c) then
+    c := c * RECOG.FormHalf(form);
+    f := f - c * e;
+    fJ := fJ - c * eJ;
+  fi;
+  return rec( e := e, f := f, eJ := eJ, fJ := fJ, drop := drop );
+end;
+
+# A hyperbolic pair [e, f] in the span of the rows <vecs> for <form>, as
+# for RECOG.FormHyperbolicPairStep. Returns fail if the span contains none,
+# that is, if the Gram matrix of <vecs> has rank less than 2.
+RECOG.FormHyperbolicPair := function(form, vecs)
+  local G, heads, step;
+
+  # rows of vecs whose rows in G are a basis of the row space of G span a
+  # complement of the radical, which is non-degenerate
+  G := RECOG.FormGram(form, vecs);
+  heads := SemiEchelonMat(TransposedMat(G)).heads;
+  vecs := vecs{Filtered([1 .. Length(vecs)], i -> heads[i] <> 0)};
+  step := RECOG.FormHyperbolicPairStep(form, vecs,
+                                       List(vecs, v -> v * form.gram));
+  if step = fail then
+    return fail;
+  fi;
+  return [step.e, step.f];
+end;
+
 # Whether the nonzero <x> in GF(<q>), q odd, is a square
 RECOG.IsSquareFFE := {x, q} -> IsOne(x^((q - 1) / 2));
+
+# The form, as a form record, of type <type>, "SU", which the matrices
+# <gens> over <f> preserve, and which is unique up to a scalar:
+# g * gram * (g^frob)^T = gram for g in gens. It is hermitian.
+RECOG.ClassicalInvariantForm := function(type, gens, f)
+  local M, frob, F, Fq;
+
+  M := GModuleByMats(gens, f);
+  if type <> "SU" then
+    ErrorNoReturn("RECOG.ClassicalInvariantForm: unsupported type ", type);
+  fi;
+
+  # (F^frob)^T = c*F with c^(frob+1) = 1, so F + (F^frob)^T is hermitian
+  # unless c = -1; then alpha*F is, for alpha^frob = -alpha
+  frob := RootInt(Size(f), 2);
+  F := MTX.InvariantSesquilinearForm(M);
+  Fq := TransposedMat(List(F, r -> List(r, x -> x^frob)));
+  if not IsZero(F + Fq) then
+    F := F + Fq;
+  else
+    F := PrimitiveRoot(f)^((frob + 1) / 2) * F;
+  fi;
+  ConvertToMatrixRep(F, f);
+  return rec( gram := F, frob := frob, field := f );
+end;
 
 # The matrix which acts as <M> on the basis vectors with indices <idx> and
 # fixes the other basis vectors of GF(q)^<d>
