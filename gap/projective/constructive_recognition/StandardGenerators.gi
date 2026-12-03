@@ -207,6 +207,24 @@ RECOG.FormHyperbolicPair := function(form, vecs)
   return [step.e, step.f];
 end;
 
+# A basis (w_1) of the anisotropic span of the rows <vecs>, a line, for
+# the hermitian <form>, with beta(w_1, w_1) = 1, where
+# dual[i] = vecs[i] * form.gram; or fail if there is none. Some multiple
+# of any nonzero vector has that value, as the norm GF(q0^2) -> GF(q0) is
+# onto.
+RECOG.FormAnisotropicBasis := function(form, vecs, dual)
+  local F, s;
+
+  F := form.field;
+  if Length(vecs) <> 1 or IsZero(dual[1] * RECOG.FormConjugate(form, vecs[1]))
+     then
+    return fail;
+  fi;
+  s := RootFFE(F, 1 / (dual[1] * RECOG.FormConjugate(form, vecs[1])),
+               form.frob + 1);
+  return [s * vecs[1]];
+end;
+
 # Whether the nonzero <x> in GF(<q>), q odd, is a square
 RECOG.IsSquareFFE := {x, q} -> IsOne(x^((q - 1) / 2));
 
