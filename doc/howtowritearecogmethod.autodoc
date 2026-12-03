@@ -136,6 +136,11 @@ a generic and expensive function computes a presentation when the tree is
 verified. <Ref Func="RecogniseGeneric"/> marks every leaf as correct (see
 <Ref Prop="IsCorrect"/>), so a leaf method must not return a wrong result.
 
+A leaf method should also record what it knows about the isomorphism type of
+the group via `SetLeafData`, see <Ref Attr="LeafData"/>. Without it, the
+composition factors of the leaf have to be computed with &GAP;'s generic
+methods.
+
 The following method recognises trivial groups. It is the base case of the
 recursion and works for permutation, matrix and projective groups.
 

@@ -199,9 +199,10 @@ A tree gives the order of a group and constructive membership. Most of what
 <Cite Key="BHLGO15" Where="Sections 10-12"/> builds on it is missing:
 <List>
 <Item>
-  Composition series: leaves carry a comment string, not the isomorphism type
-  of their factor as data. <Ref Func="DisplayCompositionFactors"/> works for
-  permutation groups only.
+  Composition series: <Ref Attr="LeafData"/> records the isomorphism type of
+  each leaf, and <Ref Func="CompositionFactorsOfRecogNode"/> lists the
+  composition factors of a tree, but the series itself, as subgroups with
+  maps to the factors, is missing.
 </Item>
 <Item>
   Identifying the automorphisms induced on the leaves.
@@ -240,8 +241,8 @@ In development:
   shorter straight line programs.
 </Item>
 <Item>
-  Leaf data: the isomorphism type of every leaf as data, and a composition
-  series with its factors read off the tree.
+  A composition series read off the tree: its subgroups, and maps to the
+  factors.
 </Item>
 </List>
 

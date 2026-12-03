@@ -35,6 +35,10 @@ New capabilities and speed-ups:
   the ClassicalMaximals package (PR #585)
 - Name Omega+(8,q) for q = 3, 5 by an invariant 4-form instead of a
   stabiliser chain (PR #564)
+- Add the attribute `LeafData`, in which each leaf method records the
+  isomorphism type and composition factors it found, and the function
+  `CompositionFactorsOfRecogNode`. `DisplayCompositionFactors` now uses
+  them and works for projective groups (issue #62, PR #589)
 
 Bug fixes:
 
