@@ -23,6 +23,19 @@ gap> Filtered([3, 5, 7, 9, 11, 13, 25, 27, 49, 81, 243],
 >             q -> not CheckFindStdGensSU3(q));
 [  ]
 
+# RECOG.FindStdGens_SU on SU(3,q)
+gap> CheckFindStdGens_SU := function(q)
+>     local F, G, res, gens;
+>     F := GF(q^2);
+>     G := SU(3, q)^PseudoRandom(GL(3, F));
+>     res := RECOG.FindStdGens_SU(G);
+>     gens := ResultOfStraightLineProgram(res.slpstd, GeneratorsOfGroup(G));
+>     return List(gens, g -> g^res.basi)
+>            = RECOG.ClassicalStandardGenerators("SU", 3, F).all;
+> end;;
+gap> ForAll([3, 5, 9, 27], CheckFindStdGens_SU);
+true
+
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
 gap> STOP_TEST("su3.tst");

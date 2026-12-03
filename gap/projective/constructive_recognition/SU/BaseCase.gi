@@ -198,8 +198,8 @@ RECOG.FindStdGensSUBase := function(gens, f)
   if d = 3 then
     # the standard basis is (b1, b3, b2), and OnB gives the matrix on
     # b1, b2, b3 of a matrix relative to it. x = rho(f_1, -w_1, c) lies in
-    # Q(b3), and y is the product of three rho in Q(b1) and Q(b3) and
-    # s^-1, for the Siegel transformations
+    # Q(b3), and y is the product of rho in Q(b1) and Q(b3) and s^-1 of
+    # RECOG.SU_GoingUpWords, for the Siegel transformations
     # rho(p, z, lam): v -> v + beta(v, z) p - beta(v, p) z
     # + lam beta(v, p) p
     OnB := m -> m{[1, 3, 2]}{[1, 3, 2]};
