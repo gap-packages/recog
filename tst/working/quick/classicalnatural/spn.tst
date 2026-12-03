@@ -67,10 +67,10 @@ gap> Leaf(RECOG.TestGroup(Group(Concatenation(GeneratorsOfGroup(S), [simil])),
 
 # RECOG.ClassicalInvariantFormKrylov, from a nondegenerate subspace W and
 # a basis of its orthogonal complement, returns a multiple of the form of
-# the MeatAxe; from a basis which does not span the complement, fail or
-# such a multiple
+# the MeatAxe, with its quadratic form if given the one on W; from a basis
+# which does not span the complement, fail or such a multiple
 gap> KrylovCheck := function(type, G)
->     local gens, f, F0, W, C, IsMultiple, good, bad;
+>     local gens, f, F0, W, C, quad, IsMultiple, good, bad;
 >     gens := GeneratorsOfGroup(G);
 >     f := FieldOfMatrixGroup(G);
 >     F0 := RECOG.ClassicalInvariantForm(type, gens, f);
@@ -79,21 +79,28 @@ gap> KrylovCheck := function(type, G)
 >     until RankMat(RECOG.FormGram(F0, W)) = 4;
 >     C := MutableCopyMat(NullspaceMat(F0.gram
 >              * TransposedMat(RECOG.FormConjugate(F0, W))));
+>     quad := fail;
+>     if IsBound(F0.quad) then
+>         quad := RECOG.FormRestriction(F0, W).quad;
+>     fi;
 >     IsMultiple := F -> F <> fail and
 >         F.gram * F0.gram[1, PositionNonZero(F0.gram[1])]
->         = F0.gram * F.gram[1, PositionNonZero(F0.gram[1])];
+>         = F0.gram * F.gram[1, PositionNonZero(F0.gram[1])] and
+>         (quad = fail or F.quad * F0.gram[1, PositionNonZero(F0.gram[1])]
+>                         = F0.quad * F.gram[1, PositionNonZero(F0.gram[1])]);
 >     good := RECOG.ClassicalInvariantFormKrylov(type, gens, f,
->                 Concatenation(W, C), 4, RECOG.FormGram(F0, W));
+>                 Concatenation(W, C), 4, RECOG.FormGram(F0, W), quad);
 >     C[1] := C[1] + W[2];
 >     bad := RECOG.ClassicalInvariantFormKrylov(type, gens, f,
->                Concatenation(W, C), 4, RECOG.FormGram(F0, W));
+>                Concatenation(W, C), 4, RECOG.FormGram(F0, W), quad);
 >     return [IsMultiple(good), bad = fail or IsMultiple(bad)];
 > end;;
 gap> Reset(GlobalMersenneTwister, 1);; Reset(GlobalRandomSource, 1);;
-gap> List([["SU", SU(11, 3)], ["O", Omega(0, 21, 5)]],
+gap> List([["SU", SU(11, 3)], ["O-", Omega(-1, 20, 2)],
+>          ["O", Omega(0, 21, 5)]],
 >         c -> KrylovCheck(c[1], c[2]^PseudoRandom(GL(
 >                  DimensionOfMatrixGroup(c[2]), FieldOfMatrixGroup(c[2])))));
-[ [ true, true ], [ true, true ] ]
+[ [ true, true ], [ true, true ], [ true, true ] ]
 
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);

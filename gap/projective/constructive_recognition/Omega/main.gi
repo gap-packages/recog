@@ -18,10 +18,11 @@
 #############################################################################
 
 # StandardGenerators of [EHNPR] (see ../GoingDown.gi), 'Outline of the
-# algorithm', for Omega^+-(d,q), d >= 8 even, and Omega(d,q), d >= 9 odd,
-# q odd: GoingDown to Omega^+-(8,q), FinalDescent to Omega^+(6,q), and
+# algorithm', for Omega^+-(d,q), d >= 8 even, and Omega(d,q), d >= 9 odd
+# and q odd: GoingDown to Omega^+-(8,q), FinalDescent to Omega^+(6,q), and
 # GoingUp (see GoingUp.gi). The type comes from the parity of d and
-# the discriminant of the invariant form.
+# the discriminant resp., for q even, the Arf invariant of the invariant
+# form.
 # A FinalDescent which uses up its random selections restarts GoingDown,
 # which has no naming test, and so does a terminal group which is not
 # absolutely irreducible, see RECOG.ClassicalInvariantFormFromDescent.
@@ -37,8 +38,8 @@ RECOG.FindStdGens_Omega := function(G)
 
   f := FieldOfMatrixGroup(G);
   d := DimensionOfMatrixGroup(G);
-  if IsEvenInt(Size(f)) then
-    ErrorNoReturn("RECOG.FindStdGens_Omega: only odd q is supported so far");
+  if IsEvenInt(Size(f)) and IsOddInt(d) then
+    ErrorNoReturn("RECOG.FindStdGens_Omega: odd degree needs odd q");
   fi;
   if d < 8 then
     ErrorNoReturn("RECOG.FindStdGens_Omega: the degree must be at least 8");
@@ -94,6 +95,10 @@ RECOG.FindStdGens_Omega := function(G)
   c := form.gram[1, 2];
   form.gram := form.gram / c;
   ConvertToMatrixRep(form.gram, f);
+  if IsBound(form.quad) then
+    form.quad := form.quad / c;
+    ConvertToMatrixRep(form.quad, f);
+  fi;
   up := RECOG.Omega_GoingUp(G, type,
             rec( slp := slp, bas := bas, n := 6, form := form ));
   return rec( type := type, slpstd := up.slp, bas := up.bas,

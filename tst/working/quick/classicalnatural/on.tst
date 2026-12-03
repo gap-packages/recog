@@ -177,6 +177,10 @@ gap> List([[1, 8, 3], [-1, 8, 3], [1, 8, 5], [1, 8, 7], [-1, 8, 9],
 >         args -> CallFuncList(CheckFindStdGens_Omega, args));
 [ true, true, true, true, true, true, true, true, true, true, true, true, 
   true, true, true, true, true ]
+gap> List([[1, 8, 2], [-1, 8, 2], [1, 8, 4], [-1, 8, 4], [1, 10, 2],
+>          [-1, 12, 4], [1, 16, 8], [-1, 22, 2], [1, 20, 16]],
+>         args -> CallFuncList(CheckFindStdGens_Omega, args));
+[ true, true, true, true, true, true, true, true, true ]
 
 # RECOG.Form_Rewrite must return an SLP in the standard generators for
 # elements of the standard copy
@@ -343,10 +347,10 @@ gap> NrInvariantFormCalls := function(find, G)
 
 # RECOG.FindStdGens_Omega computes the form of <G> once, from the descent
 # for d > 8
-gap> List([[1, 10, 3], [0, 9, 3], [1, 8, 3]],
+gap> List([[1, 10, 3], [-1, 10, 2], [0, 9, 3], [1, 8, 3]],
 >         c -> NrInvariantFormCalls(RECOG.FindStdGens_Omega,
 >                  Omega(c[1], c[2], c[3])^PseudoRandom(GL(c[2], c[3]))));
-[ [ 0, 1 ], [ 0, 1 ], [ 1, 0 ] ]
+[ [ 0, 1 ], [ 0, 1 ], [ 0, 1 ], [ 1, 0 ] ]
 
 #
 gap> STOP_TEST("on.tst");
