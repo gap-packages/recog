@@ -18,7 +18,17 @@
 ##
 #############################################################################
 
-# Constructive recognition of SU(4,q), q odd, in its natural
+# A basis of the orthogonal complement <E2> of E1 in
+# RECOG.FindStdGensSUBase: a hyperbolic pair for a plane, w with
+# beta(w, w) = 1 for a line
+RECOG.SU_BasePerp := function(form, E2)
+  if Length(E2) = 2 then
+    return RECOG.FormHyperbolicPair(form, E2);
+  fi;
+  return RECOG.FormAnisotropicBasis(form, E2, E2 * form.gram);
+end;
+
+# Constructive recognition of SU(d,q), d = 3 or 4, q odd, in its natural
 # representation.
 #
 # The plan is that of [Bro08], Sections 4.1 to 4.3, for Sp(4,q), as in
@@ -28,8 +38,8 @@
 # stabiliser of <b>, whose centre is a root group T of K1 and whose
 # elements are written by linear algebra in Q(b)/T. Here E1 is the
 # (-1)-eigenspace of j, a non-degenerate plane, and E2 = E1^perp the
-# other one, also a plane. For hyperbolic pairs b1, bd of E1 and b2, b3
-# of E2, each
+# other one, a plane for d = 4 and a line for d = 3. For a hyperbolic
+# pair b1, bd of E1 and the basis of E2 of RECOG.SU_BasePerp, each
 # standard generator lies in K1, in Q(b1) or in Q(bd), or is a product of
 # such elements. It deviates in three steps:
 #  - [Bro08] recognises both factors of the centraliser. Here only K1 is
@@ -45,25 +55,28 @@
 #    standard generators of [EHNPR] (see ../GoingDown.gi) are written from
 #    K1, Q(b1) and Q(bd).
 #
-# Brooksbank's algorithm for SU(4,q) in its natural representation
-# (J. Symbolic Comput. 35 (2003), Section 6.4) builds the same Q(b), but
-# finds the SL(2,q) from ppd elements and Q(b) from SU(3,q) subgroups; it
-# assumes q >= 16.
+# Brooksbank's algorithms for SU(3,q) and SU(4,q) in their natural
+# representation (J. Symbolic Comput. 35 (2003), Sections 6.3 and 6.4)
+# build the same Q(b), but find the SL(2,q) from ppd elements and Q(b)
+# from SL(2,q) resp. SU(3,q) subgroups; for SU(4,q) they assume q >= 16.
 #
-# <gens> must generate SU(4,q) as matrices over <f> = GF(q^2).
+# <gens> must generate SU(d,q) as matrices over <f> = GF(q^2).
 # Returns a record with the following components:
 #  - `slp`: SLP in <gens> whose i-th result is bas^-1 * std[i] * bas for
-#    std = RECOG.ClassicalStandardGenerators("SU", 4, <f>).all
-#  - `bas`: a 4 x 4 matrix whose rows are a standard basis (e1,f1,e2,f2)
-#    of a scalar multiple of the hermitian form which <gens> preserve
+#    std = RECOG.ClassicalStandardGenerators("SU", d, <f>).all
+#  - `bas`: a d x d matrix whose rows are a standard basis, (e1,f1,e2,f2)
+#    or (e1,f1,w1), of a scalar multiple of the hermitian form which
+#    <gens> preserve
 RECOG.FindStdGensSUBase := function(gens, f)
   local d, mid, q, ext, e, w, alpha, fq, form, h, ord, pr, j, B, Bi, InB,
         D, Di, OnE1, k1, k1mats, c, k, sl2, k1std, W, InK1, cb, MakeQ,
-        Q1, Qd, Elm, Upper, Lower, std, OnB, v, y, res;
+        Q1, Qd, Elm, Upper, Lower, std, OnB, v, y, res, sform, E, Rho, A, a,
+        s;
 
   d := NrRows(gens[1]);
-  if d <> 4 then
-    ErrorNoReturn("RECOG.FindStdGensSUBase: <gens> must be 4x4 matrices");
+  if not d in [3, 4] then
+    ErrorNoReturn("RECOG.FindStdGensSUBase: <gens> must be 3x3 or 4x4 ",
+                  "matrices");
   fi;
   mid := [2 .. d - 1];
   q := RootInt(Size(f), 2);
@@ -82,6 +95,7 @@ RECOG.FindStdGensSUBase := function(gens, f)
   Di := D^-1;
   OnE1 := xb -> ImmutableMatrix(fq, D * xb{[1,d]}{[1,d]} * Di);
 
+  # for d = 3, -1 has determinant -1, so j <> -1 holds
   repeat
     j := RECOG.InvolutionSearcher(pr, ord, 100);
   until j <> fail and not IsOne(-StripMemory(j));
@@ -89,7 +103,7 @@ RECOG.FindStdGensSUBase := function(gens, f)
   # the basis b1, ..., bd has the antidiagonal Gram matrix of SU(d,q)
   # in GAP; (v,b_i) is the entry d+1-i of v on it
   B := RECOG.FormHyperbolicPair(form, RECOG.FixspaceMat(-StripMemory(j)));
-  B := Concatenation([B[1]], RECOG.FormHyperbolicPair(form,
+  B := Concatenation([B[1]], RECOG.SU_BasePerp(form,
                          RECOG.FixspaceMat(StripMemory(j))), [B[2]]);
   ConvertToMatrixRep(B, f);
   Bi := B^-1;
@@ -179,6 +193,36 @@ RECOG.FindStdGensSUBase := function(gens, f)
   end;
 
   std := RECOG.ClassicalStandardGenerators("SU", d, f);
+  if d = 3 then
+    # the standard basis is (b1, b3, b2), and OnB gives the matrix on
+    # b1, b2, b3 of a matrix relative to it. x = rho(f_1, -w_1, c) lies in
+    # Q(b3), and y is the product of three rho in Q(b1) and Q(b3) and
+    # s^-1, for the Siegel transformations
+    # rho(p, z, lam): v -> v + beta(v, z) p - beta(v, p) z
+    # + lam beta(v, p) p
+    OnB := m -> m{[1, 3, 2]}{[1, 3, 2]};
+    sform := RECOG.ClassicalForm("SU", 3, f);
+    E := IdentityMat(3, f);
+    Rho := function(p, z, lam)
+      local beta;
+      beta := {u, v} -> RECOG.FormValue(sform, u, v);
+      return List(E, v -> v + beta(v, z) * p - beta(v, p) * z
+                          + lam * beta(v, p) * p);
+    end;
+    A := alpha * w;
+    a := RootFFE(f, -(A + A^q), q + 1);
+    s := InK1(OnB(std.s));
+    y := Elm(Qd, OnB(Rho(E[2], a * E[3], A)))
+         * Elm(Q1, OnB(Rho(E[1], -(a / A) * E[3], A^-q)))
+         * Elm(Qd, OnB(Rho(E[2], a * A^(q - 1) * E[3], A))) * s^-1;
+    v := s^0;
+    res := [s, InK1(OnB(std.t)), InK1(OnB(std.delta)), v, v,
+            Elm(Qd, OnB(std.x)), y];
+    B := B{[1, 3, 2]};
+    Assert(1, List(res, g -> B * StripMemory(g) * B^-1) = std.all);
+    return rec( slp := SLPOfElms(res), bas := B );
+  fi;
+
   # root elements of the Levi factor SL(2,q^2) on <b1,b2> + <b3,b4>
   Upper := function(a)
     local m;
