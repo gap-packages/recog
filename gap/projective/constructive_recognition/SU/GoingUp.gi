@@ -1039,10 +1039,14 @@ RECOG.SU_RootElements := function(Y, n, f)
   );
   res.Le := List(res.Lf, w -> w^s);
 
+  res.shift := fail;
   if n >= 4 then
     res.conjugator[2] := res.one;
+  fi;
+  if n >= 6 then
+    res.shift := v * u;
     for j in [3 .. n / 2] do
-      res.conjugator[j] := res.conjugator[j - 1] * v * u;
+      res.conjugator[j] := res.conjugator[j - 1] * res.shift;
     od;
   fi;
   return res;

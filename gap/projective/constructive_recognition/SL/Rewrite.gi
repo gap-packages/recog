@@ -59,7 +59,7 @@ end;
 # indices with nonzero entries in row or column 1, and next, the index
 # cyc moves to position 1, which is not cleared before the last step.
 RECOG.SL_Rewrite := function(W, g)
-  local R, n, f, next, L, Rt, colOp, rowOp, k, c, j, r, i;
+  local R, n, f, next, order, L, Rt, colOp, rowOp, k, c, j, r, i;
 
   n := NrRows(g);
   if n = 2 then
@@ -69,10 +69,14 @@ RECOG.SL_Rewrite := function(W, g)
   f := R.f;
   g := MutableCopyMat(g);
   next := W.next;
+  # the indices 2, ..., n in the order in which RECOG.SL_Product shares
+  # the products of the E(1, j, .) and of the E(j, 1, .), which commute
+  order := [2 .. n];
+  SortParallel(R.shiftPos{order}, order);
 
   # g = L^-1 g0 Rt for the input g0
-  L := RECOG.SL_Product(R, n);
-  Rt := RECOG.SL_Product(R, n);
+  L := RECOG.SL_Product(R, n, true);
+  Rt := RECOG.SL_Product(R, n, true);
   # g := g E(i, j, lambda) adds lambda times column i to column j
   colOp := function(i, j, lambda)
     local r;
@@ -107,7 +111,7 @@ RECOG.SL_Rewrite := function(W, g)
     # together add g[r, 1] c to each row r
     c := AdditiveInverseMutable(g[1]);
     c[1] := Zero(f);
-    for j in [2 .. n] do
+    for j in order do
       Rt.apply(1, j, c[j]);
     od;
     for r in [1 .. n] do
@@ -115,7 +119,7 @@ RECOG.SL_Rewrite := function(W, g)
         AddRowVector(g[r], c, g[r, 1]);
       fi;
     od;
-    for i in [2 .. n] do
+    for i in order do
       if not IsZero(g[i, 1]) then
         rowOp(i, 1, -g[i, 1]);
       fi;
