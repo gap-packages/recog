@@ -126,9 +126,8 @@ A leaf method must
 - define the nice generators: either set <Ref Attr="slptonice"/> to an SLP
   from the original generators $X$ to $Y$, or set <Ref Attr="NiceGens"/>,
   or do neither, in which case $Y = X$;
-- set the order of the group with `SetSize(ri, n)` if the node is projective.
-  Otherwise doing so is optional, but recommended: by default
-  <Package>recog</Package> computes `Size(Grp(ri))`, which may be expensive.
+- set the order with `SetSize(ri, n)`, where $n = |G|$, or $n = |G/Z|$ if
+  the node is projective.
 
 <Ref Func="RecogniseGeneric"/> derives the remaining data, for example
 <Ref Attr="NiceGens"/> from <Ref Attr="slptonice"/>. If the method sets
