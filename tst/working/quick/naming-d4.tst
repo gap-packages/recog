@@ -38,13 +38,19 @@ gap> List([4, 7, 8, 9, 11, 13, 16, 17, 19, 32], q ->
 >        RECOG.Degree4WitnessProportion("symplectic", q));
 [ 17/90, 2/9, 4/21, 5/32, 6/25, 7/36, 1799/7650, 27/128, 20/81, 80/341 ]
 
-# The exact proportions, from the conjugacy classes
-gap> IsWitness := g -> RECOG.IsSp4NamingWitness(g, CharacteristicPolynomial(g),
->        FieldOfMatrixList([g]));;
+# The exact proportions, from the conjugacy classes. The witness test needs
+# the field of the group: a class representative of Sp(4,4) may lie in Sp(4,2).
+gap> IsWitness := {g, F} -> RECOG.IsSp4NamingWitness(g,
+>        CharacteristicPolynomial(g), F);;
+gap> h := GeneratorsOfGroup(Sp(4, 4))[1];;
+gap> ForAll(Sp(4, 2), g -> IsWitness(g, GF(4)) = IsWitness(g^h, GF(4)));
+true
 gap> WitnessProportion := function(G)
->     local cc;
+>     local F, cc;
+>     F := FieldOfMatrixGroup(G);
 >     cc := ConjugacyClasses(G);
->     return Sum(Filtered(cc, c -> IsWitness(Representative(c))), Size) / Size(G);
+>     return Sum(Filtered(cc, c -> IsWitness(Representative(c), F)), Size) /
+>        Size(G);
 > end;;
 gap> List([4, 7, 8], q -> WitnessProportion(Sp(4, q)));
 [ 2/9, 2/9, 4/21 ]
@@ -72,10 +78,11 @@ gap> ExtFieldSubgroup := function(H)
 >                          List(B, b -> Coefficients(B, b^q)))]));
 > end;;
 gap> NoWitness := function(G)
->     local Z;
->     Z := Elements(Group(PrimitiveRoot(FieldOfMatrixGroup(G)) * One(G)));
+>     local F, Z;
+>     F := FieldOfMatrixGroup(G);
+>     Z := Elements(Group(PrimitiveRoot(F) * One(G)));
 >     return ForAll(ConjugacyClasses(G), c ->
->        ForAll(Z, z -> not IsWitness(z * Representative(c))));
+>        ForAll(Z, z -> not IsWitness(z * Representative(c), F)));
 > end;;
 gap> ForAll([4, 5, 7, 9], q -> NoWitness(ExtFieldSubgroup(SL(2, q^2))) and
 >        NoWitness(ExtFieldSubgroup(GU(2, q))));
