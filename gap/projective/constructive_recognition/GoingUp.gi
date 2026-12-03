@@ -266,7 +266,8 @@ end;
 ##     `gram`, the Gram matrix on <w_1, w_2> resp. <w_1>, `unit`, the
 ##     parameter of w_1, `toField`, a function mapping a vector z of the
 ##     anisotropic part to the parameter of Fw(z) and Ew(z) in bases.Fw and
-##     bases.Ew, and for SU `lambda`, see below
+##     bases.Ew, for q even `quad`, the matrix of Q on <w_1, w_2> (see
+##     RECOG.ClassicalForm), and for SU `lambda`, see below
 ##  The root elements, for 2 <= j <= m = n/2, are
 ##   - Lf(lambda) = T(f_1, lambda): e_1 -> e_1 + lambda f_1;
 ##   - Le(lambda) = T(e_1, lambda): f_1 -> f_1 + eps lambda e_1;
@@ -388,6 +389,8 @@ RECOG.Form_RootElementEntries := function(R, kind, j, lambda)
     od;
     if IsBound(R.aniso.lambda) then
       c := -R.aniso.lambda(kind, lambda);
+    elif IsBound(R.aniso.quad) then
+      c := lambda * R.aniso.quad * lambda;
     else
       c := (bz * lambda) / 2;
     fi;
