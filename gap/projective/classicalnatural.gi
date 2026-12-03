@@ -173,10 +173,40 @@ RECOG.SimilarityFactor := function(g,form)
   return c;
 end;
 
-# The scalar lambda with lambda <g> in the group of type <type>, "Sp" or
-# "SU", of the form record <form>, or fail if there is none. For "Sp",
-# lambda^2 inverts the similarity factor mu. For "SU", mu lies in GF(q0),
-# lambda^(q0+1) inverts it, and lambda^d det(g) = 1.
+# The spinor norm of the isometry <g> of the symmetric bilinear form beta
+# of the form record <form>, q odd, as 0 (a square in form.field, which may
+# be larger than the field of the entries of g) or 1. It is the
+# discriminant of the Wall form chi(w(1-g), v) = beta(w, v) on the image of
+# g - 1 (D. E. Taylor, The geometry of the classical groups, 1992, (11.31)),
+# a homomorphism on the whole isometry group (op. cit., Theorem 11.50).
+# For a basis x_i(g-1) of the image, of dimension k, chi has matrix -M^T
+# with M = beta(x_i(g-1), x_j). Scaling the Gram matrix by c multiplies the
+# discriminant by c^k; on SO, k is even.
+RECOG.SpinorNorm := function(g,form)
+  local sem,k,det;
+  sem := SemiEchelonMatTransformation(g - One(g));
+  k := Length(sem.vectors);
+  if k = 0 then
+      return 0;
+  fi;
+  det := (-1)^k * DeterminantMat(sem.vectors * form.gram
+                                 * TransposedMat(sem.coeffs));
+  if RECOG.IsSquareFFE(det,Size(form.field)) then
+      return 0;
+  fi;
+  return 1;
+end;
+
+# Whether the isometry <g> of determinant 1 of the form record <form> lies
+# in Omega (Taylor, op. cit., Theorem 11.51).
+RECOG.HasTrivialSpinorNorm := {g,form} -> RECOG.SpinorNorm(g,form) = 0;
+
+# The scalar lambda with lambda <g> in the group of type <type>, "Sp",
+# "SU" or an orthogonal type, of the form record <form>, or fail if there
+# is none. For "Sp" and the orthogonal types, lambda^2 inverts the
+# similarity factor mu, and for the latter lambda g lies in Omega. For
+# "SU", mu lies in GF(q0), lambda^(q0+1) inverts it, and
+# lambda^d det(g) = 1.
 RECOG.ClassicalNaturalScalar := function(type,g,form)
   local f,mu,det,z,q0,lambda,c,t;
   f := form.field;
@@ -188,6 +218,22 @@ RECOG.ClassicalNaturalScalar := function(type,g,form)
           return One(f);
       fi;
       return RootFFE(f,mu^-1,2);
+  elif type in RECOG.OrthogonalTypes then
+      lambda := One(f);
+      if not IsOne(mu) then
+          lambda := RootFFE(f,mu^-1,2);
+          if lambda = fail then
+              return fail;
+          fi;
+      fi;
+      # det(-g) = -det(g) for d odd; -1 has spinor norm 1 or not
+      for c in [lambda,-lambda] do
+          if IsOne(DeterminantMat(c * g))
+             and RECOG.HasTrivialSpinorNorm(c * g,form) then
+              return c;
+          fi;
+      od;
+      return fail;
   fi;
   det := DeterminantMat(g);
   if IsOne(mu) and IsOne(det) then
@@ -260,6 +306,10 @@ end;
 RECOG.ClassicalNaturalQuotient := function(ri,form,type)
   local d,data,imgs,H,hom;
   d := ri!.dimension;
+  if type = "O" then
+      # the overgroups of Omega are not split off yet
+      return fail;
+  fi;
   data := rec( type := type, form := form, d := d );
   if type = "Sp" then
       data.perms := [(1,2)];
@@ -290,8 +340,8 @@ RECOG.ClassicalNaturalQuotient := function(ri,form,type)
   return Success;
 end;
 
-# Express an element of PSp_d or PSU_d as an slp in terms of the standard
-# generators of RECOG.ClassicalStandardGenerators.
+# Express an element of PSp_d, PSU_d or POmega_d as an slp in terms of the
+# standard generators of RECOG.ClassicalStandardGenerators.
 SLPforElementFuncsProjective.ClassicalForm := function(ri,x)
   local y,lambda,pos;
   ri!.rewrite.count := ri!.rewrite.count + 1;
@@ -337,16 +387,18 @@ RECOG.ClassicalNaturalGroupWithMemory := function(ri,gens,changed)
   return gm;
 end;
 
-# ClassicalNatural for <ri> containing PSp(d,q) or PSU(d,q0), d even and
-# at least 4 for Sp, at least 3 for SU (4 for q0 = 2), q odd for Sp, as
-# <classical> of RecogniseClassical says; <type> is "Sp" or "SU". A group
-# with generators outside Omega Z, Omega = Sp or SU, is mapped onto
-# N(Omega) / (Omega Z) by RECOG.ClassicalNaturalQuotient. Otherwise the
-# generators are scaled into Sp(d,q) or SU(d,q0). That needs similarity
-# factors that are squares for Sp, and determinants that scalars can
-# bring to 1 for SU.
+# ClassicalNatural for <ri> containing PSp(d,q), PSU(d,q0) or
+# POmega(d,q), d even and at least 4 for Sp, at least 3 for SU (4 for
+# q0 = 2) and at least 8 for Omega, q odd for Sp and Omega, as <classical>
+# of RecogniseClassical says; <type> is "Sp", "SU" or "O", which stands
+# for all orthogonal types here. A group with generators outside Omega Z,
+# Omega = Sp or SU, is mapped onto N(Omega) / (Omega Z) by
+# RECOG.ClassicalNaturalQuotient. Otherwise the generators are scaled into
+# Sp(d,q), SU(d,q0) or Omega(d,q). That needs similarity factors that are
+# squares for Sp and Omega, determinants that scalars can bring to 1 for
+# SU, and for Omega determinant 1 and spinor norm 1 up to the sign.
 RECOG.ClassicalNaturalForm := function(ri,classical,type)
-  local d,f,q,form,gens,changed,i,lambda,std,m,q0,gcd,size;
+  local d,f,q,form,gens,changed,i,lambda,std,m,q0,gcd,size,eps;
   d := ri!.dimension;
   f := ri!.field;
   q := Size(f);
@@ -359,6 +411,11 @@ RECOG.ClassicalNaturalForm := function(ri,classical,type)
       form := rec( gram := GramMatrix(First(classical.ClassicalForms,
                           F -> IsSesquilinearForm(F) and IsHermitianForm(F))),
                    frob := q0, field := f );
+  else
+      form := rec( gram := GramMatrix(First(classical.ClassicalForms,
+                          F -> IsSesquilinearForm(F) and (IsHyperbolicForm(F)
+                               or IsEllipticForm(F) or IsParabolicForm(F)))),
+                   frob := 1, field := f );
   fi;
   # Small cases are left to the other methods, which end in a
   # stabiliser chain. Not SU(3,q0): for q0 <= 5 the stabiliser chain takes
@@ -395,6 +452,9 @@ RECOG.ClassicalNaturalForm := function(ri,classical,type)
       std := RECOG.FindStdGens_Sp(gens);
   elif type = "SU" then
       std := RECOG.FindStdGens_SU(gens);
+  else
+      std := RECOG.FindStdGens_Omega(gens);
+      type := std.type;
   fi;
   Setslptonice(ri,std.slpstd);
   ri!.nicebas := std.bas;
@@ -411,9 +471,30 @@ RECOG.ClassicalNaturalForm := function(ri,classical,type)
   elif type = "SU" then
       gcd := Gcd(d,q0+1);
       size := q0^(d*(d-1)/2) * Product([2..d],i->q0^i-(-1)^i);
+  elif type = "O" then
+      gcd := 1;
+      size := q^(m^2) * Product([1..m],i->q^(2*i)-1) / 2;
+  else
+      # -1 lies in Omega^eps(d,q) if and only if q^m = eps mod 4 (D. E.
+      # Taylor, The geometry of the classical groups, 1992, 'Order
+      # Formulae, II')
+      eps := 1;
+      if type = "O-" then
+          eps := -1;
+      fi;
+      gcd := 1;
+      if (q^m - eps) mod 4 = 0 then
+          gcd := 2;
+      fi;
+      size := q^(m*(m-1)) * (q^m - eps) * Product([1..m-1],i->q^(2*i)-1)
+              / Gcd(2,q-1);
   fi;
   ri!.normlist := RECOG.SetupNormalisationListForPSLd(f,gcd);
-  ri!.comment := Concatenation("P",type);
+  if type in RECOG.OrthogonalTypes then
+      ri!.comment := Concatenation("POmega",type{[2..Length(type)]});
+  else
+      ri!.comment := Concatenation("P",type);
+  fi;
   SetFilterObj(ri,IsLeaf);
   SetSize(ri,size / gcd);
   SetIsRecogInfoForSimpleGroup(ri,true);
@@ -490,12 +571,14 @@ function(ri)
 
   # First check whether we are applicable:
   classical := RecogniseClassical(g);
-  # Sp(2,q) = SL(2,q) is left to the code for SL_2 below; Sp(d,q) with q
-  # even is not supported yet
+  # Sp(2,q) = SL(2,q) is left to the code for SL_2 below; Sp(d,q) and
+  # Omega(d,q) with q even are not supported yet
   if d > 2 and IsOddInt(q) and classical.isSpContained = true then
       return RECOG.ClassicalNaturalForm(ri,classical,"Sp");
   elif classical.isSUContained = true and (d >= 4 or (d = 3 and q <> 4)) then
       return RECOG.ClassicalNaturalForm(ri,classical,"SU");
+  elif classical.isOmegaContained = true and d >= 8 and IsOddInt(q) then
+      return RECOG.ClassicalNaturalForm(ri,classical,"O");
   fi;
   if classical.isSLContained <> true then
       Info(InfoRecog,2,"ClassicalNatural: Is not PSL.");
