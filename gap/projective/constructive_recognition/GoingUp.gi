@@ -731,26 +731,29 @@ end;
 # or fail. Here h is an isometry of the form beta(x, y) = x J y^(sigma T)
 # of type <type>, "Sp", "SU", "O+" or "O", on W = GF(q)^n, n = 2m
 # (n = 2m + 1 for "O"; also n = 2m + 1 for "SU"), over <F> (sigma the
-# identity, resp. c -> c^q0 for F = GF(q0^2)), q odd except for "SU",
-# with squarefree characteristic polynomial <chi>; c is a cyclic vector of
-# h, <phi> the list of the beta(c, c h^i), 0 <= i <= n, which gives n,
-# and k = m, resp. k = m - 1 for "O+". Then e, e h, ..., e h^(k-1) span a
-# totally isotropic (singular) space, and for SU of even degree, where
-# det h = 1, beta(e, e h^m) has trace 0.
+# identity, resp. c -> c^q0 for F = GF(q0^2)), with squarefree
+# characteristic polynomial <chi>; c is a cyclic vector of h, <phi> the
+# list of the beta(c, c h^i), 0 <= i <= n, which gives n, and k = m,
+# resp. k = m - 1 for "O+". Then e, e h, ..., e h^(k-1) span a totally
+# isotropic (singular) space, and for SU of even degree, where det h = 1,
+# beta(e, e h^m) has trace 0.
 # With phi(a) = beta(c, c a(h)), beta(e, e h^j) = phi(N x^j) for
 # N = p p^dagger, a^dagger = a^sigma(x^-1), in A = F[x]/chi. The
 # conditions on the self-adjoint N are linear over the fixed field of
 # sigma, with a one-dimensional solution space <N0> in general, and
 # RECOG.Form_NormRoot solves the norm equation p p^dagger = N0, up to a
 # scalar of the fixed field, in the factors of A.
-RECOG.Form_IsotropicKrylovPolynomial := function(phi, F, chi, type)
-  local n, m, q, q0, ph, omega, F0, coords, M, k, nu, cands, top, R, x,
-        xinv, a, N, p;
+# In characteristic 2, for "O+", chi must not have the root 1, and the
+# optional argument is Q(c). There N = nu_0 + sum_(k>0) nu_k (x^k + x^-k):
+# the conditions for j > 0 are those above without the term phi(x^0) for
+# nu_0, and Q(e) = nu_0 Q(c) + sum_(k>0) nu_k phi(x^k) replaces phi(N) = 0.
+RECOG.Form_IsotropicKrylovPolynomial := function(phi, F, chi, type, Qc...)
+  local n, m, q, q0, even, ph, omega, F0, coords, M, k, nu, cands, top, R,
+        x, xinv, a, N, p;
 
-  if not type in ["Sp", "SU", "O+", "O"]
-     or (type <> "SU" and IsEvenInt(Size(F))) then
-    ErrorNoReturn("RECOG.Form_IsotropicKrylovPolynomial: only SU and odd q ",
-                  "are supported so far");
+  if type = "Sp" and IsEvenInt(Size(F)) then
+    ErrorNoReturn("RECOG.Form_IsotropicKrylovPolynomial: only odd q is ",
+                  "supported for Sp so far");
   fi;
   n := Length(phi) - 1;
   m := n / 2;
@@ -763,6 +766,7 @@ RECOG.Form_IsotropicKrylovPolynomial := function(phi, F, chi, type)
     m := (n - 1) / 2;
   fi;
   q := Size(F);
+  even := type = "O+" and IsEvenInt(q);
   q0 := q;
   if type = "SU" then
     q0 := RootInt(q);
@@ -811,6 +815,13 @@ RECOG.Form_IsotropicKrylovPolynomial := function(phi, F, chi, type)
     # phi(N x^j) = 0 for 0 <= j < m - 1; the value at m - 1 is tested below
     M := List([0 .. m - 1], k -> List([0 .. m - 2],
                                       j -> ph(k + j) + ph(j - k)));
+    if even then
+      M[1] := List([0 .. m - 2], ph);
+      M[1][1] := Qc[1];
+      for k in [1 .. m - 1] do
+        M[k + 1][1] := ph(k);
+      od;
+    fi;
     cands := NullspaceMat(M);
     if Length(cands) <> 1 then
       return fail;
@@ -837,14 +848,23 @@ RECOG.Form_IsotropicKrylovPolynomial := function(phi, F, chi, type)
   x := IndeterminatesOfPolynomialRing(R)[1];
   xinv := QuotientMod(R, One(R), x, chi);
   for nu in cands do
-    a := Sum([0 .. m], k -> nu[k + 1]^q0 * ph(k + top)
-                            + nu[k + 1] * ph(top - k));
+    if even then
+      a := nu[1] * ph(top) + Sum([1 .. m], k -> nu[k + 1] * (ph(k + top)
+                                                             + ph(top - k)));
+    else
+      a := Sum([0 .. m], k -> nu[k + 1]^q0 * ph(k + top)
+                              + nu[k + 1] * ph(top - k));
+    fi;
     if IsZero(a) then
       continue;
     fi;
 
-    # N = x^-m sum_k (nu_k x^(m+k) + nu_k^sigma x^(m-k))
+    # N = x^-m sum_k (nu_k x^(m+k) + nu_k^sigma x^(m-k)), with the term
+    # nu_0 once for q even
     N := Sum([0 .. m], k -> nu[k + 1] * x^(m + k) + nu[k + 1]^q0 * x^(m - k));
+    if even then
+      N := N + nu[1] * x^m;
+    fi;
     N := (N * PowerMod(R, xinv, m, chi)) mod chi;
     # for odd n, the solution space gives no unit by itself
     if IsZero(N) or (IsOddInt(n) and type = "SU"
