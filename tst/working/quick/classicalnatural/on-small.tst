@@ -104,6 +104,63 @@ gap> for G in [GO(-1, 6, 5), GO(1, 6, 5)] do
 [ "ClassicalNatural", 2, "ClassicalNatural" ]
 [ "ClassicalNatural", 2, [ "ClassicalNatural", 2, "ClassicalNatural" ] ]
 
+# Omega^-(4,q) through SL(2,q^2), for every q, also on at most 1000
+# points. Its SLPs come from
+# RECOG.Omega_RankOneRewrite, which fails outside Omega^-(4,q).
+gap> ForAll([2, 3, 4, 9, 31, 32], q -> CheckFindStdGens(-1, 4, q));
+true
+gap> ForAll([2, 5, 9, 32], q -> CheckLeaf(-1, 4, q));
+true
+gap> CheckRankOneRewrite := function(e, d, q)
+>     local f, type, std, W, G;
+>     f := GF(q);
+>     type := RECOG.OrthogonalTypes[Position([1, -1, 0], e)];
+>     std := RECOG.ClassicalStandardGenerators(type, d, f).all;
+>     W := RECOG.Form_RewriteSetup(type, d, f);
+>     G := Group(std);
+>     return ForAll([1 .. 20], function(i)
+>         local x;
+>         x := PseudoRandom(G);
+>         return ResultOfStraightLineProgram(RECOG.Form_Rewrite(W, x), std)
+>                = x;
+>     end);
+> end;;
+gap> ForAll([2, 3, 4, 5, 9, 11, 16], q -> CheckRankOneRewrite(-1, 4, q));
+true
+
+# Omega(3,q), q odd, through SL(2,q), as a leaf for q >= 5, also on at
+# most 1000 points
+gap> ForAll([3, 5, 7, 9, 37, 49], q -> CheckFindStdGens(0, 3, q));
+true
+gap> ForAll([5, 7, 31, 81], q -> CheckLeaf(0, 3, q));
+true
+gap> ForAll([3, 5, 9, 37], q -> CheckRankOneRewrite(0, 3, q));
+true
+
+# The rewriting fails for matrices outside Omega: diag(gamma, gamma^-1, 1)
+# has spinor norm gamma, and a matrix which maps e_1 to w_1 preserves no
+# form
+gap> ForAll([["O", 3, 37], ["O-", 4, 11]], function(c)
+>     local f, W;
+>     f := GF(c[3]);
+>     W := RECOG.Form_RewriteSetup(c[1], c[2], f);
+>     return RECOG.Form_Rewrite(W, RECOG.EmbedBlock(c[2], f, [1, 2],
+>                [[Z(c[3]), 0], [0, Z(c[3])^-1]])) = fail
+>            and RECOG.Form_Rewrite(W, PermutationMat((1, 3), c[2], f)) = fail;
+> end);
+true
+
+# Omega(3,3) is soluble and is left to the other methods
+gap> ri := RECOG.TestGroup(Omega(3, 3), true, Size(Omega(3, 3)));;
+gap> ri!.fhmethsel.successMethod = "ClassicalNatural";
+false
+
+# SO(3,37) is Omega(3,37) extended by an element of spinor norm -1
+gap> ri := ImageRecogNode(RECOG.TestGroup(SO(3, 37), false, Size(SO(3, 37))));;
+gap> [ri!.fhmethsel.successMethod, Size(ImageRecogNode(ri)),
+>    KernelRecogNode(ri)!.fhmethsel.successMethod];
+[ "ClassicalNatural", 2, "ClassicalNatural" ]
+
 # Omega(7,q), q odd, by the final descent to Omega^+(6,q) and GoingUp; it
 # has more than 1000 points for every q
 gap> ForAll([3, 5, 9, 31], q -> CheckFindStdGens(0, 7, q));
@@ -111,16 +168,53 @@ true
 gap> ForAll([3, 13, 31], q -> CheckLeaf(0, 7, q));
 true
 
-# Unsupported input is rejected: degree below 5, generators outside
-# Omega, covers of other types, and a descent from another degree
+# Omega^+(4,q) is not quasisimple and no leaf
+gap> ri := RECOG.TestGroup(Omega(1, 4, 11), true, Size(Omega(1, 4, 11)) / 2);;
+gap> IsLeaf(ri);
+false
+
+# GO^-(4,11) has elements of determinant -1, no 4th power in GF(11), and
+# SO^-(4,11) is Omega^-(4,11) extended by -1
+gap> Reset(GlobalMersenneTwister, 1);;
+gap> Reset(GlobalRandomSource, 1);;
+gap> G := GO(-1, 4, 11);;
+gap> Split(ImageRecogNode(RECOG.TestGroup(G, false, Size(G))));
+[ "ProjDeterminant", 2, "ClassicalNatural" ]
+
+# Unsupported input is rejected: degree below 3, Omega^+(4,q), generators
+# outside Omega, covers of other types, and a descent from another degree
 gap> RECOG.FindStdGens_Omega(Omega(1, 2, 7));
-Error, RECOG.FindStdGens_Omega: the degree must be at least 5
+Error, RECOG.FindStdGens_Omega: the degree must be at least 3
+gap> RECOG.FindStdGens_Omega(Omega(1, 4, 7));
+Error, RECOG.FindStdGens_Omega: Omega^+(4,q) is not supported
 gap> RECOG.FindStdGens_Omega(SO(5, 7));
 Error, RECOG.FindStdGens_SmallOmega: the generators do not lie in Omega
+gap> RECOG.FindStdGens_Omega(SO(3, 37));
+Error, RECOG.FindStdGens_RankOneOmega: the generators do not lie in Omega
+gap> RECOG.FindStdGens_Omega(GO(-1, 4, 11));
+Error, RECOG.FindStdGens_RankOneOmega: the generators do not lie in Omega
 gap> RECOG.Omega_SmallDegreeCover("O+", 6, GF(5));
 Error, RECOG.Omega_SmallDegreeCover: unsupported group
+gap> RECOG.Omega_RankOneCover("O+", 4, GF(5));
+Error, RECOG.Omega_RankOneCover: unsupported group
 gap> RECOG.Omega_FinalDescent([IdentityMat(6, GF(3))], GF(3), fail, 10);
 Error, RECOG.Omega_FinalDescent: <gens> must be 7x7 or 8x8 matrices
+
+# The lift to SL(2,q) resp. SL(2,q^2) fails for matrices which are no
+# Kronecker product of the required shape, and the rewriting for -1, which
+# does not lie in Omega^-(4,11)
+gap> cover := RECOG.Omega_RankOneCover("O", 3, GF(37));;
+gap> List([DiagonalMat([Z(37), Z(37)^-1, Z(37)^0]),
+>          PermutationMat((1,3), 3, GF(37)), -IdentityMat(3, GF(37))],
+>         cover.lift);
+[ fail, fail, fail ]
+gap> cover := RECOG.Omega_RankOneCover("O-", 4, GF(11));;
+gap> List([-IdentityMat(4, GF(11)), PermutationMat((1,2), 4, GF(11))],
+>         cover.lift);
+[ fail, fail ]
+gap> RECOG.Form_Rewrite(RECOG.Form_RewriteSetup("O-", 4, GF(11)),
+>                       -IdentityMat(4, GF(11)));
+fail
 
 #
 gap> SetInfoLevel(InfoOrb, oldInfoOrb);
