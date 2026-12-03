@@ -25,6 +25,13 @@ License := "GPL-3.0-or-later",
 ##  Information about authors and maintainers.
 Persons := [
   rec(
+    LastName      := "recog team",
+    FirstNames    := "The",
+    IsAuthor      := false,
+    IsMaintainer  := true,
+    Email         := "recog@gap-system.org",
+  ),
+  rec(
     LastName      := "Neunhöffer",
     FirstNames    := "Max",
     IsAuthor      := true,
@@ -40,7 +47,7 @@ Persons := [
   rec(
     LastName      := "Horn",
     FirstNames    := "Max",
-    IsAuthor      := false,
+    IsAuthor      := true,
     IsMaintainer  := true,
     Email         := "mhorn@rptu.de",
     WWWHome       := "https://www.quendi.de/math",
@@ -82,6 +89,16 @@ Persons := [
     Email         := "frank@celler.de",
     Place         := "Aachen",
     Institution   := "Lehrstuhl D für Mathematik, RWTH Aachen",
+  ),
+  rec(
+    LastName      := "Eisenbrand",
+    FirstNames    := "Till",
+    IsAuthor      := false,
+    IsMaintainer  := false,
+    Email         := "t.mueller@math.rptu.de",
+    GitHubUsername := "Till-Eisen",
+    Place         := "Kaiserslautern",
+    Institution   := "RPTU Kaiserslautern-Landau"
   ),
 rec(
     LastName      := "Hähndel",
@@ -136,6 +153,16 @@ rec(
     Institution   := "University of St Andrews"
   ),
   rec(
+    LastName      := "Lübeck",
+    FirstNames    := "Frank",
+    IsAuthor      := false,
+    IsMaintainer  := false,
+    Email         := "Frank.Luebeck@Math.RWTH-Aachen.De",
+    WWWHome       := "https://www.math.rwth-aachen.de/~Frank.Luebeck",
+    Place         := "Aachen",
+    Institution   := "Lehrstuhl für Algebra und Zahlentheorie, RWTH Aachen"
+  ),
+  rec(
     LastName      := "Malle",
     FirstNames    := "Gunter",
     IsAuthor      := false,
@@ -144,16 +171,6 @@ rec(
     WWWHome       := "https://agag-malle.math.rptu.de/~malle/en/",
     Place         := "Kaiserslautern",
     Institution   := "RPTU Kaiserslautern-Landau",
-  ),
-  rec(
-    LastName      := "Müller",
-    FirstNames    := "Till",
-    IsAuthor      := false,
-    IsMaintainer  := false,
-    Email         := "t.mueller@math.rptu.de",
-    GitHubUsername := "Till-Eisen",
-    Place         := "Kaiserslautern",
-    Institution   := "RPTU Kaiserslautern-Landau"
   ),
   rec(
     LastName      := "Niemeyer",
@@ -174,6 +191,12 @@ rec(
     WWWHome       := "https://www.math.auckland.ac.nz/~obrien/",
     Place         := "Auckland",
     Institution   := "University of Auckland",
+  ),
+  rec(
+    LastName      := "Rober",
+    FirstNames    := "Friedrich",
+    IsAuthor      := false,
+    IsMaintainer  := false,
   ),
   rec(
     LastName      := "Roney-Dougal",
@@ -215,14 +238,6 @@ rec(
     Institution   := "RPTU Kaiserslautern-Landau"
   ),
   rec(
-    LastName      := "Wilson",
-    FirstNames    := "Wilf",
-    IsAuthor      := false,
-    IsMaintainer  := false,
-    Email         := "gap@wilf-wilson.net",
-    WWWHome       := "https://wilf.me"
-  ),
-  rec(
     LastName      := "Whybrow",
     FirstNames    := "Madeleine",
     IsAuthor      := false,
@@ -231,6 +246,14 @@ rec(
     WWWHome       := "https://madeleinewhybrow.wordpress.com/contact/",
     Place         := "Primorska",
     Institution   := "University of Primorska"
+  ),
+  rec(
+    LastName      := "Wilson",
+    FirstNames    := "Wilf",
+    IsAuthor      := false,
+    IsMaintainer  := false,
+    Email         := "gap@wilf-wilson.net",
+    WWWHome       := "https://wilf.me"
   ),
 ],
 
@@ -296,6 +319,23 @@ Keywords := ["group recognition", "matrix group recognition",
 
 AutoDoc := rec(
     TitlePage := rec(
+        # instead of the persons with IsAuthor
+        Author := [ "The recog team<Email>recog@gap-system.org</Email>" ],
+        # names every contributor, i.e. every person who is neither author
+        # nor maintainer
+        Acknowledgements := CallFuncList( function( persons )
+            local names;
+            names := List( Filtered( persons,
+                                     p -> not p.IsAuthor and not p.IsMaintainer ),
+                           p -> Concatenation( p.FirstNames, " ", p.LastName ) );
+            return Concatenation(
+                "Max Neunhöffer and Ákos Seress created <Package>recog</Package>.\n",
+                "Max Horn has maintained and developed it since 2014.<P/>\n",
+                "\n",
+                "Many thanks for contributions go to\n",
+                JoinStringsWithSeparator( names{[ 1 .. Length( names ) - 1 ]}, ",\n" ),
+                ", and ", Last( names ), ".\n" );
+        end, [ ~.Persons ] ),
         Copyright := Concatenation(
                     "&copyright; 2005-2014 by Max Neunhöffer and Ákos Seress<P/>\n",
                     "&copyright; 2005-2026 by its authors, see file <F>COPYRIGHT</F> for details.<P/>\n",
