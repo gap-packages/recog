@@ -1,0 +1,273 @@
+<!--
+
+This chapter says what recog can do, what is missing, and what is
+planned. Keep it in step with the method databases and with the roadmap
+in issue #358.
+
+-->
+
+<Chapter Label="status">
+<Heading>What recog can and cannot do</Heading>
+
+This chapter describes the scope of this version of <Package>recog</Package>,
+measured against the composition tree algorithm of <Cite Key="BHLGO15"/>.
+The current roadmap is kept in
+<URL Text="issue 358">https://github.com/gap-packages/recog/issues/358</URL>
+of the issue tracker.<P/>
+
+In short: <Package>recog</Package> builds composition trees for permutation
+groups, and for matrix and projective groups over finite fields, writes group
+elements as straight line programs in nice generators, and can verify the
+tree. Most Aschbacher reductions are present. Constructive leaves exist for
+alternating and symmetric groups, for SL in its natural representation, and
+for PSL in cross characteristic. Other classical groups, exceptional groups and
+groups of Lie type in non-natural representations are only named, and then
+handled by a stabiliser chain, which works for small groups only. Composition
+series and the structural information beyond the tree are mostly missing.
+
+<Section Label="statusinput">
+<Heading>Input types</Heading>
+
+<List>
+<Mark>Permutation groups</Mark>
+<Item>
+  Every permutation group is recognised: the tree splits along orbits and
+  block systems, splits off soluble groups by a pcgs, recognises <M>S_n</M> and
+  <M>A_n</M> in natural action (<Ref Subsect="Giant" Style="Text"/>) and primitive groups
+  with large base (<Ref Subsect="LargeBasePrimitive" Style="Text"/>), and falls back to a
+  stabiliser chain.
+</Item>
+<Mark>Matrix groups</Mark>
+<Item>
+  Groups over finite fields. Diagonal and reducible groups are split up
+  directly; otherwise <Ref Subsect="GoProjective" Style="Text"/> passes to the projective
+  group and handles the scalars in the kernel. Matrices stored over a larger
+  field than their entries generate are mapped down first
+  (<Ref Subsect="StoredOverLargerField" Style="Text"/>).
+</Item>
+<Mark>Projective groups</Mark>
+<Item>
+  Groups of matrices modulo scalars. The reductions and leaves are described
+  below. The last resort is a stabiliser chain of the action on projective
+  points (<Ref Subsect="StabilizerChainProj" Style="Text"/>). It gives up beyond
+  <M>10^7</M> points, and the node is then left unrecognised
+  (<Ref Prop="IsReady"/> is <K>false</K>).
+</Item>
+<Mark>Black-box groups</Mark>
+<Item>
+  Not supported as input. Methods that work in any representation, such as
+  <Ref Subsect="SnAnUnknownDegree" Style="Text"/>, are used inside the databases above.
+</Item>
+</List>
+
+</Section>
+
+<Section Label="statusreductions">
+<Heading>Reductions</Heading>
+
+The reductions of matrix and projective groups follow Aschbacher's classes.
+
+<Table Align="l|l|l">
+<Row>
+  <Item>Class</Item><Item>Methods</Item><Item>State</Item>
+</Row>
+<HorLine/>
+<Row>
+  <Item>C1 reducible</Item>
+  <Item><C>ReducibleIso</C>, <C>LowerLeftPGroup</C></Item>
+  <Item>present</Item>
+</Row>
+<Row>
+  <Item>C2 imprimitive</Item>
+  <Item><C>FindElmOfEvenNormal</C>, <C>LowIndex</C></Item>
+  <Item>heuristics only</Item>
+</Row>
+<Row>
+  <Item>C3 semilinear</Item>
+  <Item><C>NotAbsolutelyIrred</C>, <C>C3C5</C></Item>
+  <Item>present</Item>
+</Row>
+<Row>
+  <Item>C4 tensor</Item>
+  <Item><C>TensorDecomposable</C>, <C>FindElmOfEvenNormal</C></Item>
+  <Item>present</Item>
+</Row>
+<Row>
+  <Item>C5 subfield</Item>
+  <Item><C>Subfield</C>, <C>C3C5</C></Item>
+  <Item>present</Item>
+</Row>
+<Row>
+  <Item>C6 extraspecial</Item>
+  <Item><C>C6</C></Item>
+  <Item>present</Item>
+</Row>
+<Row>
+  <Item>C7 tensor induced</Item>
+  <Item><C>D247</C>, <C>FindElmOfEvenNormal</C></Item>
+  <Item>via normal subgroups</Item>
+</Row>
+<Row>
+  <Item>C8 classical</Item>
+  <Item><C>ProjDeterminant</C>, <C>ClassicalNatural</C></Item>
+  <Item>determinant only</Item>
+</Row>
+</Table>
+
+For groups between a classical group and its normaliser, only the determinant
+is split off. The action on forms and the spinor norm are missing, so a
+normaliser of Sp, SU or Omega is not reduced to the simple group. Null
+subgroups other than scalars are not used.
+
+</Section>
+
+<Section Label="statusleaves">
+<Heading>Leaves</Heading>
+
+<List>
+<Mark>Alternating and symmetric groups</Mark>
+<Item>
+  Constructive, with presentations. In natural action by
+  <Ref Subsect="Giant" Style="Text"/>; in any representation of degree <M>n \geq 7</M> by
+  <Ref Subsect="SnAnUnknownDegree" Style="Text"/> <Cite Key="JLNP13"/>; on the fully
+  deleted permutation module by <Ref Subsect="AltSymBBByDegree" Style="Text"/>
+  <Cite Key="BLGN+05"/>.
+</Item>
+<Mark>Classical groups in natural representation</Mark>
+<Item>
+  <Ref Func="RecogniseClassical"/> names SL, Sp, SU and Omega in every
+  dimension <M>d \geq 2</M>. A constructive leaf exists for SL only
+  (<Ref Subsect="ClassicalNatural" Style="Text"/>): for <M>d = 2</M>, and for
+  <M>d \geq 4</M> with more than 1000 projective points. SL with at most 1000
+  points, SL(3,q), and all of Sp, SU and Omega go to a stabiliser chain.
+</Item>
+<Mark>Groups of Lie type in cross characteristic</Mark>
+<Item>
+  <Ref Subsect="ThreeLargeElOrders" Style="Text"/> determines the characteristic
+  <Cite Key="KS09"/>. PSL(d,q) is then recognised constructively, by a
+  black-box algorithm or, for <M>d = 2</M>, by a permutation action; other
+  groups only if a stored hint exists.
+</Item>
+<Mark>Groups of Lie type in defining characteristic, not natural</Mark>
+<Item>
+  Named by <Ref Subsect="LieTypeNonConstr" Style="Text"/>, then handled by a stabiliser
+  chain. This includes symmetric and exterior powers, spin representations and
+  the adjoint representation.
+</Item>
+<Mark>Sporadic groups</Mark>
+<Item>
+  <Ref Subsect="NameSporadic" Style="Text"/> names the sporadic simple groups other than
+  the Monster and the Baby Monster, but not their extensions. 361 stored hints
+  for specific representations of sporadic groups, some of their automorphism
+  groups and <M>{}^2F_4(2)'</M> lead to a permutation action.
+</Item>
+<Mark>Exceptional and twisted groups</Mark>
+<Item>
+  No constructive leaf. Suzuki, Ree, <M>G_2</M> and <M>{}^3D_4</M> groups go
+  to a stabiliser chain.
+</Item>
+<Mark>Soluble groups</Mark>
+<Item>
+  Split by <Ref Subsect="FewGensAbelian" Style="Text"/>, <Ref Subsect="KnownNilpotent" Style="Text"/>,
+  <Ref Subsect="Pcgs" Style="Text"/> for permutation groups and
+  <Ref Subsect="LowerLeftPGroup" Style="Text"/> for unipotent matrix groups.
+</Item>
+</List>
+
+</Section>
+
+<Section Label="statusverification">
+<Heading>Straight line programs and verification</Heading>
+
+<Ref Func="SLPforElement"/> writes every element of a recognised group as a
+straight line program in <Ref Attr="NiceGens"/>, and usually returns
+<K>fail</K> for elements outside it. The tree is built by a Monte Carlo algorithm: a kernel
+may be too small. Random elements check this immediately, and
+<Ref Prop="IsCorrect"/> proves it by a presentation
+(<Ref Attr="StdPresentation"/>), built from presentations of the leaves. Leaf
+presentations exist for <M>S_n</M>, <M>A_n</M> and the p-group leaves of
+reducible groups; every other leaf uses a presentation computed by &GAP;, which
+is feasible for small leaves only. Presentations on the standard generators of
+classical groups are missing.
+
+</Section>
+
+<Section Label="statusstructure">
+<Heading>Structure beyond the tree</Heading>
+
+A tree gives the order of a group and constructive membership. Most of what
+<Cite Key="BHLGO15" Where="Sections 10-12"/> builds on it is missing:
+<List>
+<Item>
+  Composition series: leaves carry a comment string, not the isomorphism type
+  of their factor as data. <Ref Func="DisplayCompositionFactors"/> works for
+  permutation groups only.
+</Item>
+<Item>
+  Identifying the automorphisms induced on the leaves.
+</Item>
+<Item>
+  The characteristic series <M>L \leq M \leq K \leq G</M>, polycyclic
+  presentations of its soluble layers, and the Soluble Radical Model. The
+  <Package>matgrp</Package> package builds the Soluble Radical Model from a
+  <Package>recog</Package> tree for groups whose radical quotient has a
+  permutation representation of moderate degree.
+</Item>
+<Item>
+  Mandarins and crisis management: if the recognition of a kernel fails, the
+  whole recognition aborts instead of backtracking to a node known to be
+  correct.
+</Item>
+</List>
+
+</Section>
+
+<Section Label="statusplanned">
+<Heading>Planned</Heading>
+
+In development:
+<List>
+<Item>
+  Constructive recognition of Sp, SU and Omega in natural representation, for
+  odd and even <M>q</M>, and of SL(3,q).
+</Item>
+<Item>
+  Reduction of the normalisers of classical groups by their action on forms
+  and the spinor norm.
+</Item>
+<Item>
+  Faster rewriting into the standard generators of classical groups, and
+  shorter straight line programs.
+</Item>
+<Item>
+  Leaf data: the isomorphism type of every leaf as data, and a composition
+  series with its factors read off the tree.
+</Item>
+</List>
+
+Planned after that:
+<List>
+<Item>
+  Groups of Lie type in defining characteristic and small degree, by
+  recovering the natural module; black-box PSL(2,q); exceptional and twisted
+  groups of small degree.
+</Item>
+<Item>
+  Mandarins and crisis management.
+</Item>
+<Item>
+  Automorphisms of the leaves, the series <M>L \leq M \leq K \leq G</M> and
+  support for the Soluble Radical Model.
+</Item>
+<Item>
+  Presentations on standard generators of classical leaves, and presentations
+  given as straight line programs.
+</Item>
+<Item>
+  A dedicated test for imprimitivity, and a tensor-induced reduction.
+</Item>
+</List>
+
+</Section>
+
+</Chapter>

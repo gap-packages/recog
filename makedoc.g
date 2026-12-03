@@ -35,6 +35,7 @@ AutoDoc(rec(
         bib := "recog",
         includes := [
             "intro.xml",
+            "status.xml",
             "install.xml",
             "user.xml",
             "recognition.xml",
