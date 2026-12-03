@@ -98,7 +98,7 @@ gap> CheckForm_Rewrite := function(d, q)
 >     return ForAll(els, g -> ResultOfStraightLineProgram(
 >                                 RECOG.Form_Rewrite(W, g), std.all) = g);
 > end;;
-gap> ForAll([4 .. 9], d -> ForAll([3, 5, 9],
+gap> ForAll([4 .. 9], d -> ForAll([2, 3, 4, 5, 8, 9, 16],
 >                                   q -> CheckForm_Rewrite(d, q)));
 true
 

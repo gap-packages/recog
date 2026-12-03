@@ -84,7 +84,8 @@ gap> CheckFormRoots := function(type, n, q)
 >     return true;
 > end;;
 gap> ForAll([["Sp", 4, 3], ["Sp", 6, 5], ["Sp", 8, 9], ["Sp", 10, 27],
->            ["SU", 4, 9], ["SU", 6, 25], ["SU", 8, 81], ["SU", 4, 729]],
+>            ["SU", 4, 9], ["SU", 6, 25], ["SU", 8, 81], ["SU", 4, 729],
+>            ["SU", 4, 16], ["SU", 6, 64], ["SU", 8, 4]],
 >           c -> CallFuncList(CheckFormRoots, c) = true);
 true
 
@@ -130,7 +131,8 @@ gap> CheckEliminations := function(n, q)
 >     od;
 >     return true;
 > end;;
-gap> ForAll([[4, 3], [6, 5], [8, 9], [4, 25], [6, 81]],
+gap> ForAll([[4, 3], [6, 5], [8, 9], [4, 25], [6, 81], [4, 16], [6, 64],
+>            [8, 4]],
 >           c -> CheckEliminations(c[1], c[2]) = true);
 true
 
@@ -246,12 +248,14 @@ gap> CheckSUGoingUp := function(d, q)
 >     return List(ResultOfStraightLineProgram(res.slp, gens),
 >                 x -> res.bas * x * res.bas^-1) = std;
 > end;;
-gap> ForAll([[4, 9], [6, 9], [8, 9], [10, 9], [12, 25], [14, 9], [20, 9],
->            [30, 9], [8, 49], [6, 81], [6, 121], [6, 729]],
+gap> ForAll([[4, 9], [6, 9], [6, 4], [8, 9], [8, 16], [10, 9], [10, 4],
+>            [12, 25], [14, 9], [16, 4], [20, 9], [22, 16], [30, 9],
+>            [8, 49], [6, 64], [6, 81], [6, 121], [6, 729], [6, 1024]],
 >           c -> CallFuncList(CheckSUGoingUp, c));
 true
-gap> ForAll([[5, 9], [7, 9], [9, 9], [11, 25], [13, 9], [21, 9], [31, 9],
->            [7, 49], [5, 81], [5, 121], [5, 729]],
+gap> ForAll([[5, 9], [5, 4], [7, 9], [7, 16], [9, 9], [9, 4], [11, 25],
+>            [13, 9], [15, 4], [21, 9], [23, 16], [31, 9], [7, 49],
+>            [5, 64], [5, 81], [5, 121], [5, 729], [5, 1024]],
 >           c -> CallFuncList(CheckSUGoingUp, c));
 true
 
@@ -389,7 +393,8 @@ gap> CheckKrylovVector := function(type, d, q)
 gap> ForAll([["Sp", 4, 3], ["SU", 4, 3], ["SU", 5, 3], ["Sp", 6, 3],
 >            ["Sp", 14, 3], ["Sp", 10, 5], ["Sp", 8, 9], ["Sp", 8, 49],
 >            ["Sp", 6, 257], ["SU", 6, 3], ["SU", 7, 3], ["SU", 12, 3],
->            ["SU", 8, 5], ["SU", 9, 7], ["SU", 6, 17]],
+>            ["SU", 8, 5], ["SU", 9, 7], ["SU", 6, 17], ["SU", 6, 2],
+>            ["SU", 9, 2], ["SU", 7, 4], ["SU", 8, 8]],
 >           c -> CallFuncList(CheckKrylovVector, c));
 true
 
@@ -490,7 +495,7 @@ gap> CheckKrylovNonCyclic := function(type, d, q)
 >     od;
 >     return true;
 > end;;
-gap> ForAll([["Sp", 8, 3], ["SU", 6, 3], ["SU", 7, 3]],
+gap> ForAll([["Sp", 8, 3], ["SU", 6, 3], ["SU", 7, 3], ["SU", 7, 4]],
 >           c -> CallFuncList(CheckKrylovNonCyclic, c));
 true
 
