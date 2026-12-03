@@ -44,29 +44,34 @@ gap> CheckStingrayPower := function(type, G)
 >                and IsZero(r.tail * (s - One(s)));
 >     end);
 > end;;
-gap> ForAll([["SL", SL(20, 3)], ["SL", SL(12, 2^17)]],
+gap> ForAll([["SL", SL(20, 3)], ["SL", SL(12, 2^17)], ["Sp", Sp(20, 5)]],
 >           c -> CallFuncList(CheckStingrayPower, c));
 true
 
-# RECOG.GoingDown returns SLPs for generators of the terminal group SL(4,q),
-# and a basis in which their lifts are block diagonal with an identity
-# block.
-gap> CheckGoingDown := function(d, q)
+# RECOG.GoingDown returns SLPs for generators of the terminal group, SL(4,q)
+# or Sp(8,q), and a basis in which their lifts are block diagonal with an
+# identity block.
+gap> CheckGoingDown := function(type, d, q)
 >     local G, F, t, down, x;
->     G := SL(d, q);
+>     if type = "SL" then
+>         G := SL(d, q);
+>     else
+>         G := Sp(d, q);
+>     fi;
 >     F := DefaultFieldOfMatrixGroup(G);
->     t := RECOG.GoingDownParameters("SL", Size(F)).terminal;
+>     t := RECOG.GoingDownParameters(type, Size(F)).terminal;
 >     G := GroupWithMemory(G^PseudoRandom(GL(d, F)));
->     down := RECOG.GoingDown(G, "SL", RECOG.GoingDownRandomBound);
+>     down := RECOG.GoingDown(G, type, RECOG.GoingDownRandomBound);
 >     x := ResultOfStraightLineProgram(down.slp,
 >                                      StripMemory(GeneratorsOfGroup(G)));
 >     return Length(down.gens[1]) = t and
 >            ForAll([1..Length(x)], i -> down.bas * x[i] * down.bas^-1
 >                = DirectSumMat(down.gens[i], IdentityMat(d - t, F)));
 > end;;
-gap> List([[5, 2], [9, 3], [20, 5], [33, 4], [40, 121]],
+gap> List([["SL", 5, 2], ["SL", 9, 3], ["SL", 20, 5], ["SL", 33, 4],
+>          ["SL", 40, 121], ["Sp", 10, 3], ["Sp", 20, 5], ["Sp", 30, 9]],
 >         args -> CallFuncList(CheckGoingDown, args));
-[ true, true, true, true, true ]
+[ true, true, true, true, true, true, true, true ]
 
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
