@@ -502,8 +502,10 @@ end;
 #! sees its kernel, in which all determinants are <M>d</M>-th powers.
 #! <P/>
 #! For <M>d = 2</M> it computes standard generators of <M>SL(2,q)</M>
-#! directly. For <M>d \ge 4</M> it first finds an <M>SL(2,q)</M> acting on
-#! a <M>2</M>-dimensional subspace (as in <Cite Key="BK01"/> and
+#! directly, for <M>q > 5</M> along the lines of
+#! <Cite Key="CLG01" Where="Section 2"/>. For <M>d \ge 4</M> it first finds
+#! an <M>SL(2,q)</M> acting on a <M>2</M>-dimensional subspace (as in
+#! <Cite Key="BK01"/> and
 #! <Cite Key="KS01" Where="3.6.3"/>) and then extends it step by step to
 #! standard generators of <M>SL(d,q)</M>. Elements are written as straight
 #! line programs in the standard generators by row reduction, and the node

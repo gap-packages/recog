@@ -841,7 +841,7 @@ end;
 # The following two functions RECOG.FindAnElementMappingIToJ and
 # RECOG.FindImageSnAnSmallDegree are used for small degrees, 5 <= n < 11, to
 # compute a monomorphism into Sn based on Jonathan Conder's thesis <Cite
-# Key="C12"/>, Definition 3.2.2.
+# Key="Con12"/>, Definition 3.2.2.
 #
 # Under that monomorphism s is mapped to a long cycle, t to a three cycle,
 # and the list e (E in Conder's Thesis) to [(1,2,3), (1,2,4), (1,2,5)].
@@ -977,7 +977,7 @@ RECOG.ConstructSnAnIsomorphism := function(ri, n, stdGensAnWithMemory)
         hWithMemory, bWithMemory, stdGensSnWithMemory, b, h, g;
     stdGensAn := StripMemory(stdGensAnWithMemory);
     Assert(0, Length(stdGensAn) = 2);
-    # Construct sieve. In <Cite Key="C12"/>, Section 3.4, sieve is called E.
+    # Construct sieve. In <Cite Key="Con12"/>, Section 3.4, sieve is called E.
     # In <Cite Key="JLNP13"/> sieve is called `xi`.
     if n < 11 then
         sieve := [stdGensAn[2], (~[1] ^ stdGensAn[1]) ^ (2 * (n mod 2) - 1),
@@ -1238,7 +1238,9 @@ end;
 #! This method tries to determine whether the input group given by <A>ri</A> is
 #! isomorphic to a symmetric group Sn or alternating group An with
 #! <M>n \geq 7</M>. For <M>n \geq 9</M> the probability of success is high.
-#! It is an implementation of <Cite Key="JLNP13"/>.
+#! It is an implementation of <Cite Key="JLNP13"/>. The isomorphism to
+#! <M>S_n</M> or <M>A_n</M> is constructed as in <Cite Key="BLGN+03"/>, and
+#! for <M>n &lt; 11</M> as in <Cite Key="Con12"/>.
 #!
 #! If <A>Grp(ri)</A> is a permutation group, we assume that it is primitive and
 #! not a giant (a giant is Sn or An in natural action).

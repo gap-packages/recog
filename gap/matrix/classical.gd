@@ -31,7 +31,8 @@ DeclareSynonym("InfoClassical", InfoRecog_ClassicalNaming);  # old name
 ## This function implements non-constructive recognition, also called naming,
 ## for classical groups in their natural matrix representation over finite
 ## fields. The implementation is based on the algorithms described in
-## <Cite Key="NP98"/>, <Cite Key="NP97"/>, and <Cite Key="NP99"/>, and uses
+## <Cite Key="NP92"/>, <Cite Key="NP97"/>, <Cite Key="NP98"/>, and
+## <Cite Key="NP99"/>, and uses
 ## further ingredients from <Cite Key="CLG97a"/>, <Cite Key="CLG97b"/>, and
 ## <Cite Key="Pra99"/>.
 ## <P/>

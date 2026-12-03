@@ -388,8 +388,9 @@ RECOG.FindAdjustedBasis := function(l)
 end;
 
 #! @BeginChunk ReducibleIso
-#! This method determines whether a matrix group <A>G</A> acts irreducibly.
-#! If yes, then it returns <K>NeverApplicable</K>. If <A>G</A> acts reducibly then
+#! This method uses the MeatAxe <Cite Key="Par84"/>, <Cite Key="HR94"/>,
+#! <Cite Key="IL00"/> to determine whether a matrix group <A>G</A> acts
+#! irreducibly. If yes, then it returns <K>NeverApplicable</K>. If <A>G</A> acts reducibly then
 #! a composition series of the underlying module is computed and a base
 #! change is performed to write <A>G</A> in a block lower triangular form.
 #! Since it is known the image will be in block lower triangular form, a
