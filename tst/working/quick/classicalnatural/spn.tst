@@ -27,6 +27,12 @@ gap> List([[4,3,1], [4,5,1], [6,3,1], [6,7,1], [6,3,2], [8,3,1], [12,3,1],
 >         args -> CallFuncList(CheckFindStdGens_Sp, args));
 [ true, true, true, true, true, true, true, true, true, true, true ]
 
+# For q even, through Omega^+(6,q)
+gap> List([[6,2,2], [6,2,3], [8,2,1], [8,2,2], [10,2,1], [10,2,2],
+>          [12,2,1], [14,2,3], [18,2,1], [20,2,2]],
+>         args -> CallFuncList(CheckFindStdGens_Sp, args));
+[ true, true, true, true, true, true, true, true, true, true ]
+
 # RECOG.Form_Rewrite must return an SLP in the standard generators for
 # elements of the standard copy
 gap> CheckForm_Rewrite := function(d, q)
@@ -65,6 +71,37 @@ gap> Leaf(RECOG.TestGroup(Group(Concatenation(GeneratorsOfGroup(S), [simil])),
 >                         false, 2 * Size(S)));
 "ClassicalNatural"
 
+# The numbers of calls made by <find> on <G> of RECOG.ClassicalInvariantForm
+# in the degree of G, each a MeatAxe run, and of
+# RECOG.ClassicalInvariantFormKrylov
+gap> NrInvariantFormCalls := function(find, G)
+>     local orig, origKrylov, n;
+>     orig := RECOG.ClassicalInvariantForm;
+>     origKrylov := RECOG.ClassicalInvariantFormKrylov;
+>     n := [0, 0];
+>     RECOG.ClassicalInvariantForm := function(args...)
+>         if NrRows(args[2][1]) = DimensionOfMatrixGroup(G) then
+>             n[1] := n[1] + 1;
+>         fi;
+>         return CallFuncList(orig, args);
+>     end;
+>     RECOG.ClassicalInvariantFormKrylov := function(args...)
+>         n[2] := n[2] + 1;
+>         return CallFuncList(origKrylov, args);
+>     end;
+>     find(G);
+>     RECOG.ClassicalInvariantForm := orig;
+>     RECOG.ClassicalInvariantFormKrylov := origKrylov;
+>     return n;
+> end;;
+
+# RECOG.FindStdGens_Sp computes no form of <G> for d > 8 or q odd: the
+# GoingUp reads it off its Krylov basis, and for q even the final
+# descent needs it only on the terminal space of GoingDown
+gap> List([[10, 3], [10, 2], [6, 4]], c -> NrInvariantFormCalls(
+>         RECOG.FindStdGens_Sp, Sp(c[1], c[2])^PseudoRandom(GL(c[1], c[2]))));
+[ [ 0, 0 ], [ 0, 0 ], [ 1, 0 ] ]
+
 # RECOG.ClassicalInvariantFormKrylov, from a nondegenerate subspace W and
 # a basis of its orthogonal complement, returns a multiple of the form of
 # the MeatAxe, with its quadratic form if given the one on W; from a basis
@@ -96,11 +133,12 @@ gap> KrylovCheck := function(type, G)
 >     return [IsMultiple(good), bad = fail or IsMultiple(bad)];
 > end;;
 gap> Reset(GlobalMersenneTwister, 1);; Reset(GlobalRandomSource, 1);;
-gap> List([["SU", SU(11, 3)], ["O-", Omega(-1, 20, 2)],
->          ["O", Omega(0, 21, 5)]],
+gap> List([["Sp", Sp(20, 3)], ["Sp", Sp(20, 4)], ["SU", SU(11, 3)],
+>          ["O-", Omega(-1, 20, 2)], ["O", Omega(0, 21, 5)]],
 >         c -> KrylovCheck(c[1], c[2]^PseudoRandom(GL(
 >                  DimensionOfMatrixGroup(c[2]), FieldOfMatrixGroup(c[2])))));
-[ [ true, true ], [ true, true ], [ true, true ] ]
+[ [ true, true ], [ true, true ], [ true, true ], [ true, true ], 
+  [ true, true ] ]
 
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);

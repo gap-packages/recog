@@ -89,7 +89,7 @@ gap> ForAll([["Sp", 4, 3], ["Sp", 6, 5], ["Sp", 8, 9], ["Sp", 10, 27],
 >            ["SU", 4, 9], ["SU", 6, 25], ["SU", 8, 81], ["SU", 4, 729],
 >            ["SU", 4, 16], ["SU", 6, 64], ["SU", 8, 4],
 >            ["O+", 6, 3], ["O+", 10, 5], ["O+", 10, 9], ["O+", 18, 27],
->            ["O+", 6, 2], ["O+", 10, 8]],
+>            ["O+", 6, 2], ["O+", 10, 8], ["Sp", 6, 4], ["Sp", 8, 2]],
 >           c -> CallFuncList(CheckFormRoots, c) = true);
 true
 
@@ -246,6 +246,34 @@ gap> ForAll([1 .. 2 * RECOG.Sp_GoingUpCheapTries + 3], function(n)
 > end);
 true
 gap> RECOG.Sp_GoingUpData := data;;
+
+# RECOG.Sp_EvenGoingUp does the same for q even, from Omega^+(6,q)
+gap> CheckSpEvenGoingUp := function(d, q)
+>     local f, B, init, std, gens, G, res;
+>     f := GF(q);
+>     B := RandomInvertibleMat(d, f);
+>     init := List(RECOG.ClassicalStandardGenerators("O+", 6, f).all,
+>                  x -> B^-1 * RECOG.GoingUpEmbed(x, d, f) * B);
+>     std := RECOG.ClassicalStandardGenerators("Sp", d, f).all;
+>     gens := Concatenation(init, List(std, x -> B^-1 * x * B));
+>     G := GroupWithMemory(Group(gens));
+>     if d >= 10 then
+>         B := MutableCopyMat(B);
+>         B[7] := B[7] + B[9];
+>     fi;
+>     res := RECOG.Sp_EvenGoingUp(G,
+>                rec( slp := StraightLineProgram(
+>                                [List([1 .. Length(init)], i -> [i, 1])],
+>                                Length(gens)),
+>                     bas := B, n := 6 ));
+>     return List(ResultOfStraightLineProgram(res.slp, gens),
+>                 x -> res.bas * x * res.bas^-1) = std;
+> end;;
+gap> ForAll([[6, 2], [6, 4], [8, 2], [8, 8], [10, 2], [12, 4], [14, 2],
+>            [16, 16], [20, 2], [22, 4], [30, 2], [8, 64], [6, 256],
+>            [10, 1024]],
+>           c -> CheckSpEvenGoingUp(c[1], c[2]));
+true
 
 # RECOG.SU_GoingUp does the same from SU(4,q0), q = q0^2
 gap> CheckSUGoingUp := function(d, q)
