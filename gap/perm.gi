@@ -69,12 +69,12 @@ function(ri)
     # compute homomorphism into Sym(o), i.e, restrict
     # the permutation action of G to the orbit o
     hom := OrbActionHomomorphism(G,o);
-    # TODO: explanation
+    # hom cannot map a permutation which does not preserve o
     Setvalidatehomominput(ri, {ri,p} -> ForAll(o, x -> (x^p in o)));
     # store the homomorphism into the recognition node
     SetHomom(ri,hom);
 
-    # TODO: explanation
+    # random kernel elements may generate a proper subgroup of the kernel
     Setimmediateverification(ri, true);
 
     # indicate success
@@ -150,7 +150,7 @@ end);
 #! called, and otherwise <K>NeverApplicable</K> is returned.
 #! @EndChunk
 BindRecogMethod("FindHomMethodsPerm", "PcgsForBlocks",
-"TODO",
+"use a Pcgs if the action on one block is solvable",
 function(ri)
   local G,blocks,pcgs,subgens;
   G := Grp(ri);
@@ -170,12 +170,13 @@ end);
 #! This method creates a balanced composition tree for the kernel of an
 #! imprimitive group. This is guaranteed as the method is just called
 #! from <C>FindHomMethodsPerm.</C><Ref Subsect="Imprimitive" Style="Text"/>
-#! and itself. The homomorphism for the split in the composition tree used is
-#! induced by the action of <A>G</A> on
-#! half of its blocks.
+#! and itself, so <A>G</A> maps every block to itself. The homomorphism is
+#! the action of <A>G</A> on the points in the second half of the list of
+#! blocks; the kernel fixes these points and is recognised on the first half.
+#! Both get a hint to this method again while they have more than one block.
 #! @EndChunk
 BindRecogMethod("FindHomMethodsPerm", "BalTreeForBlocks",
-"TODO",
+"restrict a group fixing every block to the points of the second half of the blocks",
 function(ri)
   local G,blocks,cut,hom,lowerhalf,nrblocks,o,upperhalf,l,n,seto;
   G := Grp(ri);
@@ -275,7 +276,14 @@ SLPforElementFuncsPerm.StabilizerChainPerm := function(ri,x)
 end;
 
 #! @BeginChunk StabilizerChainPerm
-#! TODO
+#! This method computes a stabiliser chain of <A>G</A> with the function
+#! <C>StabilizerChain</C> of the <Package>genss</Package> package, using the
+#! random elements of the recognition node, and makes the node a leaf. The
+#! strong generators are the nice generators, and elements are written as
+#! straight line programs in them by sifting through the chain. Methods of
+#! higher rank deal with intransitive, imprimitive and large-base primitive
+#! groups and with giants, so the input is usually a primitive group with a
+#! small base.
 #! @EndChunk
 # TODO: merge FindHomMethodsPerm.StabilizerChainPerm and  FindHomMethodsProjective.StabilizerChainProj ?
 BindRecogMethod("FindHomMethodsPerm", "StabilizerChainPerm",

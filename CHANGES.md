@@ -17,6 +17,9 @@ Requirements and interface:
 - `RandomSubproduct` now returns the identity only if all its entries are
   trivial, and takes an optional record setting the random source and
   the identity test. It replaces `RECOG.RandomSubproduct` (PRs #539, #550)
+- A leaf method must now set the size of its node; recog raises an error
+  naming the method instead of computing the size of the group (PR #640)
+- Remove the unused method `FindHomMethodsMatrix.NaturalSL` (PR #663)
 
 New capabilities and speed-ups:
 
@@ -63,8 +66,9 @@ Testing and documentation:
 
 - `RECOG.TestGroup` checks the nice generators of every node and tries
   elements outside the group (PRs #428, #575)
-- Many corrections to the manual and method descriptions (PRs #548, #601,
-  #613, #614)
+- Complete the chapter on writing recognition methods, and many
+  corrections to the manual and method descriptions (PRs #548, #601, #602,
+  #613, #614, #616)
 
 ## 1.5.1 (2026-05-19)
 
