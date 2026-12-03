@@ -36,14 +36,16 @@ RECOG.GoingDownNaming := "needed";
 #   namedDegree: GoingDownStep names the duos spanning at most this degree
 #              (see RECOG.GoingDownNaming)
 # A proper subgroup above namedDegree costs a restart of GoingDown: the
-# final descent of Sp returns fail on it. That of SL does not, so SL
+# final descents of Sp and SU return fail on it. That of SL does not, so SL
 # names its terminal duos; for q = 2 about 70% of them generate a proper
 # subgroup of SL(4,2). The Sp final descent names the duos of its last
 # step, of degree 4. Above the terminal degree, of 30290 unnamed duos 29
 # generated a proper subgroup, all for SL(n,2) and of degree 6; testing
 # those duos for irreducibility costs more than the restarts it saves.
-# Only SL and Sp with q odd are supported so far.
+# Only SL, and Sp and SU with q odd, are supported so far.
 RECOG.GoingDownParameters := function(type, q)
+  local q0, m, named;
+
   if type = "SL" then
     return rec( terminal := 4, minBody := 2, parity := fail,
                 hasExpectedType := H -> RecogniseClassical(H,
@@ -55,6 +57,19 @@ RECOG.GoingDownParameters := function(type, q)
                 hasExpectedType := H -> RecogniseClassical(H,
                                     rec(case := "symplectic")).isSpContained = true,
                 namedDegree := 4 );
+  fi;
+  if type = "SU" and IsOddInt(q) then
+    # q = q0^2. Bodies have odd dimension.
+    q0 := RootInt(q, 2);
+    if q0^2 <> q then
+      ErrorNoReturn("RECOG.GoingDownParameters: SU needs a square q");
+    fi;
+    m := 3;
+    named := 0;
+    return rec( terminal := 2 * m, minBody := m, parity := 1,
+                hasExpectedType := H -> RecogniseClassical(H,
+                                    rec(case := "unitary")).isSUContained = true,
+                namedDegree := named );
   fi;
   ErrorNoReturn("RECOG.GoingDownParameters: unsupported type ", type);
 end;
