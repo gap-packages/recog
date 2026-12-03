@@ -112,6 +112,11 @@ RECOG.StingrayBodyDimensions := function(n, params)
   return D;
 end;
 
+# Degrees of the block phase of RECOG.StingrayFactor: one gcd with f
+# covers this many degrees. A multiplication modulo f costs about a 30th of
+# a gcd with f; blocks of 8, 16 and 32 degrees perform alike.
+RECOG.StingrayDegreeBlock := 16;
+
 # The test of Algorithm FindStingrayElement of [EHNPR], Section 'Stingray
 # elements', on the characteristic polynomial <chi> of h over the field
 # <F>: an irreducible factor P of <chi> of multiplicity 1 with deg(P) = m in
@@ -119,37 +124,172 @@ end;
 # GF(q)[x]/<P> over GF(q) for B = p^a * lcm(q^deg(P_j)-1 : P_j <> P),
 # with p^a at least every other multiplicity. Then h^B is an
 # m-stingray element.
+# Only the degrees and multiplicities of the factors matter, so this is a
+# distinct-degree factorisation without the equal-degree split. Up to
+# degree max(D) it takes one gcd with x^(q^j)-x per degree j and rejects
+# <chi> once no m in <D> is left. Above, a factor of f of degree e lies in
+# a block [lo..hi] iff it divides the product of the x^(q^j)-x for j in
+# [lo..hi], as f has no factor of degree < lo; so one gcd per block tests
+# RECOG.StingrayDegreeBlock degrees, and only a nontrivial gcd is split by
+# degree. Most blocks have none, as a random polynomial has few distinct
+# factor degrees.
 # Returns fail, or a record with components `P` (monic), `B` and
 # `gamma` = x^B mod P, for the smallest m.
 RECOG.StingrayFactor := function(chi, F, D)
-  local q, p, x, factors, degrees, m, i, others, c, a, B, P, gamma;
+  local q, p, fam, ind, toPol, x, mmax, status, P, found, register, peel, f,
+        fc, minusx, pow, j, lo, hi, pows, prod, cyc, g, gk, k, m, others, c,
+        a, B, gamma;
 
   q := Size(F);
   p := Characteristic(F);
-  x := Indeterminate(F, IndeterminateNumberOfUnivariateRationalFunction(chi));
-  factors := Collected(Factors(PolynomialRing(F), chi));
-  degrees := List(factors, f -> Degree(f[1]));
+  fam := FamilyObj(One(F));
+  ind := IndeterminateNumberOfUnivariateRationalFunction(chi);
+  toPol := cs -> UnivariatePolynomialByCoefficients(fam, cs, ind);
+  x := toPol([Zero(F), One(F)]);
 
-  for m in Set(D) do
-    # a second factor of degree m fails the divisibility test
-    i := Position(degrees, m);
-    if i = fail or factors[i][2] <> 1 or
-       ForAny([1 .. Length(factors)], j -> j <> i and degrees[j] mod m = 0) then
-      continue;
+  D := Filtered(Set(D), m -> m < Degree(chi));
+  if IsEmpty(D) then
+    return fail;
+  fi;
+  mmax := Maximum(D);
+
+  # status[m]: "open" before degree m is reached; "cand" if there is
+  # exactly one factor P[m] of degree m, of multiplicity 1, and none of
+  # degree a multiple of m so far; else "dead"
+  status := [];
+  P := [];
+  for m in D do
+    status[m] := "open";
+  od;
+
+  # [degree, largest multiplicity] for each degree of a factor of chi
+  found := [];
+  register := function(gk, k, mult)
+    local m;
+    Add(found, [k, mult]);
+    for m in D do
+      if m = k and status[m] = "open" and Degree(gk) = k and mult = 1 then
+        status[m] := "cand";
+        P[m] := gk;
+      elif k mod m = 0 then
+        status[m] := "dead";
+      fi;
+    od;
+  end;
+
+  # removes the factors of the squarefree gk from f and returns their
+  # largest multiplicity
+  peel := function(gk)
+    local mult, h;
+    mult := 0;
+    h := gk;
+    repeat
+      f := Quotient(f, h);
+      mult := mult + 1;
+      h := GcdOp(f, h);
+    until Degree(h) = 0;
+    return mult;
+  end;
+
+  f := chi / LeadingCoefficient(chi);
+  fc := CoefficientsOfUnivariatePolynomial(f);
+  if q > MAXSIZE_GF_INTERNAL then
+    minusx := Immutable([Zero(F), -One(F)]);
+  else
+    minusx := ImmutableVector(F, [Zero(F), -One(F)]);
+  fi;
+  # x^(q^j) mod f
+  pow := -minusx;
+  j := 0;
+
+  # f has no factor of degree <= j; while it can have two
+  while Degree(f) >= 2 * (j + 1) do
+    lo := j + 1;
+    if lo <= mmax then
+      hi := lo;
+    else
+      hi := Minimum(lo + RECOG.StingrayDegreeBlock - 1, QuoInt(Degree(f), 2));
     fi;
 
-    others := factors{Difference([1 .. Length(factors)], [i])};
-    c := Maximum(Concatenation([1], List(others, f -> f[2])));
+    # pows[k-lo+1] = x^(q^k) mod f, and prod = prod (x^(q^k) - x) mod f
+    pows := [];
+    prod := fail;
+    for k in [lo..hi] do
+      pow := PowerModCoeffs(pow, Length(pow), q, fc, Length(fc));
+      Add(pows, pow);
+      cyc := ShallowCopy(pow);
+      AddCoeffs(cyc, minusx);
+      if prod = fail then
+        prod := cyc;
+      else
+        prod := ProductCoeffs(prod, cyc);
+        ReduceCoeffs(prod, fc);
+        ShrinkRowVector(prod);
+      fi;
+    od;
+    j := hi;
+
+    g := GcdOp(f, toPol(prod));
+    if Degree(g) > 0 then
+      for k in [lo..hi] do
+        if Degree(g) < k then
+          break;
+        fi;
+        if lo = hi then
+          gk := g;
+        else
+          # the factors of g of degree k, as those of smaller degree are gone
+          cyc := ShallowCopy(pows[k - lo + 1]);
+          AddCoeffs(cyc, minusx);
+          ReduceCoeffs(cyc, CoefficientsOfUnivariatePolynomial(g));
+          ShrinkRowVector(cyc);
+          gk := GcdOp(g, toPol(cyc));
+        fi;
+        if Degree(gk) > 0 then
+          # g need not be squarefree
+          repeat
+            g := Quotient(g, gk);
+          until Degree(GcdOp(g, gk)) = 0;
+          register(gk, k, peel(gk));
+        fi;
+      od;
+      fc := CoefficientsOfUnivariatePolynomial(f);
+      pow := ShallowCopy(pow);
+      ReduceCoeffs(pow, fc);
+      ShrinkRowVector(pow);
+    fi;
+
+    for m in D do
+      if lo <= m and m <= hi and status[m] = "open" then
+        status[m] := "dead";
+      fi;
+    od;
+    if ForAll(D, m -> status[m] = "dead") then
+      return fail;
+    fi;
+  od;
+
+  # f is 1 or irreducible of degree > j
+  if Degree(f) > 0 then
+    register(f, Degree(f), 1);
+  fi;
+
+  for m in D do
+    if status[m] <> "cand" then
+      continue;
+    fi;
+    others := Filtered(found, r -> r[1] <> m);
+    c := Maximum(Concatenation([1], List(others, r -> r[2])));
     # the least a with p^a >= c
     a := LogInt(p * c - 1, p);
-    B := p^a * Lcm(Concatenation([1], List(others, f -> q^Degree(f[1]) - 1)));
+    B := p^a * Lcm(Concatenation([1], List(others, r -> q^r[1] - 1)));
 
     # x^B generates GF(q^m) if it lies in no maximal subfield GF(q^(m/r));
     # x^(q^m-1) = 1 modulo P, as P is irreducible of degree m and not x
-    P := factors[i][1] / LeadingCoefficient(factors[i][1]);
-    gamma := PowerMod(x, B mod (q^m - 1), P);
-    if ForAll(PrimeDivisors(m), r -> PowerMod(gamma, q^(m/r), P) <> gamma) then
-      return rec( P := P, B := B, gamma := gamma );
+    gamma := PowerMod(x, B mod (q^m - 1), P[m]);
+    if ForAll(PrimeDivisors(m), r -> PowerMod(gamma, q^(m/r), P[m]) <> gamma) then
+      return rec( P := P[m] / LeadingCoefficient(P[m]), B := B,
+                  gamma := gamma );
     fi;
   od;
   return fail;
