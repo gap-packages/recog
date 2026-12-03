@@ -74,9 +74,9 @@ gap> List([["SL", 5, 2], ["SL", 9, 3], ["SL", 20, 5], ["SL", 33, 4],
 >          ["SL", 40, 121], ["Sp", 10, 3], ["Sp", 20, 5], ["Sp", 30, 9]],
 >         args -> CallFuncList(CheckGoingDown, args));
 [ true, true, true, true, true, true, true, true ]
-gap> List([["SU", 7, 3], ["SU", 15, 5], ["SU", 20, 9]],
+gap> List([["SU", 7, 3], ["SU", 12, 4], ["SU", 15, 5], ["SU", 20, 9]],
 >         args -> CallFuncList(CheckGoingDown, args));
-[ true, true, true ]
+[ true, true, true, true ]
 
 # The SLPs of GoingDown and FindStdGens_SL are in the generators of <G>
 # also when they carry words in other memory generators

@@ -42,7 +42,7 @@ RECOG.GoingDownNaming := "needed";
 # step, of degree 4. Above the terminal degree, of 30290 unnamed duos 29
 # generated a proper subgroup, all for SL(n,2) and of degree 6; testing
 # those duos for irreducibility costs more than the restarts it saves.
-# Only SL, and Sp and SU with q odd, are supported so far.
+# Only SL, Sp with q odd, and SU with q0 > 2 are supported so far.
 RECOG.GoingDownParameters := function(type, q)
   local q0, m, named;
 
@@ -58,7 +58,7 @@ RECOG.GoingDownParameters := function(type, q)
                                     rec(case := "symplectic")).isSpContained = true,
                 namedDegree := 4 );
   fi;
-  if type = "SU" and IsOddInt(q) then
+  if type = "SU" and q <> 4 then
     # q = q0^2. Bodies have odd dimension.
     q0 := RootInt(q, 2);
     if q0^2 <> q then
