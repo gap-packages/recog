@@ -95,7 +95,7 @@ true
 
 # The eliminations map vectors to the basis vectors they promise, also
 # vectors with few nonzero coordinates, which take the rarer branches. For
-# orthogonal groups, Q(y) takes the place of beta(y, y)/2.
+# orthogonal groups, Q(y) takes the place of beta(y, y)/2, also for q even.
 gap> CheckEliminations := function(n, q)
 >     local f, e, R, vecs, y, b, type, form, half;
 >     f := GF(q);
@@ -104,8 +104,7 @@ gap> CheckEliminations := function(n, q)
 >                           List([2 .. n], i -> e[i] + e[1]));
 >     vecs := Filtered(vecs, y -> not IsZero(y));
 >     for type in ["Sp", "SU", "O+"] do
->         if (type = "SU" and not IsInt(Sqrt(q)))
->            or (type = "O+" and IsEvenInt(q)) then
+>         if type = "SU" and not IsInt(Sqrt(q)) then
 >             continue;
 >         fi;
 >         R := FormRootElements(type,
@@ -139,8 +138,8 @@ gap> CheckEliminations := function(n, q)
 >     od;
 >     return true;
 > end;;
-gap> ForAll([[4, 3], [6, 5], [8, 9], [4, 25], [6, 81], [4, 16], [6, 64],
->            [8, 4]],
+gap> ForAll([[4, 3], [6, 5], [8, 9], [4, 25], [6, 81], [4, 2], [6, 4],
+>            [8, 16], [4, 16], [6, 64], [8, 4]],
 >           c -> CheckEliminations(c[1], c[2]) = true);
 true
 gap> CheckExpress := function(n, q)
