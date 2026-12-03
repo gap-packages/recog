@@ -59,6 +59,23 @@ gap> List([[5,3], [5,5], [5,9], [5,27], [7,3], [7,9], [9,5], [11,3],
 >         args -> CallFuncList(CheckFindStdGens_SU, args));
 [ true, true, true, true, true, true, true, true, true, true ]
 
+# RECOG.Form_Rewrite must return an SLP in the standard generators for
+# elements of the standard copy
+gap> CheckForm_Rewrite := function(d, q)
+>     local f, W, std, G, els;
+>     f := GF(q^2);
+>     W := RECOG.Form_RewriteSetup("SU", d, f);
+>     std := RECOG.ClassicalStandardGenerators("SU", d, f);
+>     G := Group(std.all);
+>     els := Concatenation(List([1 .. 4], i -> PseudoRandom(G)), std.all,
+>                          [One(G), std.delta^std.u, std.y^std.v]);
+>     return ForAll(els, g -> ResultOfStraightLineProgram(
+>                                 RECOG.Form_Rewrite(W, g), std.all) = g);
+> end;;
+gap> ForAll([4 .. 9], d -> ForAll([3, 5, 9],
+>                                   q -> CheckForm_Rewrite(d, q)));
+true
+
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
 gap> SetInfoLevel(InfoOrb, oldOrbInfoLevel);
