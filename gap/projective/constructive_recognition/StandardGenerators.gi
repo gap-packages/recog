@@ -98,6 +98,12 @@ RECOG.ClassicalForm := function(type, d, f)
               frob := frob, field := f );
 end;
 
+# Q(<x>) for the symmetric form <form>: beta(x, x)/2 in odd
+# characteristic
+RECOG.FormQuadraticValue := function(form, x)
+  return x * form.gram * x / 2;
+end;
+
 # The restriction of <form> to the span of the rows of <M>, relative to
 # them, as a form record
 RECOG.FormRestriction := function(form, M)
