@@ -282,7 +282,8 @@ end;
 # Orthogonal, layer 1 (d even): mu mod squares and det(g) / mu^(d/2) = +-1,
 # with kernel SO Z. Layer 2: the spinor norm of lambda g, lambda^2 mu = 1,
 # with the sign making the determinant 1 for d odd; for d even it is only
-# used if -1 lies in Omega.
+# used if -1 lies in Omega. Orthogonal, q even: the Dickson invariant of
+# lambda g, which must preserve the quadratic form data.form.quad.
 RECOG.ClassicalNaturalCoset := function(data,g)
   local form,f,q,mu,z,q0,lambda,c,v;
   form := data.form;
@@ -291,6 +292,15 @@ RECOG.ClassicalNaturalCoset := function(data,g)
   mu := RECOG.SimilarityFactor(g,form);
   if mu = fail then
       return fail;
+  fi;
+  if data.type = "O" and IsEvenInt(q) then
+      g := RootFFE(f,mu^-1,2) * g;
+      if not RECOG.PreservesQuadraticForm(g,form) then
+          return fail;
+      elif RECOG.HasTrivialDicksonInvariant(g) then
+          return [0];
+      fi;
+      return [1];
   fi;
   # for SU, mu lies in GF(q0), whose elements are norms; q may be even
   if data.type = "SU" then
@@ -344,17 +354,33 @@ end;
 # return Success; return fail if all generators lie in Omega Z, and
 # NeverApplicable if some generator does not normalise Omega. In even
 # dimension PCO/POmega can be D8 (Kleidman-Liebeck, Propositions 2.7.3 and
-# 2.8.2), hence two layers.
+# 2.8.2), hence two layers. For q even, CO = O Z, as every similarity
+# factor is a square, and O/Omega has order 2.
 RECOG.ClassicalNaturalQuotient := function(ri,form,type)
-  local d,data,imgs,H,hom;
+  local d,f,data,gens,imgs,H,hom;
   d := ri!.dimension;
-  # for q even, CO = O Z, and O/Omega, given by the Dickson invariant, is
-  # not split here: generators of O^+-(d,q) outside Omega Z fall through
-  if type = "O" and IsEvenInt(Size(form.field)) then
-      return fail;
-  fi;
+  f := form.field;
   data := rec( type := type, form := form, d := d, layer := 1 );
-  if type = "Sp" then
+  if type = "O" and IsEvenInt(Size(f)) then
+      # without a common quadratic form, ClassicalNaturalForm gives up
+      gens := List(GeneratorsOfGroup(Grp(ri)), function(x)
+          local mu;
+          mu := RECOG.SimilarityFactor(x,form);
+          if mu = fail then
+              return fail;
+          fi;
+          return RootFFE(f,mu^-1,2) * x;
+      end);
+      if fail in gens then
+          return NeverApplicable;
+      fi;
+      data.form := ShallowCopy(form);
+      data.form.quad := RECOG.InvariantQuadraticForm(gens,form.gram,f);
+      if data.form.quad = fail then
+          return fail;
+      fi;
+      data.perms := [(1,2)];
+  elif type = "Sp" then
       data.perms := [(1,2)];
   elif type = "SU" then
       data.order := Gcd(d,form.frob+1);

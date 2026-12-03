@@ -359,8 +359,37 @@ gap> G := Group(List(GeneratorsOfGroup(Omega(1, 8, 4)),
 >                    x -> Z(4)^Random([0 .. 2]) * x));;
 gap> Leaf(RECOG.TestGroup(G, true, Size(Omega(1, 8, 4))))!.fhmethsel.successMethod;
 "ClassicalNatural"
-gap> Leaf(RECOG.TestGroup(GO(1, 10, 2), false, Size(GO(1, 10, 2))))!.fhmethsel.successMethod;
-"StabilizerChainProj"
+
+# For q even, GO = SO, and its quotient by Omega is the Dickson invariant;
+# CO = GO Z. The quotient node rejects elements of Sp outside GO.
+gap> for G in [GO(1, 10, 2), GO(-1, 8, 4), GO(1, 8, 8)] do
+>     Reset(GlobalMersenneTwister, 1);
+>     Reset(GlobalRandomSource, 1);
+>     G := G^PseudoRandom(GL(DimensionOfMatrixGroup(G), DefaultFieldOfMatrixGroup(G)));
+>     Print(Split(Leaf(RECOG.TestGroup(G, false, Size(G)))), "\n");
+> od;
+[ "ClassicalNatural", 2, "ClassicalNatural" ]
+[ "ClassicalNatural", 2, "ClassicalNatural" ]
+[ "ClassicalNatural", 2, "ClassicalNatural" ]
+gap> Reset(GlobalMersenneTwister, 1);;
+gap> Reset(GlobalRandomSource, 1);;
+gap> G := Group(List(GeneratorsOfGroup(GO(-1, 10, 4)),
+>                    x -> Z(4)^Random([0 .. 2]) * x));;
+gap> ri := RECOG.TestGroup(G, true, Size(GO(-1, 10, 4)));;
+gap> Split(ri);
+[ "ClassicalNatural", 2, "ClassicalNatural" ]
+gap> x := PseudoRandom(GO(-1, 10, 4));;
+gap> ForAll([Z(16) * x, ImmutableMatrix(GF(16), x)], y -> IsScalarMultiple(
+>        ResultOfStraightLineProgram(SLPforElement(ri, y), NiceGens(ri)), x));
+true
+gap> F := InvariantBilinearForm(GO(-1, 10, 4)).matrix;;
+gap> A := InvariantQuadraticForm(GO(-1, 10, 4)).matrix;;
+gap> v := First(IdentityMat(10, GF(4)), v -> IsZero(v * A * v));;
+gap> x := One(F) + TransposedMat([F * v]) * [v];;
+gap> [x * F * TransposedMat(x) = F, RECOG.PreservesQuadraticForm(x, rec(quad := A))];
+[ true, false ]
+gap> SLPforElement(ri, x);
+fail
 
 # The numbers of calls made by <find> on <G> of RECOG.ClassicalInvariantForm
 # in the degree of G, each a MeatAxe run, and of
