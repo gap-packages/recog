@@ -159,6 +159,27 @@ SLPforElementFuncsProjective.PSLd := function(ri,x)
   return slp;
 end;
 
+# The group with memory for RECOG.FindStdGens_* in ClassicalNatural: on
+# <gens> if they are the generators of <ri> scaled (<changed>), else the
+# generators of ri with memory, with the random elements of ri
+RECOG.ClassicalNaturalGroupWithMemory := function(ri,gens,changed)
+  local gm,pr;
+  if changed then
+      gm := GroupWithMemory(gens);
+      pr := ProductReplacer(GeneratorsOfGroup(gm),rec(maxdepth := 500));
+      gm!.pseudorandomfunc := [rec( func := Next, args := [pr] )];
+  else
+      # a stamp of its own, so that the first random elements are those
+      # the naming test drew
+      gm := Group(ri!.gensHmem);
+      gm!.pseudorandomfunc := [rec(func := function(ri,name,bool)
+                                      return RandomElm(ri,name,bool).el;
+                                    end,
+                            args := [ri,"ClassicalNaturalStdGens",true])];
+  fi;
+  return gm;
+end;
+
 #! @BeginChunk ClassicalNatural
 #! This method recognises <M>PSL(d,q)</M> in its natural projective
 #! representation constructively; despite its name, it recognises no other
@@ -195,7 +216,7 @@ end;
 BindRecogMethod("FindHomMethodsProjective", "ClassicalNatural",
 "check whether it is a classical group in its natural representation",
 function(ri)
-  local g,changed,classical,d,det,f,gcd,gens,gm,i,pr,q,root,std;
+  local g,changed,classical,d,det,f,gcd,gens,gm,i,q,root,std;
   g := Grp(ri);
   d := ri!.dimension;
   f := ri!.field;
@@ -227,17 +248,7 @@ function(ri)
       fi;
   od;
 
-  if changed then
-      gm := GroupWithMemory(gens);
-      pr := ProductReplacer(GeneratorsOfGroup(gm),rec(maxdepth := 500));
-      gm!.pseudorandomfunc := [rec( func := Next, args := [pr] )];
-  else
-      gm := Group(ri!.gensHmem);
-      gm!.pseudorandomfunc := [rec(func := function(ri,name,bool)
-                                      return RandomElm(ri,name,bool).el;
-                                    end,
-                            args := [ri,"ClassicalNatural",true])];
-  fi;
+  gm := RECOG.ClassicalNaturalGroupWithMemory(ri,gens,changed);
 
   if d = 2 then
       # We only have to check for (P)SL_2 since otherwise the subfield
