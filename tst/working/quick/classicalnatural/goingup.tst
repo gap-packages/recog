@@ -217,47 +217,49 @@ gap> ForAll([[2, 9, 7], [3, 5, 5], [3, 8, 3], [4, 6, 6], [5, 6, 0],
 >           c -> CallFuncList(CheckRecurrence, c));
 true
 
-# RECOG.Form_NormPreimage solves z^(q^(k/2)+1) = a in the field F[x]/(f) of
-# each irreducible factor f = f^dagger, of degree k > 1, of 20
-# characteristic polynomials from Sp(d,q), q odd, and z^2 = a for k = 1
+# RECOG.Form_NormPreimage solves z^(q^k+1) = a in the field F[x]/(f) of
+# each irreducible factor f = f^dagger of 20 characteristic polynomials
+# from SU(d,q), q odd
 gap> CheckNormPreimage := function(d, q)
->     local F, R, G, f, k, co, e, a;
->     F := GF(q);
+>     local F, R, G, f, k, co, a;
+>     F := GF(q^2);
 >     R := PolynomialRing(F, 1);
->     G := Sp(d, q);
+>     G := SU(d, q);
 >     for f in Set(Concatenation(List([1 .. 20], i -> Factors(R,
 >                  CharacteristicPolynomial(PseudoRandom(G)))))) do
 >       k := DegreeOfLaurentPolynomial(f);
 >       co := CoefficientsOfUnivariatePolynomial(f);
->       if co <> Reversed(co) / co[1] then
+>       if co <> Reversed(List(co, c -> c^q)) / co[1]^q then
 >         continue;
->       fi;
->       e := 2;
->       if k > 1 then
->         e := q^(k / 2) + 1;
 >       fi;
 >       repeat
 >         a := PowerMod(R, UnivariatePolynomial(F,
->                      List([1 .. k], i -> Random(F))), e, f);
+>                      List([1 .. k], i -> Random(F))), q^k + 1, f);
 >       until not IsZero(a);
->       if PowerMod(R, RECOG.Form_NormPreimage(R, f, a, q), e, f) <> a then
+>       if PowerMod(R, RECOG.Form_NormPreimage(R, f, a, q), q^k + 1, f)
+>          <> a then
 >         return false;
 >       fi;
 >     od;
 >     return true;
 > end;;
-gap> ForAll([[6, 3], [8, 5], [6, 7], [6, 9], [4, 17], [4, 257]],
+gap> ForAll([[7, 3], [6, 3], [8, 5], [5, 7], [6, 9], [5, 17], [3, 257]],
 >           c -> CallFuncList(CheckNormPreimage, c));
 true
 
 # RECOG.Form_IsotropicKrylovPolynomial for random c, until c is cyclic or
 # there is a polynomial p, for the isometries h and -h, where h is from
-# the group of the standard generators of Sp(d,q), q odd: for
-# e = c p(h), e, e h, ..., e h^(d/2-1) span a totally isotropic space,
-# and beta(e, e h^(d/2)) <> 0.
-gap> KrylovVector := function(h, J, F, chi)
->     local n, c, K, i, cJ, co;
+# the group of the standard generators: for e = c p(h),
+# e, e h, ..., e h^(k-1) span a totally isotropic space, and
+# beta(e, e h^k) <> 0, k = [d/2]. In odd dimension x - 1 or x + 1 divides
+# the characteristic polynomial.
+gap> KrylovVector := function(h, J, F, chi, type)
+>     local n, conj, c, K, i, cJ, co;
 >     n := NrRows(h);
+>     conj := v -> v;
+>     if type = "SU" then
+>       conj := v -> List(v, y -> y^RootInt(Size(F)));
+>     fi;
 >     repeat
 >       c := Random(F^n);
 >       K := [c];
@@ -265,20 +267,24 @@ gap> KrylovVector := function(h, J, F, chi)
 >         Add(K, K[i] * h);
 >       od;
 >       cJ := c * J;
->       co := RECOG.Form_IsotropicKrylovPolynomial(List(K, y -> cJ * y), F,
->                                                  chi, "Sp");
+>       co := RECOG.Form_IsotropicKrylovPolynomial(
+>                 List(K, y -> cJ * conj(y)), F, chi, type);
 >     until co <> fail or RankMat(K{[1 .. n]}) = n;
 >     if co = fail then
 >       return fail;
 >     fi;
 >     return co * K{[1 .. Length(co)]};
 > end;;
-gap> CheckKrylovVector := function(d, q)
->     local F, J, G, top, good, i, h, chi, e;
+gap> CheckKrylovVector := function(type, d, q)
+>     local F, form, J, G, top, good, i, h, chi, e;
 >     F := GF(q);
->     J := RECOG.ClassicalStandardForm("Sp", d, F);
->     G := Group(RECOG.ClassicalStandardGenerators("Sp", d, F).all);
->     top := d / 2;
+>     if type = "SU" then
+>       F := GF(q^2);
+>     fi;
+>     form := RECOG.ClassicalForm(type, d, F);
+>     J := form.gram;
+>     G := Group(RECOG.ClassicalStandardGenerators(type, d, F).all);
+>     top := QuoInt(d, 2);
 >     good := 0;
 >     for i in [1 .. 100] do
 >       h := PseudoRandom(G);
@@ -287,11 +293,12 @@ gap> CheckKrylovVector := function(d, q)
 >         if DegreeOfLaurentPolynomial(Gcd(chi, Derivative(chi))) > 0 then
 >           continue;
 >         fi;
->         e := KrylovVector(h, J, F, chi);
+>         e := KrylovVector(h, J, F, chi, type);
 >         if e = fail then
 >           continue;
->         elif ForAny([0 .. top - 1], j -> not IsZero(e * J * (e * h^j)))
->              or IsZero(e * J * (e * h^top)) then
+>         elif ForAny([0 .. top - 1],
+>                     j -> not IsZero(RECOG.FormValue(form, e, e * h^j)))
+>              or IsZero(RECOG.FormValue(form, e, e * h^top)) then
 >           return false;
 >         fi;
 >         good := good + 1;
@@ -302,28 +309,31 @@ gap> CheckKrylovVector := function(d, q)
 >     od;
 >     return false;
 > end;;
-gap> ForAll([[4, 3], [6, 3], [14, 3], [10, 5], [8, 9], [8, 49], [6, 257]],
+gap> ForAll([["Sp", 4, 3], ["SU", 4, 3], ["SU", 5, 3], ["Sp", 6, 3],
+>            ["Sp", 14, 3], ["Sp", 10, 5], ["Sp", 8, 9], ["Sp", 8, 49],
+>            ["Sp", 6, 257], ["SU", 6, 3], ["SU", 7, 3], ["SU", 12, 3],
+>            ["SU", 8, 5], ["SU", 9, 7], ["SU", 6, 17]],
 >           c -> CallFuncList(CheckKrylovVector, c));
 true
 
 # RECOG.Form_NormRoot for N = s s^dagger with s divisible by a factor
-# f = f^dagger of chi, from Sp(d,q), q odd, so that N is no unit:
+# f = f^dagger of chi, from SU(d,q), so that N is no unit:
 # p p^dagger = N modulo chi. Then RECOG.Form_IsotropicKrylovPolynomial for
 # c = c0 f(h), which is not cyclic: fail, or p with the conditions on
-# e = c p(h), and e, e h, ..., e h^(d/2-1) linearly independent.
+# e = c p(h), and e, e h, ..., e h^(k-1) linearly independent.
 gap> CheckNormRoot := function(d, q)
 >     local F, R, x, G, dagger, good, i, chi, f, s, N, p;
->     F := GF(q);
+>     F := GF(q^2);
 >     R := PolynomialRing(F, 1);
 >     x := IndeterminatesOfPolynomialRing(R)[1];
->     G := Group(RECOG.ClassicalStandardGenerators("Sp", d, F).all);
->     # sum_i a_i x^-i modulo chi
+>     G := Group(RECOG.ClassicalStandardGenerators("SU", d, F).all);
+>     # sum_i a_i^q x^-i modulo chi
 >     dagger := function(a, chi)
 >       local y, co;
 >       y := QuotientMod(R, One(R), x, chi);
 >       co := CoefficientsOfUnivariatePolynomial(a);
 >       return Sum([1 .. Length(co)],
->                  i -> co[i] * PowerMod(R, y, i - 1, chi), Zero(R)) mod chi;
+>                  i -> co[i]^q * PowerMod(R, y, i - 1, chi), Zero(R)) mod chi;
 >     end;
 >     good := 0;
 >     for i in [1 .. 100] do
@@ -334,7 +344,7 @@ gap> CheckNormRoot := function(d, q)
 >       f := Filtered(Factors(R, chi), function(g)
 >              local co;
 >              co := CoefficientsOfUnivariatePolynomial(g);
->              return Reversed(co) / co[1] = co;
+>              return Reversed(List(co, y -> y^q)) / co[1]^q = co;
 >            end);
 >       if Length(f) = 0 then
 >         continue;
@@ -353,16 +363,24 @@ gap> CheckNormRoot := function(d, q)
 >     od;
 >     return false;
 > end;;
-gap> ForAll([[4, 3], [6, 5], [8, 7], [6, 9], [6, 17]],
+gap> ForAll([[4, 3], [5, 3], [6, 5], [7, 7], [6, 17]],
 >           c -> CallFuncList(CheckNormRoot, c));
 true
-gap> CheckKrylovNonCyclic := function(d, q)
->     local F, J, G, top, R, i, h, chi, facs, c, K, j, cJ, co, e;
+gap> CheckKrylovNonCyclic := function(type, d, q)
+>     local F, form, J, G, top, conj, R, good, i, h, chi, facs, c, K, j, cJ,
+>           co, e;
 >     F := GF(q);
->     J := RECOG.ClassicalStandardForm("Sp", d, F);
->     G := Group(RECOG.ClassicalStandardGenerators("Sp", d, F).all);
->     top := d / 2;
+>     conj := v -> v;
+>     if type = "SU" then
+>       F := GF(q^2);
+>       conj := v -> List(v, y -> y^q);
+>     fi;
+>     form := RECOG.ClassicalForm(type, d, F);
+>     J := form.gram;
+>     G := Group(RECOG.ClassicalStandardGenerators(type, d, F).all);
+>     top := QuoInt(d, 2);
 >     R := PolynomialRing(F, 1);
+>     good := 0;
 >     for i in [1 .. 40] do
 >       h := PseudoRandom(G);
 >       chi := CharacteristicPolynomial(h);
@@ -379,21 +397,23 @@ gap> CheckKrylovNonCyclic := function(d, q)
 >         Add(K, K[j] * h);
 >       od;
 >       cJ := c * J;
->       co := RECOG.Form_IsotropicKrylovPolynomial(List(K, y -> cJ * y), F,
->                                                  chi, "Sp");
+>       co := RECOG.Form_IsotropicKrylovPolynomial(
+>                 List(K, y -> cJ * conj(y)), F, chi, type);
 >       if co = fail then
 >         continue;
 >       fi;
 >       e := co * K{[1 .. Length(co)]};
->       if ForAny([0 .. top - 1], j -> not IsZero(e * J * (e * h^j)))
->          or IsZero(e * J * (e * h^top))
+>       if ForAny([0 .. top - 1],
+>                 j -> not IsZero(RECOG.FormValue(form, e, e * h^j)))
+>          or IsZero(RECOG.FormValue(form, e, e * h^top))
 >          or RankMat(List([0 .. top - 1], j -> e * h^j)) < top then
 >         return false;
 >       fi;
+>       good := good + 1;
 >     od;
 >     return true;
 > end;;
-gap> ForAll([[8, 3], [10, 5], [6, 9]],
+gap> ForAll([["Sp", 8, 3], ["SU", 6, 3], ["SU", 7, 3]],
 >           c -> CallFuncList(CheckKrylovNonCyclic, c));
 true
 
