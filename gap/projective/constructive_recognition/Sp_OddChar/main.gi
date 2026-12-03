@@ -19,7 +19,8 @@
 # algorithm', for Sp(d,q), d >= 4 and q odd: GoingDown to Sp(8,q) if
 # d > 8, FinalDescent to Sp(4,q), and GoingUp (see GoingUp.gi).
 # [EHNPR] needs d >= 8 and leaves d = 4, 6 to other algorithms ('Small
-# degrees'); RECOG.Sp_FinalDescent accepts these degrees as well.
+# degrees'); RECOG.Sp_FinalDescent accepts these degrees as well. For q
+# even see RECOG.FindStdGens_SpEven.
 # <G> gets fresh memory unless its generators are their own memory slots
 # (see RECOG.GroupWithOwnMemory).
 # Returns a record with the following components:
@@ -34,7 +35,7 @@ RECOG.FindStdGens_Sp := function(G)
   d := DimensionOfMatrixGroup(G);
   G := RECOG.GroupWithOwnMemory(G);
   if IsEvenInt(Size(f)) then
-    ErrorNoReturn("RECOG.FindStdGens_Sp: only odd q is supported so far");
+    return RECOG.FindStdGens_SpEven(G);
   fi;
 
   if d > 8 then

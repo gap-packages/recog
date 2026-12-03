@@ -44,7 +44,6 @@ RECOG.GoingDownNaming := "needed";
 # those duos for irreducibility costs more than the restarts it saves.
 # All groups of the chain below an orthogonal group are orthogonal, of
 # either sign ([EHNPR], 'GoingDown algorithm', remark on the types).
-# Sp is supported for q odd only so far.
 RECOG.GoingDownParameters := function(type, q)
   local q0, m, named;
 
@@ -54,7 +53,12 @@ RECOG.GoingDownParameters := function(type, q)
                                     rec(case := "linear")).isSLContained = true,
                 namedDegree := 4 );
   fi;
-  if type = "Sp" and IsOddInt(q) then
+  if type = "Sp" and IsEvenInt(q) then
+    # the groups of the chain below Sp are orthogonal ([EHNPR], remark on
+    # the types), with the parameters of the orthogonal types
+    return RECOG.GoingDownParameters("O+", q);
+  fi;
+  if type = "Sp" then
     return rec( terminal := 8, minBody := 4, parity := 0,
                 hasExpectedType := H -> RecogniseClassical(H,
                                     rec(case := "symplectic")).isSpContained = true,
