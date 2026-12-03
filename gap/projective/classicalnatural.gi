@@ -253,11 +253,14 @@ RECOG.ClassicalNaturalScalar := function(type,g,form)
   return lambda * z^((q0-1) * t);
 end;
 
-# The image of <g> in N(Omega) / (Omega Z), Omega = Sp or SU, as an
-# exponent vector, or fail if g does not normalise Omega; <data> has
-# type, form, d. Sp: the similarity factor mu mod squares. SU:
-# det(lambda g) with lambda^(q0+1) mu = 1, modulo d-th powers of the
-# scalars of GU.
+# The image of <g> in an abelian section of N(Omega) / (Omega Z), as an
+# exponent vector, or fail if g does not normalise Omega; <data> has type,
+# form, d, layer. Sp: the similarity factor mu mod squares. SU: det(lambda g)
+# with lambda^(q0+1) mu = 1, modulo d-th powers of the scalars of GU.
+# Orthogonal, layer 1 (d even): mu mod squares and det(g) / mu^(d/2) = +-1,
+# with kernel SO Z. Layer 2: the spinor norm of lambda g, lambda^2 mu = 1,
+# with the sign making the determinant 1 for d odd; for d even it is only
+# used if -1 lies in Omega.
 RECOG.ClassicalNaturalCoset := function(data,g)
   local form,f,q,mu,z,q0,lambda,c,v;
   form := data.form;
@@ -275,11 +278,26 @@ RECOG.ClassicalNaturalCoset := function(data,g)
       c := LogFFE((lambda^data.d * DeterminantMat(g))^-1,z^(q0-1));
       return [c mod data.order];
   fi;
-  v := [0];
+  v := [0,0];
   if not RECOG.IsSquareFFE(mu,q) then
       v[1] := 1;
   fi;
-  return v;
+  if data.type = "Sp" then
+      return v{[1]};
+  elif data.layer = 1 then
+      if DeterminantMat(g) <> mu^(data.d/2) then
+          v[2] := 1;
+      fi;
+      return v;
+  fi;
+  lambda := RootFFE(f,mu^-1,2);
+  if lambda = fail then
+      return fail;
+  fi;
+  if not IsOne(DeterminantMat(lambda * g)) then
+      lambda := -lambda;
+  fi;
+  return [RECOG.SpinorNorm(lambda * g,form)];
 end;
 
 RECOG.HomClassicalNaturalCoset := function(data,m)
@@ -299,25 +317,35 @@ RECOG.HomClassicalNaturalCoset := function(data,m)
   return Product([1..Length(v)],i->data.perms[i]^v[i],());
 end;
 
-# If some generator of <ri> lies outside Omega Z, Omega = Sp or SU, map ri
-# onto N(Omega) / (Omega Z), see RECOG.ClassicalNaturalCoset, and return
-# Success; return fail if all generators lie in Omega Z, and
-# NeverApplicable if some generator does not normalise Omega. For q odd,
-# N(Sp) is the conformal symplectic group CSp, and CSp / (Sp Z) has order
-# 2; N(SU) / (SU Z) is cyclic of order gcd(d, q0+1).
+# If some generator of <ri> lies outside Omega Z, map ri onto an abelian
+# section of N(Omega) / (Omega Z), see RECOG.ClassicalNaturalCoset, and
+# return Success; return fail if all generators lie in Omega Z, and
+# NeverApplicable if some generator does not normalise Omega. In even
+# dimension PCO/POmega can be D8 (Kleidman-Liebeck, Propositions 2.7.3 and
+# 2.8.2), hence two layers.
 RECOG.ClassicalNaturalQuotient := function(ri,form,type)
   local d,data,imgs,H,hom;
   d := ri!.dimension;
-  if type = "O" then
-      # the overgroups of Omega are not split off yet
-      return fail;
-  fi;
-  data := rec( type := type, form := form, d := d );
+  data := rec( type := type, form := form, d := d, layer := 1 );
   if type = "Sp" then
       data.perms := [(1,2)];
   elif type = "SU" then
       data.order := Gcd(d,form.frob+1);
       data.perms := [CycleFromList([1..data.order])];
+  elif IsEvenInt(d) then
+      data.perms := [(1,2),(3,4)];
+      if ForAll(GeneratorsOfGroup(Grp(ri)),
+                x -> RECOG.ClassicalNaturalCoset(data,x) = [0,0]) then
+          # -1 lies in SO \ Omega if its spinor norm is not trivial
+          if RECOG.SpinorNorm(-One(form.gram),form) = 1 then
+              return fail;
+          fi;
+          data.layer := 2;
+          data.perms := [(1,2)];
+      fi;
+  else
+      data.layer := 2;
+      data.perms := [(1,2)];
   fi;
   imgs := List(GeneratorsOfGroup(Grp(ri)),
                x -> RECOG.HomClassicalNaturalCoset(data,x));
@@ -328,7 +356,7 @@ RECOG.ClassicalNaturalQuotient := function(ri,form,type)
       return fail;
   fi;
   Info(InfoRecog,2,"ClassicalNatural: mapping onto N(",type,")/(",type,
-       "Z), image ",imgs);
+       "Z), layer ",data.layer," image ",imgs);
   H := GroupWithGenerators(imgs);
   hom := GroupHomByFuncWithData(Grp(ri),H,RECOG.HomClassicalNaturalCoset,
                                 data);
@@ -393,8 +421,8 @@ end;
 # POmega(d,q), d even and at least 4 for Sp, at least 3 for SU (4 for
 # q0 = 2) and at least 8 for Omega, q odd for Sp and Omega, as <classical>
 # of RecogniseClassical says; <type> is "Sp", "SU" or "O", which stands
-# for all orthogonal types here. A group with generators outside Omega Z,
-# Omega = Sp or SU, is mapped onto N(Omega) / (Omega Z) by
+# for all orthogonal types here. A group with generators outside Omega Z
+# is mapped onto a section of N(Omega) / (Omega Z) by
 # RECOG.ClassicalNaturalQuotient. Otherwise the generators are scaled into
 # Sp(d,q), SU(d,q0) or Omega(d,q). That needs similarity factors that are
 # squares for Sp and Omega, determinants that scalars can bring to 1 for
