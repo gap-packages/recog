@@ -45,7 +45,7 @@ gap> ForAll([4, 6, 8, 10], d -> ForAll([3, 5, 9, 25],
 true
 
 # ClassicalNatural makes natural Sp(d,q) a PSp leaf, also with scalars on
-# the generators
+# the generators, and maps a conformal symplectic group onto C2 above it
 gap> Leaf := function(ri)
 >     if not IsLeaf(ri) then
 >         ri := ImageRecogNode(ri);
@@ -57,6 +57,12 @@ gap> Leaf(RECOG.TestGroup(S^PseudoRandom(GL(8, 3)), false, Size(S)));
 "ClassicalNatural"
 gap> G := Group(List(GeneratorsOfGroup(Sp(6, 5)), x -> Z(5)^Random([0 .. 3]) * x));;
 gap> Leaf(RECOG.TestGroup(G, true, Size(Sp(6, 5)) / 2));
+"ClassicalNatural"
+gap> F := InvariantBilinearForm(S).matrix;;
+gap> simil := First(List(Tuples([1, -1] * Z(3)^0, 8), DiagonalMat),
+>                   x -> x * F * TransposedMat(x) = -F);;
+gap> Leaf(RECOG.TestGroup(Group(Concatenation(GeneratorsOfGroup(S), [simil])),
+>                         false, 2 * Size(S)));
 "ClassicalNatural"
 
 #
