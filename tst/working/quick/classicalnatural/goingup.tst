@@ -2,8 +2,8 @@ gap> START_TEST("goingup.tst");
 gap> Reset(GlobalMersenneTwister, 1);;
 gap> Reset(GlobalRandomSource, 1);;
 
-# The root elements of RECOG.SL_RootElements are the elementary matrices
-# they name.
+# The root elements of RECOG.SL_RootElements and RECOG.Sp_RootElements
+# are the elementary matrices resp. the root elements they name.
 gap> CheckSLRoots := function(n, q)
 >     local f, Y, R, i, j, lambda, M;
 >     f := GF(q);
@@ -25,6 +25,53 @@ gap> CheckSLRoots := function(n, q)
 > end;;
 gap> ForAll([[2, 3], [3, 4], [4, 9], [5, 2], [6, 25], [7, 27]],
 >           c -> CheckSLRoots(c[1], c[2]) = true);
+true
+gap> FormRootMatrix := function(R, kind, j, lambda, n)
+>     local M, c, eps;
+>     M := MutableCopyMat(IdentityMat(n, R.f));
+>     c := R.conj(lambda);
+>     eps := R.eps;
+>     if kind = "Lf" then
+>         M[1, 2] := lambda;
+>     elif kind = "Le" then
+>         M[2, 1] := eps * lambda;
+>     elif kind = "See" then
+>         M[2, 2 * j - 1] := lambda;
+>         M[2 * j, 1] := -eps * c;
+>     elif kind = "Sff" then
+>         M[1, 2 * j] := lambda;
+>         M[2 * j - 1, 2] := -eps * c;
+>     elif kind = "M1j" then
+>         M[1, 2 * j - 1] := lambda;
+>         M[2 * j, 2] := -c;
+>     else
+>         M[2 * j - 1, 1] := lambda;
+>         M[2, 2 * j] := -c;
+>     fi;
+>     return M;
+> end;;
+gap> CheckFormRoots := function(type, n, q)
+>     local f, Y, R, J, kind, j, lambda, M;
+>     f := GF(q);
+>     Y := GeneratorsWithMemory(
+>              RECOG.ClassicalStandardGenerators(type, n, f).all);
+>     R := RECOG.Sp_RootElements(Y, n, f);
+>     J := RECOG.ClassicalStandardForm(type, n, f);
+>     for kind in ["Lf", "Le", "See", "Sff", "M1j", "Mj1"] do
+>         for j in [2 .. n / 2] do
+>             lambda := Random(f);
+>             M := FormRootMatrix(R, kind, j, lambda, n);
+>             if M * J * TransposedMat(M) <> J
+>                or StripMemory(RECOG.Form_RootElement(R, kind, j, lambda))
+>                   <> M then
+>                 return [kind, j, lambda];
+>             fi;
+>         od;
+>     od;
+>     return true;
+> end;;
+gap> ForAll([["Sp", 4, 3], ["Sp", 6, 5], ["Sp", 8, 9], ["Sp", 10, 27]],
+>           c -> CallFuncList(CheckFormRoots, c) = true);
 true
 
 # RECOG.SL_GoingUp, started from the standard generators of an
