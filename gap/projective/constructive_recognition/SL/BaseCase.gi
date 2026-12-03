@@ -21,7 +21,10 @@
 ##  scalar on a 1-space and on a hyperplane, and commutators of it and a
 ##  random conjugate generate an SL(2,q) on a 2-space, after Kantor and
 ##  Seress (see RECOG.SLn_godownfromd); RECOG.RecogniseSL2Natural finds
-##  its standard generators.
+##  its standard generators. This needs q not in [2,3,4,5,9]: for (q-1) | 8
+##  the power is scalar or, for q = 9, a scalar times a reflection, and for
+##  q = 4 it is 1 on the 1-space. For these q, constructive membership in
+##  SL(4,q) by a stabiliser chain yields the SL(2,q).
 ##
 #############################################################################
 
