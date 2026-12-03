@@ -191,6 +191,72 @@ RECOG.ClassicalNaturalScalar := function(type,g,form)
   ErrorNoReturn("RECOG.ClassicalNaturalScalar: unsupported type ",type);
 end;
 
+# The image of <g> in N(Sp) / (Sp Z), of order 2, as an exponent vector,
+# or fail if g does not normalise Sp; <data> has the form record `form`:
+# the similarity factor mu mod squares.
+RECOG.ClassicalNaturalCoset := function(data,g)
+  local form,q,mu,v;
+  form := data.form;
+  q := Size(form.field);
+  mu := RECOG.SimilarityFactor(g,form);
+  if mu = fail then
+      return fail;
+  fi;
+  v := [0];
+  if not RECOG.IsSquareFFE(mu,q) then
+      v[1] := 1;
+  fi;
+  return v;
+end;
+
+RECOG.HomClassicalNaturalCoset := function(data,m)
+  local i,mm,v;
+  i := PositionNonZeroInRow(m,1);
+  mm := m;
+  if not mm[1,i] in data.form.field then
+      mm := mm / mm[1,i];
+  fi;
+  if not IsSubset(data.form.field,FieldOfMatrixList([mm])) then
+      return fail;
+  fi;
+  v := RECOG.ClassicalNaturalCoset(data,mm);
+  if v = fail then
+      return fail;
+  fi;
+  return Product([1..Length(v)],i->data.perms[i]^v[i],());
+end;
+
+# If some generator of <ri> lies outside Sp Z, map ri onto
+# N(Sp) / (Sp Z), see RECOG.ClassicalNaturalCoset, and return Success;
+# return fail if all generators lie in Sp Z, and NeverApplicable if some
+# generator does not normalise Sp. For q odd, N(Sp) is the conformal
+# symplectic group CSp, and CSp / (Sp Z) has order 2.
+RECOG.ClassicalNaturalQuotient := function(ri,form,type)
+  local data,imgs,H,hom;
+  data := rec( form := form, perms := [(1,2)] );
+  imgs := List(GeneratorsOfGroup(Grp(ri)),
+               x -> RECOG.HomClassicalNaturalCoset(data,x));
+  if fail in imgs then
+      return NeverApplicable;
+  fi;
+  if ForAll(imgs,IsOne) then
+      return fail;
+  fi;
+  Info(InfoRecog,2,"ClassicalNatural: mapping onto N(",type,")/(",type,
+       "Z), image ",imgs);
+  H := GroupWithGenerators(imgs);
+  hom := GroupHomByFuncWithData(Grp(ri),H,RECOG.HomClassicalNaturalCoset,
+                                data);
+  SetHomom(ri,hom);
+  Setvalidatehomominput(ri,{ri,x} -> RECOG.HomClassicalNaturalCoset(data,x)
+                                     <> fail);
+  Setmethodsforimage(ri,FindHomDbPerm);
+  Setimmediateverification(ri,true);
+  AddMethod(InitialDataForKernelRecogNode(ri).hints,
+            FindHomMethodsProjective.ClassicalNatural,2000);
+  return Success;
+end;
+
 # Express an element of PSp_d as an slp in terms of the standard
 # generators of RECOG.ClassicalStandardGenerators.
 SLPforElementFuncsProjective.ClassicalForm := function(ri,x)
@@ -239,10 +305,10 @@ RECOG.ClassicalNaturalGroupWithMemory := function(ri,gens,changed)
 end;
 
 # ClassicalNatural for <ri> containing PSp(d,q), d even and at least 4, q
-# odd, as <classical> of RecogniseClassical says; <type> is "Sp". The
-# generators are scaled into Sp(d,q). That needs similarity factors that
-# are squares; for a conformal symplectic group the method does not
-# apply.
+# odd, as <classical> of RecogniseClassical says; <type> is "Sp". A group
+# with generators outside Sp Z is mapped onto N(Sp) / (Sp Z) by
+# RECOG.ClassicalNaturalQuotient. Otherwise the generators are scaled into
+# Sp(d,q), which needs similarity factors that are squares.
 RECOG.ClassicalNaturalForm := function(ri,classical,type)
   local d,f,q,form,gens,changed,i,lambda,std,m,gcd,size;
   d := ri!.dimension;
@@ -256,6 +322,11 @@ RECOG.ClassicalNaturalForm := function(ri,classical,type)
   if (q^d-1)/(q-1) <= 1000 then
       Info(InfoRecog,2,"ClassicalNatural: ",type,"(",d,",",q,") is small.");
       return TemporaryFailure;
+  fi;
+
+  i := RECOG.ClassicalNaturalQuotient(ri,form,type);
+  if i <> fail then
+      return i;
   fi;
 
   gens := ShallowCopy(GeneratorsOfGroup(Grp(ri)));

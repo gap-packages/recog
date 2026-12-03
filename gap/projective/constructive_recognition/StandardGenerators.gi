@@ -72,6 +72,9 @@ RECOG.FormConjugate := function(form, v)
   return res;
 end;
 
+# Whether the nonzero <x> in GF(<q>), q odd, is a square
+RECOG.IsSquareFFE := {x, q} -> IsOne(x^((q - 1) / 2));
+
 # The matrix which acts as <M> on the basis vectors with indices <idx> and
 # fixes the other basis vectors of GF(q)^<d>
 RECOG.EmbedBlock := function(d, f, idx, M)
