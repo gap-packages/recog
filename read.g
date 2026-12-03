@@ -56,6 +56,7 @@ ReadPackage("recog","gap/projective/almostsimple.gi");
 ReadPackage("recog","gap/projective/almostsimple/lietype.gi");
 ReadPackage("recog","gap/projective/almostsimple/hints.gi");
 ReadPackage("recog","gap/projective/classicalnatural.gi");
+ReadPackage("recog","gap/projective/constructive_recognition/StandardGenerators.gi");
 ReadPackage("recog","gap/projective/constructive_recognition/GoingDown.gi");
 ReadPackage("recog","gap/projective/constructive_recognition/SL/BaseCase.gi");
 ReadPackage("recog","gap/projective/constructive_recognition/SL/GoingUp.gi");
