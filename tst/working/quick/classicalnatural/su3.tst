@@ -49,7 +49,7 @@ gap> CheckForm_Rewrite := function(q)
 >     return ForAll(els, g -> ResultOfStraightLineProgram(
 >                                 RECOG.Form_Rewrite(W, g), std.all) = g);
 > end;;
-gap> ForAll([3, 5, 7, 9, 25, 27], CheckForm_Rewrite);
+gap> ForAll([3, 4, 5, 7, 8, 9, 16, 25, 27, 32], CheckForm_Rewrite);
 true
 
 # ClassicalNatural makes natural SU(3,q) a PSU leaf, also for small q,

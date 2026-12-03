@@ -491,9 +491,12 @@ RECOG.Form_MapToStd := function(R, y, MT...)
   fi;
 
   # y = e_1 + c f_1 has the norm nu = c^sigma + eps c, and nu/2 - c is a
-  # parameter of Lf; nu = 0 for Sp
+  # parameter of Lf; nu = 0 for Sp. For SU in characteristic 2, nu h
+  # replaces nu/2, with h = R.half of trace 1.
   nu := R.conj(y[2]) + R.eps * y[2];
-  if not IsZero(nu) then
+  if IsBound(R.half) then
+    nu := nu * R.half;
+  elif not IsZero(nu) then
     nu := nu / 2;
   fi;
   if y[2] <> nu then
@@ -547,14 +550,16 @@ RECOG.Form_MapToF1FixingE1 := function(R, y, MT...)
 end;
 
 # A z with z z^dagger = <a> in the field K = F[x]/(<f>), or fail, for
-# f = f^dagger irreducible in the polynomial ring <R> over F of odd order,
+# f = f^dagger irreducible in the polynomial ring <R> over F,
 # a^dagger = a^sigma(x^-1) with sigma: c -> c^<q0> on F (the identity for
 # q0 = |F|), and a in the fixed field L of dagger. For f = x - 1 or x + 1
 # and sigma the identity, dagger is the identity of K = F, and z is a
 # square root of a. Otherwise dagger is the Frobenius map z -> z^Q of K
-# over L, |K| = Q^2, and the norm z -> z^(Q+1) maps K^* onto L^*: z = w s
-# for a random w such that b = a / N(w) is a square of L, and s in L with
-# s^2 = b, by Tonelli-Shanks with the help of a non-square N(v) of L.
+# over L, |K| = Q^2, and the norm z -> z^(Q+1) maps K^* onto L^*:
+# - for q even, z = a^(Q/2) lies in L and has the norm z^2 = a;
+# - for q odd, z = w s for a random w such that b = a / N(w) is a square
+#   of L, and s in L with s^2 = b, by Tonelli-Shanks with the help of a
+#   non-square N(v) of L.
 RECOG.Form_NormPreimage := function(R, f, a, q0)
   local F, q, k, one, z, Q, ind, random, norm, isSquare, w, b, c, T, S, t,
         s, i, u, y;
@@ -574,6 +579,10 @@ RECOG.Form_NormPreimage := function(R, f, a, q0)
   fi;
 
   Q := RootInt(q^k);
+  if IsEvenInt(q) then
+    return PowerMod(R, a, Q / 2, f);
+  fi;
+
   ind := IndeterminateNumberOfUnivariateRationalFunction(f);
   random := {} -> UnivariatePolynomial(F, List([1 .. k], i -> Random(F)),
                                        ind);
@@ -619,7 +628,7 @@ end;
 
 # A polynomial p with p p^dagger = c <N> modulo <chi>, or fail, for
 # a^dagger = a^sigma(x^-1) with sigma: c -> c^<q0> on <F> (the identity
-# for q0 = |F|), |F| odd, chi = chi^dagger monic and squarefree,
+# for q0 = |F|), chi = chi^dagger monic and squarefree,
 # N = N^dagger, and c = 1 or a non-square of F. By the Chinese remainder
 # theorem, p is found modulo each irreducible factor f of chi:
 # - for f <> f^dagger, the monic multiple of x^deg(f) f^sigma(1/x),
@@ -687,11 +696,11 @@ end;
 # or fail. Here h is an isometry of the form beta(x, y) = x J y^(sigma T)
 # of type <type>, "Sp" or "SU", on W = GF(q)^n, n = 2m (also n = 2m + 1
 # for "SU"), over <F> (sigma the identity, resp. c -> c^q0 for
-# F = GF(q0^2)), q odd, with squarefree characteristic polynomial <chi>;
-# c is a cyclic vector of h, and <phi> the list of the beta(c, c h^i),
-# 0 <= i <= n, which gives n. Then e, e h, ..., e h^(m-1) span a totally
-# isotropic space, and for SU of even degree, where det h = 1,
-# beta(e, e h^m) has trace 0.
+# F = GF(q0^2)), q odd for "Sp", with squarefree characteristic
+# polynomial <chi>; c is a cyclic vector of h, and <phi> the list of the
+# beta(c, c h^i), 0 <= i <= n, which gives n. Then e, e h, ..., e h^(m-1)
+# span a totally isotropic space, and for SU of even degree, where
+# det h = 1, beta(e, e h^m) has trace 0.
 # With phi(a) = beta(c, c a(h)), beta(e, e h^j) = phi(N x^j) for
 # N = p p^dagger, a^dagger = a^sigma(x^-1), in A = F[x]/chi. The
 # conditions on the self-adjoint N are linear over the fixed field of
@@ -702,9 +711,9 @@ RECOG.Form_IsotropicKrylovPolynomial := function(phi, F, chi, type)
   local n, m, q, q0, ph, omega, F0, coords, M, k, nu, cands, R, x, xinv,
         a, N, p;
 
-  if not type in ["Sp", "SU"] or IsEvenInt(Size(F)) then
-    ErrorNoReturn("RECOG.Form_IsotropicKrylovPolynomial: only Sp and SU ",
-                  "with q odd are supported so far");
+  if not type in ["Sp", "SU"] or (type = "Sp" and IsEvenInt(Size(F))) then
+    ErrorNoReturn("RECOG.Form_IsotropicKrylovPolynomial: only Sp with q ",
+                  "odd and SU are supported so far");
   fi;
   n := Length(phi) - 1;
   m := n / 2;
