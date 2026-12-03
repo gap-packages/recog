@@ -475,7 +475,7 @@ end;
 
 # ClassicalNatural for <ri> containing PSp(d,q), PSU(d,q0) or
 # POmega(d,q), d even and at least 4 for Sp, at least 3 for SU (4 for
-# q0 = 2) and at least 7 for Omega, q odd for Omega of odd degree, as
+# q0 = 2) and at least 5 for Omega, q odd for Omega of odd degree, as
 # <classical> of RecogniseClassical says; <type> is "Sp", "SU"
 # or "O", which stands for all orthogonal types here. A group with
 # generators outside Omega Z is mapped onto a section of
@@ -691,7 +691,7 @@ function(ri)
       return RECOG.ClassicalNaturalForm(ri,classical,"Sp");
   elif classical.isSUContained = true and (d >= 4 or (d = 3 and q <> 4)) then
       return RECOG.ClassicalNaturalForm(ri,classical,"SU");
-  elif classical.isOmegaContained = true and d >= 7
+  elif classical.isOmegaContained = true and d >= 5
        and (IsOddInt(q) or IsEvenInt(d)) then
       return RECOG.ClassicalNaturalForm(ri,classical,"O");
   fi;
