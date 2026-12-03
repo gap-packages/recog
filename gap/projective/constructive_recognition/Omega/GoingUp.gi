@@ -125,11 +125,12 @@ RECOG.Omega_GoingUpPowers := {d, q} -> QuoInt(d * q^4, 3 * (q^4 - 1))
 #  - `basis`: a standard basis, as a matrix, whose first vector is ep and
 #    relative to which c = g rho_1 rho_2 is the standard generator v
 RECOG.Omega_GoingUpCycle := function(f, type, g, form, ep)
-  local q, p, d, r, m, J, Q, beta, X, rhoApply, eps, x, i, E0, K, T, w, res,
-        first, lam, u, z, y, c0, D, A1, basis1, phi, t, mu, siegels,
-        c1, orb, a, B, solver, f0, dual, fv, s, A, CM, M1, taus, th, sol, A2,
-        GA, a0, next, sg, XX, AA, S, delta, half, sv, tau, basis, aniso,
-        fvc, ws, Yv, C, Psi, ell, fp, c, fg, eqs, cheap, standard;
+  local q, p, d, r, m, J, Q, beta, X, siegel, rhoApply, rhoApplyMat, eps, x,
+        i, E0, K, T, w, res, first, lam, u, z, y, c0, D, A1, basis1, phi, t,
+        mu, rho1, rho2, s, addSiegel, c1, c1Mat, orb, a, B, BJ, heads, cols,
+        Fc, f0, f0J, f0Q, dual, fv, A, CM, M1, taus, th, sol, A2, GA, a0, P,
+        next, sg, XX, AA, S, delta, half, sv, tau, basis, aniso, fvc, ws, Yv,
+        C, Psi, ell, fp, c, fg, eqs, cheap, standard, perp;
 
   q := Size(f);
   p := Characteristic(f);
@@ -145,10 +146,24 @@ RECOG.Omega_GoingUpCycle := function(f, type, g, form, ep)
   Q := v -> RECOG.FormQuadraticValue(form, v);
   beta := {v, w} -> v * J * w;
   X := Indeterminate(f);
-  # x rho(u, z)
-  rhoApply := {u, z, v} -> v + beta(v, z) * u - beta(v, u) * (z + Q(z) * u);
+  # x rho(u, z) = x + beta(x, z) u - beta(x, u) (z + Q(z) u), with J u^T,
+  # J z^T and z + Q(z) u computed once per Siegel transformation, so that
+  # applying it costs two dot products
+  siegel := {u, z} -> rec( u := u, Ju := J * u, Jz := J * z,
+                           zz := z + Q(z) * u );
+  rhoApply := {R, v} -> v + (v * R.Jz) * R.u - (v * R.Ju) * R.zz;
+  # the same for the rows of a matrix
+  rhoApplyMat := {R, V} -> V + TransposedMat([V * R.Jz, -(V * R.Ju)])
+                                * [R.u, R.zz];
   eps := (-One(f))^(m - 1);
   cheap := fail;
+  # the vectors orthogonal to those in the list L; TransposedMat of a list
+  # of compressed vectors is uncompressed, and NullspaceMat is slow on it
+  perp := function(L)
+    L := ShallowCopy(L);
+    ConvertToMatrixRep(L, q);
+    return NullspaceMat(J * TransposedMat(L));
+  end;
 
   # x[i + 1] = ep g^i
   x := [ep];
@@ -161,7 +176,7 @@ RECOG.Omega_GoingUpCycle := function(f, type, g, form, ep)
     # u, z with rho(u, z) fixing D = <ep g, ..., ep g^(m-2)> and mapping
     # the dual basis of E g / D to w and -ep
     E0 := x{[1 .. m - 1]};
-    K := NullspaceMat(J * TransposedMat(E0));
+    K := perp(E0);
     T := BaseSteinitzVectors(K, E0).factorspace;
     # the two singular lines <w>, <w'> of E_0^perp / E_0
     if IsZero(Q(T[2])) then
@@ -229,7 +244,7 @@ RECOG.Omega_GoingUpCycle := function(f, type, g, form, ep)
     # otherwise u, z and k = g rho(u, z) of the construction above for w,
     # and the coefficient of ep in ep k^m relative to the ep k^i
     first := function(w)
-      local Yv, C, u, z, orb, i;
+      local Yv, C, u, z, R, orb, i;
       Yv := [x[m], w * g];
       C := [ep, w] * J * TransposedMat(Yv);
       if RankMat(C) < 2 then
@@ -238,9 +253,10 @@ RECOG.Omega_GoingUpCycle := function(f, type, g, form, ep)
       Yv := TransposedMat(C^-1) * Yv;
       u := w - Yv[1];
       z := ep + Yv[2];
+      R := siegel(u, z);
       orb := [ep];
       for i in [2 .. m + 1] do
-        orb[i] := rhoApply(u, z, orb[i - 1] * g);
+        orb[i] := rhoApply(R, orb[i - 1] * g);
       od;
       if RankMat(orb{[1 .. m]}) < m then
         return fail;
@@ -274,7 +290,7 @@ RECOG.Omega_GoingUpCycle := function(f, type, g, form, ep)
     y := x[m + 1];
     c0 := beta(ep, y);
     D := x{[2 .. m]};
-    K := NullspaceMat(J * TransposedMat(Concatenation(D, [ep, y])));
+    K := perp(Concatenation(D, [ep, y]));
     A1 := BaseSteinitzVectors(K, D).factorspace;
     if Length(A1) <> r or IsZero(c0) then
       return "no anisotropic complement";
@@ -298,16 +314,17 @@ RECOG.Omega_GoingUpCycle := function(f, type, g, form, ep)
     z := (y - eps * ep) / c0;
   fi;
 
-  # c1 = g rho(u, z) rho(ep, s_1) ... rho(ep, s_k), applied to vectors
-  siegels := [];
-  c1 := function(v)
-    local sg;
-    v := rhoApply(u, z, v * g);
-    for sg in siegels do
-      v := rhoApply(ep, sg, v);
-    od;
-    return v;
+  # c1 = g rho(u, z) rho(ep, s_1) ... rho(ep, s_k) = g rho(u, z) rho(ep, s),
+  # s = s_1 + ... + s_k, as the s_i are orthogonal to ep
+  rho1 := siegel(u, z);
+  s := Zero(ep);
+  rho2 := siegel(ep, s);
+  addSiegel := function(si)
+    s := s + si;
+    rho2 := siegel(ep, s);
   end;
+  c1 := v -> rhoApply(rho2, rhoApply(rho1, v * g));
+  c1Mat := V -> rhoApplyMat(rho2, rhoApplyMat(rho1, V * g));
 
   # the companion basis b_i of E for k = g rho(u, z), a totally singular
   # dual F, and rho(ep, s), which corrects k on E to the signed cycle
@@ -327,30 +344,56 @@ RECOG.Omega_GoingUpCycle := function(f, type, g, form, ep)
     Add(B, c1(B[i]) - a[m - i + 1] * ep);
   od;
   lam := Concatenation([Zero(f)], List([1 .. m - 1], i -> -a[m - i + 1]));
-  solver := RECOG.GoingUpSolver(TransposedMat(List(B, v -> v * J)));
-  f0 := List(IdentityMat(m, f), solver);
-  # a totally singular dual of E = <B> from vectors f0 with
-  # beta(B_i, f0_j) = delta_ij
-  dual := function(B, f0)
-    local Gr;
-    Gr := f0 * J * TransposedMat(f0);
+  ConvertToMatrixRep(B, q);
+
+  # vectors f0 with beta(B_i, f0_j) = delta_ij, supported on m columns of
+  # B J at which it is invertible, with f0 J and, for q even, f0 R, R the
+  # matrix of Q
+  BJ := B * J;
+  heads := SemiEchelonMat(BJ).heads;
+  cols := Filtered([1 .. d], k -> heads[k] > 0);
+  Fc := TransposedMat(BJ{[1 .. m]}{cols})^-1;
+  f0 := NullMat(d, m, f);
+  f0{cols} := TransposedMat(Fc);
+  f0 := TransposedMat(f0);
+  ConvertToMatrixRep(f0, q);
+  f0J := Fc * J{cols};
+  f0Q := fail;
+  if p = 2 then
+    f0Q := Fc * form.quad{cols};
+  fi;
+  # a totally singular dual of E = <B> from these
+  dual := function(f0, f0J, f0Q)
+    local Gr, L, i, j;
     if p > 2 then
-      return List([1 .. Length(f0)], j -> f0[j] - Gr[j] * B / 2);
+      return f0 - (f0J * TransposedMat(f0)) * B * Inverse(2 * One(f));
     fi;
-    return List([1 .. Length(f0)], j -> f0[j] + Q(f0[j]) * B[j]
-                + Sum([1 .. j - 1], i -> Gr[j][i] * B[i], Zero(f0[j])));
+    # f0_j + Q(f0_j) B_j + sum_(i < j) beta(f0_j, f0_i) B_i
+    Gr := f0Q * TransposedMat(f0);
+    L := NullMat(m, m, f);
+    for j in [1 .. m] do
+      L[j][j] := Gr[j][j];
+      for i in [1 .. j - 1] do
+        L[j][i] := Gr[j][i] + Gr[i][j];
+      od;
+    od;
+    return f0 + L * B;
   end;
-  fv := dual(B, f0);
-  s := lam * fv;
-  Add(siegels, s);
+  fv := dual(f0, f0J, f0Q);
+  addSiegel(lam * fv);
   Assert(1, ForAll([1 .. m - 1], i -> c1(B[i]) = B[i + 1])
             and c1(B[m]) = eps * B[1]);
 
   A2 := [];
   if r > 0 then
     # A_2, with a c = a + tau(a) b_1, from theta(a) = psi(a) (c - 1) +
-    # tau(a) b_1, and a_0 with beta(a, a_0) = tau(a)
-    A := NullspaceMat(J * TransposedMat(Concatenation(B, fv)));
+    # tau(a) b_1, and a_0 with beta(a, a_0) = tau(a); A = <B, fv>^perp is
+    # the projection of A_1 unless A_1 meets <B, fv>
+    A := A1 - (A1 * J * TransposedMat(fv)) * B
+         - (A1 * J * TransposedMat(B)) * fv;
+    if RankMat(A) < r then
+      A := perp(Concatenation(B, fv));
+    fi;
     CM := NullMat(m, m, f);
     for i in [1 .. m - 1] do
       CM[i][i + 1] := One(f);
@@ -369,11 +412,16 @@ RECOG.Omega_GoingUpCycle := function(f, type, g, form, ep)
     od;
     GA := (A2 * J * TransposedMat(A2))^-1;
     a0 := (taus * GA) * A2;
-    Add(siegels, -a0);
+    addSiegel(-a0);
     Assert(1, ForAll(A2, v -> c1(v) = v));
     # a totally singular dual of E in A_2^perp
-    f0 := f0 - (f0 * J * TransposedMat(A2)) * GA * A2;
-    fv := dual(B, f0);
+    P := (f0J * TransposedMat(A2)) * GA;
+    f0 := f0 - P * A2;
+    f0J := f0J - P * (A2 * J);
+    if p = 2 then
+      f0Q := f0Q - P * (A2 * form.quad);
+    fi;
+    fv := dual(f0, f0J, f0Q);
   fi;
 
   # the shear of the dual basis: f_i c = s_i f_(i+1) +
@@ -383,8 +431,8 @@ RECOG.Omega_GoingUpCycle := function(f, type, g, form, ep)
   next := i -> i mod m + 1;
   sg := ListWithIdenticalEntries(m, One(f));
   sg[m] := eps;
-  fvc := List(fv, c1);
-  XX := List([1 .. m], i -> (fvc[i] - sg[i] * fv[next(i)]) * J)
+  fvc := c1Mat(fv);
+  XX := (fvc - List([1 .. m], i -> sg[i] * fv[next(i)])) * J
         * TransposedMat(fv);
   AA := List([1 .. m], i -> List([1 .. m], j -> sg[j] * XX[i][next(j)]));
   S := NullMat(m, m, f);
@@ -411,9 +459,9 @@ RECOG.Omega_GoingUpCycle := function(f, type, g, form, ep)
       fi;
     od;
   od;
-  fv := List([1 .. m], i -> fv[i] + S[i] * B);
+  fv := fv + S * B;
   y := fv[1] - eps * c1(fv[m]);
-  Add(siegels, -y);
+  addSiegel(-y);
 
   basis := [];
   for i in [1 .. m] do
@@ -435,11 +483,11 @@ RECOG.Omega_GoingUpCycle := function(f, type, g, form, ep)
   standard := RECOG.ClassicalForm(type, d, f);
   if basis * J * TransposedMat(basis) <> standard.gram
      or (p = 2 and List(basis, Q) <> DiagonalOfMat(standard.quad))
-     or List(basis, c1)
+     or c1Mat(basis)
         <> RECOG.ClassicalStandardGenerators(type, d, f).v * basis then
     return "cycle basis check failed";
   fi;
-  res := rec( u := u, z := z, s := Sum(siegels), basis := basis );
+  res := rec( u := u, z := z, s := s, basis := basis );
   if cheap <> fail then
     res.mu := cheap.mu;
   fi;
