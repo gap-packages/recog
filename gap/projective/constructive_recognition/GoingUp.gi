@@ -11,7 +11,8 @@
 ##
 ##
 ##  The parts of the GoingUp for classical groups in their natural
-##  representation (see SL/GoingUp.gi and Sp_OddChar/GoingUp.gi) which
+##  representation (see SL/GoingUp.gi and the files of that name for
+##  the other types) which
 ##  the types share, and which the rewriting of SL/Rewrite.gi and
 ##  Rewrite.gi uses as well: words for root elements and their products, the eliminations for
 ##  the types with a form, and the isotropic Krylov vectors of the cycles.
@@ -199,23 +200,25 @@ end;
 
 #############################################################################
 ##
-##  Root elements and eliminations for the types with a form, so far Sp.
+##  Root elements and eliminations for the types with a form, so far Sp
+##  and SU.
 ##
 ##  Vectors are rows of coordinates relative to a standard basis
 ##  (e_1, f_1, ..., e_m, f_m), so e_i and f_i have the indices 2i-1 and 2i.
-##  beta is the form of RECOG.ClassicalStandardForm, beta(x, y) = x J y^sigma,
-##  with beta(y, x) = eps beta(x, y)^sigma; for Sp, sigma is the identity
-##  and eps = beta(f_i, e_i) = -1. For isotropic w, T(w, lambda) denotes
-##  the transvection x -> x + lambda * beta(x, w) * w, an isometry if
-##  lambda^sigma = -eps * lambda.
+##  beta is the form of RECOG.ClassicalForm, beta(x, y) = x J y^sigma, with
+##  sigma the identity for Sp and the involution c -> c^q0 of GF(q0^2) for
+##  SU, and eps = beta(f_i, e_i) is -1 for Sp and 1 for SU. For isotropic
+##  w, T(w, lambda) denotes the transvection
+##  x -> x + lambda * beta(x, w) * w, an isometry if
+##  lambda^sigma = -eps * lambda, that is, for SU if lambda has trace 0.
 ##
 ##  [EHNPR] (see GoingDown.gi) obtains words in standard generators Y for
 ##  elements of CL(n,q), such as the conjugators and transvections in
 ##  'Constructing the enlarged group', by constructive membership testing
 ##  (Costi, PhD thesis, Queen Mary, University of London, 2009). Here they
-##  are products of the root elements of RECOG.Sp_RootElements and of a
-##  torus element, found by elimination, which yields each word together
-##  with its matrix.
+##  are products of the root elements of RECOG.Sp_RootElements resp.
+##  RECOG.SU_RootElements and of a torus element, found by elimination,
+##  which yields each word together with its matrix.
 ##
 ##  The record R of root elements of CL(n,q), as words in standard
 ##  generators Y, has the following components:

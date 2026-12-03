@@ -2,8 +2,9 @@ gap> START_TEST("goingup.tst");
 gap> Reset(GlobalMersenneTwister, 1);;
 gap> Reset(GlobalRandomSource, 1);;
 
-# The root elements of RECOG.SL_RootElements and RECOG.Sp_RootElements
-# are the elementary matrices resp. the root elements they name.
+# The root elements of RECOG.SL_RootElements, RECOG.Sp_RootElements and
+# RECOG.SU_RootElements are the elementary matrices resp. the root
+# elements they name.
 gap> CheckSLRoots := function(n, q)
 >     local f, Y, R, i, j, lambda, M;
 >     f := GF(q);
@@ -50,18 +51,30 @@ gap> FormRootMatrix := function(R, kind, j, lambda, n)
 >     fi;
 >     return M;
 > end;;
+gap> FormRootElements := function(type, Y, n, f)
+>     if type = "Sp" then
+>         return RECOG.Sp_RootElements(Y, n, f);
+>     fi;
+>     return RECOG.SU_RootElements(Y, n, f);
+> end;;
 gap> CheckFormRoots := function(type, n, q)
->     local f, Y, R, J, kind, j, lambda, M;
+>     local f, Y, R, form, kind, j, c, lambda, M;
 >     f := GF(q);
 >     Y := GeneratorsWithMemory(
 >              RECOG.ClassicalStandardGenerators(type, n, f).all);
->     R := RECOG.Sp_RootElements(Y, n, f);
->     J := RECOG.ClassicalStandardForm(type, n, f);
->     for kind in ["Lf", "Le", "See", "Sff", "M1j", "Mj1"] do
+>     R := FormRootElements(type, Y, n, f);
+>     form := RECOG.ClassicalForm(type, n, f);
+>     for kind in Filtered(["Lf", "Le", "See", "Sff", "M1j", "Mj1"],
+>                          k -> IsBound(R.(k))) do
 >         for j in [2 .. n / 2] do
->             lambda := Random(f);
+>             # the parameters of Lf and Le satisfy lambda^sigma = -eps lambda
+>             c := Random(f);
+>             lambda := c;
+>             if kind in ["Lf", "Le"] then
+>                 lambda := c - R.eps * R.conj(c);
+>             fi;
 >             M := FormRootMatrix(R, kind, j, lambda, n);
->             if M * J * TransposedMat(M) <> J
+>             if RECOG.FormGram(form, M) <> form.gram
 >                or StripMemory(RECOG.Form_RootElement(R, kind, j, lambda))
 >                   <> M then
 >                 return [kind, j, lambda];
@@ -70,34 +83,50 @@ gap> CheckFormRoots := function(type, n, q)
 >     od;
 >     return true;
 > end;;
-gap> ForAll([["Sp", 4, 3], ["Sp", 6, 5], ["Sp", 8, 9], ["Sp", 10, 27]],
+gap> ForAll([["Sp", 4, 3], ["Sp", 6, 5], ["Sp", 8, 9], ["Sp", 10, 27],
+>            ["SU", 4, 9], ["SU", 6, 25], ["SU", 8, 81], ["SU", 4, 729]],
 >           c -> CallFuncList(CheckFormRoots, c) = true);
 true
 
 # The eliminations map vectors to the basis vectors they promise, also
 # vectors with few nonzero coordinates, which take the rarer branches.
 gap> CheckEliminations := function(n, q)
->     local f, e, R, vecs, y, b;
+>     local f, e, R, vecs, y, b, type, form, half;
 >     f := GF(q);
 >     e := IdentityMat(n, f);
 >     vecs := Concatenation(e, List([1 .. 20], i -> Random(f^n)),
 >                           List([2 .. n], i -> e[i] + e[1]));
 >     vecs := Filtered(vecs, y -> not IsZero(y));
->     R := RECOG.Sp_RootElements(GeneratorsWithMemory(
->              RECOG.ClassicalStandardGenerators("Sp", n, f).all), n, f);
->     for y in vecs do
->         b := RECOG.Form_MapToStd(R, y);
->         if y * b.mat <> e[1] or StripMemory(b.word) <> b.mat then
->             return y;
+>     for type in ["Sp", "SU"] do
+>         if type = "SU" and not IsInt(Sqrt(q)) then
+>             continue;
 >         fi;
->         # an isotropic vector with beta(e_1, y) = 1
->         y := ShallowCopy(y);
->         y[2] := One(f);
->         b := RECOG.Form_MapToF1FixingE1(R, y);
->         if y * b.mat <> e[2] or e[1] * b.mat <> e[1]
->            or StripMemory(b.word) <> b.mat then
->             return ["fixing e_1", y];
+>         R := FormRootElements(type,
+>                  GeneratorsWithMemory(
+>                      RECOG.ClassicalStandardGenerators(type, n, f).all),
+>                  n, f);
+>         form := RECOG.ClassicalForm(type, n, f);
+>         half := y -> RECOG.FormValue(form, y, y) * RECOG.FormHalf(form);
+>         if type = "Sp" then
+>             half := y -> Zero(f);
 >         fi;
+>         for y in vecs do
+>             b := RECOG.Form_MapToStd(R, y);
+>             if y * b.mat <> e[1] + half(y) * e[2]
+>                or StripMemory(b.word) <> b.mat then
+>                 return [type, y];
+>             fi;
+>             # an isotropic vector with beta(e_1, y) = 1
+>             y := ShallowCopy(y);
+>             y[1] := Zero(f);
+>             y[2] := One(f);
+>             y[1] := -half(y);
+>             b := RECOG.Form_MapToF1FixingE1(R, y);
+>             if y * b.mat <> e[2] or e[1] * b.mat <> e[1]
+>                or StripMemory(b.word) <> b.mat then
+>                 return [type, "fixing e_1", y];
+>             fi;
+>         od;
 >     od;
 >     return true;
 > end;;
@@ -194,6 +223,54 @@ gap> ForAll([1 .. 2 * RECOG.Sp_GoingUpCheapTries + 3], function(n)
 > end);
 true
 gap> RECOG.Sp_GoingUpData := data;;
+
+# RECOG.SU_GoingUp does the same from SU(4,q0), q = q0^2
+gap> CheckSUGoingUp := function(d, q)
+>     local f, B, init, std, gens, G, res;
+>     f := GF(q);
+>     B := RandomInvertibleMat(d, f);
+>     init := List(RECOG.ClassicalStandardGenerators("SU", 4, f).all,
+>                  x -> B^-1 * RECOG.GoingUpEmbed(x, d, f) * B);
+>     std := RECOG.ClassicalStandardGenerators("SU", d, f).all;
+>     gens := Concatenation(init, List(std, x -> B^-1 * x * B));
+>     G := GroupWithMemory(Group(gens));
+>     if d > 4 then
+>         B := MutableCopyMat(B);
+>         B[5] := Z(q) * B[5];
+>     fi;
+>     res := RECOG.SU_GoingUp(G,
+>                rec( slp := StraightLineProgram(
+>                                [List([1 .. Length(init)], i -> [i, 1])],
+>                                Length(gens)),
+>                     bas := B, n := 4 ));
+>     return List(ResultOfStraightLineProgram(res.slp, gens),
+>                 x -> res.bas * x * res.bas^-1) = std;
+> end;;
+gap> ForAll([[4, 9], [6, 9], [8, 9], [10, 9], [12, 25], [14, 9], [20, 9],
+>            [30, 9], [8, 49], [6, 81], [6, 121], [6, 729]],
+>           c -> CallFuncList(CheckSUGoingUp, c));
+true
+gap> ForAll([[5, 9], [7, 9], [9, 9], [11, 25], [13, 9], [21, 9], [31, 9],
+>            [7, 49], [5, 81], [5, 121], [5, 729]],
+>           c -> CallFuncList(CheckSUGoingUp, c));
+true
+
+# also if it has to try all the g h, and another random g
+gap> data := RECOG.SU_GoingUpData;;
+gap> skip := 0;;
+gap> RECOG.SU_GoingUpData := function(arg)
+>     skip := skip - 1;
+>     if skip >= 0 then
+>         return "skipped";
+>     fi;
+>     return CallFuncList(data, arg);
+> end;;
+gap> ForAll([1 .. 2 * RECOG.SU_GoingUpCheapTries + 3], function(n)
+>     skip := n;
+>     return CheckSUGoingUp(8 + n mod 2, 9);
+> end);
+true
+gap> RECOG.SU_GoingUpData := data;;
 
 # RECOG.MinimalPolynomialOfSequence finds the recurrence of order L which
 # gives 2n terms from the start 0, ..., 0, 1
