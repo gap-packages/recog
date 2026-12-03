@@ -74,6 +74,37 @@ gap> ForAll([["Sp", 4, 3], ["Sp", 6, 5], ["Sp", 8, 9], ["Sp", 10, 27]],
 >           c -> CallFuncList(CheckFormRoots, c) = true);
 true
 
+# The eliminations map vectors to the basis vectors they promise, also
+# vectors with few nonzero coordinates, which take the rarer branches.
+gap> CheckEliminations := function(n, q)
+>     local f, e, R, vecs, y, b;
+>     f := GF(q);
+>     e := IdentityMat(n, f);
+>     vecs := Concatenation(e, List([1 .. 20], i -> Random(f^n)),
+>                           List([2 .. n], i -> e[i] + e[1]));
+>     vecs := Filtered(vecs, y -> not IsZero(y));
+>     R := RECOG.Sp_RootElements(GeneratorsWithMemory(
+>              RECOG.ClassicalStandardGenerators("Sp", n, f).all), n, f);
+>     for y in vecs do
+>         b := RECOG.Form_MapToStd(R, y);
+>         if y * b.mat <> e[1] or StripMemory(b.word) <> b.mat then
+>             return y;
+>         fi;
+>         # an isotropic vector with beta(e_1, y) = 1
+>         y := ShallowCopy(y);
+>         y[2] := One(f);
+>         b := RECOG.Form_MapToF1FixingE1(R, y);
+>         if y * b.mat <> e[2] or e[1] * b.mat <> e[1]
+>            or StripMemory(b.word) <> b.mat then
+>             return ["fixing e_1", y];
+>         fi;
+>     od;
+>     return true;
+> end;;
+gap> ForAll([[4, 3], [6, 5], [8, 9], [4, 25], [6, 81]],
+>           c -> CheckEliminations(c[1], c[2]) = true);
+true
+
 # RECOG.SL_GoingUp, started from the standard generators of an
 # embedded SL(2,q), returns words for the standard generators of SL(d,q)
 # relative to the basis it returns.
