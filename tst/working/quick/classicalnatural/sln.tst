@@ -37,6 +37,24 @@ gap> ForAll(Concatenation(Filtered([2 .. 32], IsPrimePowerInt),
 >           q -> CheckFindStdGens_SL(3, FactorsInt(q)[1], Length(FactorsInt(q))) = true);
 true
 
+# RECOG.SL_Rewrite must return an SLP in the standard generators for
+# elements of the standard copy, including those that fix v_1 up to a
+# scalar, which need the helper index next
+gap> CheckSL_Rewrite := function(d, q)
+>     local f, W, std, G, els;
+>     f := GF(q);
+>     W := RECOG.SL_RewriteSetup(d, f);
+>     std := RECOG.ClassicalStandardGenerators("SL", d, f).all;
+>     G := Group(std);
+>     els := Concatenation(List([1 .. 5], i -> PseudoRandom(G)), std,
+>                [One(G), DiagonalMat(Concatenation([Z(q), Z(q)^-1],
+>                                                   List([3 .. d], i -> One(f))))]);
+>     return ForAll(els,
+>                   g -> ResultOfStraightLineProgram(RECOG.SL_Rewrite(W, g), std) = g);
+> end;;
+gap> ForAll([2 .. 8], d -> ForAll([2, 3, 4, 5, 9], q -> CheckSL_Rewrite(d, q)));
+true
+
 # ClassicalNatural makes SL(3,q) with more than 1000 projective points a
 # PSLd leaf: for SL(3,q) and GL(3,q) as matrix and as projective groups,
 # with scalars on the generators, and with the scalars as a subgroup

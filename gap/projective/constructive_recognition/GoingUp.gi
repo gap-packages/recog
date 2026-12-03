@@ -13,8 +13,9 @@
 ##
 ##
 ##  The parts of the GoingUp for classical groups in their natural
-##  representation (see SL/GoingUp.gi) which do not depend on the type:
-##  words for root elements.
+##  representation (see SL/GoingUp.gi) which do not depend on the type,
+##  and which the rewriting of SL/Rewrite.gi uses as well: words for root
+##  elements and their products.
 ##
 #############################################################################
 
@@ -130,4 +131,69 @@ RECOG.GoingUpRootWordCode := function(table, basis, lambda, one)
     table.words.(code) := res;
   fi;
   return [table.words.(code), code];
+end;
+
+# The number b of consecutive slots per block of RECOG.GoingUpProduct in
+# degree <n> over GF(<q>), with <k> parameters per slot: the q^(b k)
+# products of a block must be few against the about n products on the
+# same root elements. b = 0 turns the sharing off. Measured for q = 3, 9,
+# 121 and n up to 1000.
+RECOG.GoingUpBlockSize := {n, q, k} -> LogInt(n, q^k);
+
+# A product of root words, built factor by factor, which shares the
+# products of blocks of consecutive factors with all products built on
+# the same <trie>, a record rec( next := rec() ) kept by the caller, as
+# the four Russians method shares partial sums: the factors of a block
+# follow a path of trie nodes, each holding the product so far, so a
+# block met before costs one multiplication. A factor is given by its
+# block number, an integer key unique for it among the root elements on
+# the trie, and its word; the product starts with <one>, and factors
+# identical to <one> are left out.
+# `mul(block, key, y)` multiplies by y in that block, `mulPlain(y)` by y
+# outside any block, and `word()` returns the product.
+RECOG.GoingUpProduct := function(trie, one)
+  local word, node, block, times, flush;
+
+  word := one;
+  node := fail;
+  block := fail;
+  times := function(y)
+    if IsIdenticalObj(y, one) then
+      return;
+    elif IsIdenticalObj(word, one) then
+      word := y;
+    else
+      word := word * y;
+    fi;
+  end;
+  flush := function()
+    if node <> fail then
+      times(node.word);
+      node := fail;
+    fi;
+  end;
+  return rec(
+    mul := function(blk, key, y)
+      if node = fail or blk <> block then
+        flush();
+        node := trie;
+        block := blk;
+      fi;
+      if not IsBound(node.next.(key)) then
+        if IsIdenticalObj(node, trie) then
+          node.next.(key) := rec( word := y, next := rec() );
+        else
+          node.next.(key) := rec( word := node.word * y, next := rec() );
+        fi;
+      fi;
+      node := node.next.(key);
+    end,
+    mulPlain := function(y)
+      flush();
+      times(y);
+    end,
+    word := function()
+      flush();
+      return word;
+    end );
 end;
