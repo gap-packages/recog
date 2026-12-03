@@ -340,9 +340,9 @@ RECOG.ClassicalNaturalGroupWithMemory := function(ri,gens,changed)
 end;
 
 # ClassicalNatural for <ri> containing PSp(d,q) or PSU(d,q0), d even and
-# at least 4 for Sp, at least 3 for SU, q odd for Sp and q0 > 2 for SU,
-# as <classical> of RecogniseClassical says; <type> is "Sp" or "SU". A group with
-# generators outside Omega Z, Omega = Sp or SU, is mapped onto
+# at least 4 for Sp, at least 3 for SU (4 for q0 = 2), q odd for Sp, as
+# <classical> of RecogniseClassical says; <type> is "Sp" or "SU". A group
+# with generators outside Omega Z, Omega = Sp or SU, is mapped onto
 # N(Omega) / (Omega Z) by RECOG.ClassicalNaturalQuotient. Otherwise the
 # generators are scaled into Sp(d,q) or SU(d,q0). That needs similarity
 # factors that are squares for Sp, and determinants that scalars can
@@ -462,10 +462,10 @@ function(ri)
   # First check whether we are applicable:
   classical := RecogniseClassical(g);
   # Sp(2,q) = SL(2,q) is left to the code for SL_2 below; Sp(d,q) with q
-  # even and SU(d,2) are not supported yet
+  # even is not supported yet
   if d > 2 and IsOddInt(q) and classical.isSpContained = true then
       return RECOG.ClassicalNaturalForm(ri,classical,"Sp");
-  elif classical.isSUContained = true and d >= 3 and q <> 4 then
+  elif classical.isSUContained = true and (d >= 4 or (d = 3 and q <> 4)) then
       return RECOG.ClassicalNaturalForm(ri,classical,"SU");
   fi;
   if classical.isSLContained <> true then

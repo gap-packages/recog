@@ -50,6 +50,19 @@ gap> y := List(x, ShallowCopy);; y[1,1] := y[1,1] + Z(4);;
 gap> SLPforElement(ri, y);
 fail
 
+# Group() keeps generators with memory, and the field they are stored over,
+# also when their entries lie in a subfield; genss builds the layers of a
+# stabiliser chain this way. Else a projective chain of SU(4,2) gets a layer
+# acting on vectors over GF(2), on which sifting an element over GF(4) fails.
+gap> m := ImmutableMatrix(GF(4), [[0,1],[1,0]] * Z(2));;
+gap> H := Group(GeneratorsOfGroup(GroupWithMemory([m])));;
+gap> g := GeneratorsOfGroup(H)[1];;
+gap> [IsObjWithMemory(g), StripMemory(g) = m, DefaultFieldOfMatrixGroup(H)];
+[ true, true, GF(2^2) ]
+gap> Reset(GlobalMersenneTwister, 4);;
+gap> Reset(GlobalRandomSource, 4);;
+gap> ri := RECOG.TestGroup(SU(4, 2), false, Size(SU(4, 2)));;
+
 # Sp(4,2) stored over GF(8)
 gap> G := StoredOver(Sp(4,2), GF(8));;
 gap> ri := RecogniseWithSeed(G, 2);;

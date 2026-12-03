@@ -439,10 +439,87 @@ RECOG.SU_FinalDescentEven := function(gens, f, N)
               bas := Concatenation(su4.bas * W, Wperp) );
 end;
 
+# The FinalDescent for SU(d,2), 4 <= d <= 10, with the same input and
+# output as RECOG.SU_FinalDescent. The routes for q0 >= 4 fail over GF(4):
+# the torus of SU(2,2) is trivial, and two elements of order 3 with planes
+# as supports generate a group of order at most 324 on their sum. Here
+# a and b, powers of random elements, have orders 5 and 3 and supports
+# of dimensions 4 and 2; being semisimple, they fix the orthogonal
+# complement of their support. If W, the sum of the supports, is
+# non-degenerate of dimension 6, then <a, b> acts on W and fixes W^perp.
+# In SU(d,2), 6 <= d <= 10, the restrictions generated SU(W) for 151 of
+# 200 pairs; no lower bound is known, and the naming test checks it.
+# SU(6,2) acts on 693 isotropic points, SU(10,2) on 174933, so a
+# stabiliser chain of SU(6,2) gives the standard generators of SU(4,2).
+# Dietrich, Leedham-Green, Luebeck and O'Brien (J. Algebra 391 (2013),
+# Section 10.1) also take SU(d,2), d in 5, 6, 7, 9, as individual base
+# cases, solved by CompositionTree.
+RECOG.SU_FinalDescentQ2 := function(gens, f)
+  local d, form, B, std, G, slp, h, power, a, b, W, H6, six, Wperp;
+
+  d := NrRows(gens[1]);
+  form := RECOG.ClassicalInvariantForm("SU", StripMemory(gens), f);
+
+  if d <= 6 then
+    Info(InfoRecog_ClassicalNatural, 1, "SU_n: base case SU(4,2)");
+    B := RECOG.FormStandardBasis(form, IdentityMat(d, f));
+    ConvertToMatrixRep(B, f);
+    std := List(RECOG.ClassicalStandardGenerators("SU", 4, f).all,
+                x -> B^-1 * DirectSumMat(x, IdentityMat(d - 4, f)) * B);
+    G := Group(StripMemory(gens));
+    SetSize(G, 2^(d * (d - 1) / 2) * Product([2 .. d], i -> 2^i - (-1)^i));
+    slp := RECOG.FindStdGensUsingBSGS(G, std, false, false);
+    return rec( slp := slp, bas := B );
+  fi;
+
+  h := GroupWithMemory(gens);
+
+  # a power of a random element of h of order r whose support has
+  # dimension k, as a record with components `j` and `D`, a basis of the
+  # support
+  power := function(r, k)
+    local t, o, j, D;
+    while true do
+      t := PseudoRandom(h);
+      o := Order(StripMemory(t));
+      if o mod r = 0 then
+        j := t^(o / r);
+        D := StripMemory(j) - One(StripMemory(j));
+        if RankMat(D) = k then
+          return rec( j := j, D := BaseMat(D) );
+        fi;
+      fi;
+    od;
+  end;
+
+  while true do
+    a := power(5, 4);
+    b := power(3, 2);
+    W := Concatenation(a.D, b.D);
+    if RankMat(W) < 6 or RankMat(RECOG.FormGram(form, W)) < 6 then
+      continue;
+    fi;
+    H6 := List([a.j, b.j], j -> List(W * StripMemory(j),
+                                       v -> SolutionMat(W, v)));
+    Perform(H6, function(x) ConvertToMatrixRep(x, f); end);
+    if FieldOfMatrixList(H6) = f and RecogniseClassical(Group(H6),
+           rec(case := "unitary")).isSUContained = true then
+      break;
+    fi;
+  od;
+  Wperp := NullspaceMat(form.gram
+                        * TransposedMat(RECOG.FormConjugate(form, W)));
+  six := RECOG.SU_FinalDescentQ2(H6, f);
+  return rec( slp := CompositionOfStraightLinePrograms(six.slp,
+                         SLPOfElms([a.j, b.j])),
+              bas := Concatenation(six.bas * W, Wperp) );
+end;
+
 # FinalDescent of [EHNPR] (see ../GoingDown.gi; 'Terminal groups and
 # initial groups', 'The final descent') for SU: <gens> are d x d
 # matrices generating a subgroup of SU(d,q0) over <f> = GF(q0^2), d = 6
-# or 5, usually all of it, q0 > 2. The
+# or 5, usually all of it, or SU(d,2) for 4 <= d <= 10
+# (RECOG.SU_FinalDescentQ2, which needs all of it). The
 # centraliser of an involution with eigenspaces of dimension 4 and d-4
 # contains SU(4,q0) on the first; elements of it, powered to act trivially
 # on the second, generate it. SU(5,q0) is below the terminal degree of
@@ -469,6 +546,9 @@ RECOG.SU_FinalDescent := function(gens, f, N)
         newbasis, cent, x, y, H4, su4;
 
   d := NrRows(gens[1]);
+  if Size(f) = 4 then
+    return RECOG.SU_FinalDescentQ2(gens, f);
+  fi;
   if not d in [5, 6] then
     ErrorNoReturn("RECOG.SU_FinalDescent: <gens> must be 5x5 or 6x6 ",
                   "matrices");
