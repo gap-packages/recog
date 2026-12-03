@@ -11,9 +11,10 @@
 ##
 ##
 ##  The parts of the GoingUp for classical groups in their natural
-##  representation (see SL/GoingUp.gi) which do not depend on the type,
-##  and which the rewriting of SL/Rewrite.gi uses as well: words for root
-##  elements and their products.
+##  representation (see SL/GoingUp.gi and Sp_OddChar/GoingUp.gi) which
+##  the types share, and which the rewriting of SL/Rewrite.gi uses as
+##  well: words for root elements and their products, and the eliminations
+##  for the types with a form.
 ##
 #############################################################################
 
@@ -194,4 +195,179 @@ RECOG.GoingUpProduct := function(trie, one)
       flush();
       return word;
     end );
+end;
+
+#############################################################################
+##
+##  Root elements and eliminations for the types with a form, so far Sp.
+##
+##  Vectors are rows of coordinates relative to a standard basis
+##  (e_1, f_1, ..., e_m, f_m), so e_i and f_i have the indices 2i-1 and 2i.
+##  beta is the form of RECOG.ClassicalStandardForm, beta(x, y) = x J y^sigma,
+##  with beta(y, x) = eps beta(x, y)^sigma; for Sp, sigma is the identity
+##  and eps = beta(f_i, e_i) = -1. For isotropic w, T(w, lambda) denotes
+##  the transvection x -> x + lambda * beta(x, w) * w, an isometry if
+##  lambda^sigma = -eps * lambda.
+##
+##  [EHNPR] (see GoingDown.gi) obtains words in standard generators Y for
+##  elements of CL(n,q), such as the conjugators and transvections in
+##  'Constructing the enlarged group', by constructive membership testing
+##  (Costi, PhD thesis, Queen Mary, University of London, 2009). Here they
+##  are products of the root elements of RECOG.Sp_RootElements and of a
+##  torus element, found by elimination, which yields each word together
+##  with its matrix.
+##
+##  The record R of root elements of CL(n,q), as words in standard
+##  generators Y, has the following components:
+##   - `f`, `Y`, `one`, and `s`, `t`, `u`, `v`: the field, Y, the identity
+##     and the standard generators of these names
+##   - `eps` and `conj`: eps and sigma
+##   - `longUnit`: a nonzero parameter of T(e_1, .)
+##   - `torus`: an element acting as diag(torusDiag) on the first basis
+##     vectors and fixing the others, and `gamma`: torusDiag[1], a
+##     primitive element of GF(q)
+##   - for each kind of root element below, the component of that name, the
+##     root elements kind(2, lambda) for lambda in the GF(p)-basis
+##     bases.(kind) of their parameters
+##   - `conjugator`: conjugator[j] maps e_2 to e_j and f_2 to f_j, and fixes
+##     e_1, f_1, and `powers`: a cache for RECOG.Form_RootElement
+##   - `trie`, `block`, `trieDegree`: the shared products of
+##     RECOG.Form_Product, made by its first call
+##  The root elements, for 2 <= j <= m = n/2, are
+##   - Lf(lambda) = T(f_1, lambda): e_1 -> e_1 + lambda f_1;
+##   - Le(lambda) = T(e_1, lambda): f_1 -> f_1 + eps lambda e_1;
+##   - See(j, lambda): f_1 -> f_1 + lambda e_j,
+##     f_j -> f_j - eps lambda^sigma e_1;
+##   - Sff(j, lambda): e_1 -> e_1 + lambda f_j,
+##     e_j -> e_j - eps lambda^sigma f_1;
+##   - M1j(j, lambda): e_1 -> e_1 + lambda e_j,
+##     f_j -> f_j - lambda^sigma f_1;
+##   - Mj1(j, lambda): e_j -> e_j + lambda e_1,
+##     f_1 -> f_1 - lambda^sigma f_j.
+##
+#############################################################################
+
+# The root element <kind>(<j>, <lambda>) of <R>, as a word in R.Y, where
+# <kind> is one of "Lf", "Le", "See", "Sff", "M1j", "Mj1", and <j> is
+# ignored for "Lf" and "Le". R.powers.(kind)[j] is the table of
+# RECOG.GoingUpRootTable for the conjugates of R.(kind) by
+# R.conjugator[j], with j = 2 for the kinds without j. Returns the word
+# and the code of RECOG.GoingUpRootWordCode.
+RECOG.Form_RootElementCode := function(R, kind, j, lambda)
+  local powers;
+
+  if kind in ["Lf", "Le"] then
+    j := 2;
+  fi;
+  powers := R.powers.(kind);
+  if not IsBound(powers[j]) then
+    if j = 2 then
+      powers[j] := RECOG.GoingUpRootTable(R.(kind));
+    else
+      powers[j] := RECOG.GoingUpRootTable(
+                       List(R.(kind), y -> y^R.conjugator[j]));
+    fi;
+  fi;
+  return RECOG.GoingUpRootWordCode(powers[j], R.bases.(kind), lambda, R.one);
+end;
+
+# The word of RECOG.Form_RootElementCode
+RECOG.Form_RootElement := {R, kind, j, lambda} ->
+    RECOG.Form_RootElementCode(R, kind, j, lambda)[1];
+
+# The kinds of root elements on the pairs j >= 2, whose products
+# RECOG.Form_Product shares, with their numbers
+RECOG.Form_PairKinds := rec( See := 1, Sff := 2, M1j := 3, Mj1 := 4 );
+
+# A product of root elements of <R>, a record of root elements of CL(n,q),
+# as a word in R.Y, which shares the products of blocks of consecutive
+# pairs with all products on R (see RECOG.GoingUpProduct); R keeps the
+# trie. `apply(kind, j, lambda)` multiplies by the root element
+# kind(j, lambda), the identity for lambda = 0, `mulPlain(y)` by the word
+# y, and `word()` returns the product.
+RECOG.Form_Product := function(R, n)
+  local q, prod;
+
+  q := Size(R.f);
+  if not IsBound(R.trie) then
+    R.trie := rec( next := rec() );
+    R.block := RECOG.GoingUpBlockSize(n, q, 2);
+    R.trieDegree := n;
+  fi;
+  n := R.trieDegree;
+  prod := RECOG.GoingUpProduct(R.trie, R.one);
+  return rec(
+    apply := function(kind, j, lambda)
+      local w;
+      if IsZero(lambda) then
+        return;
+      fi;
+      w := RECOG.Form_RootElementCode(R, kind, j, lambda);
+      if R.block = 0 or not IsBound(RECOG.Form_PairKinds.(kind)) then
+        prod.mulPlain(w[1]);
+      else
+        prod.mul(QuoInt(j - 2, R.block),
+                 (RECOG.Form_PairKinds.(kind) * (n + 1) + j) * q + w[2], w[1]);
+      fi;
+    end,
+    mulPlain := prod.mulPlain,
+    word := prod.word );
+end;
+
+# The matrix of the root element <kind>(<j>, <lambda>) of <R> is the
+# identity plus the entries c at the positions [i, k] of the triples
+# [i, k, c] returned here.
+RECOG.Form_RootElementEntries := function(R, kind, j, lambda)
+  local c;
+
+  c := R.conj(lambda);
+  if kind = "Lf" then
+    return [[1, 2, lambda]];
+  elif kind = "Le" then
+    return [[2, 1, R.eps * lambda]];
+  elif kind = "See" then
+    return [[2, 2 * j - 1, lambda], [2 * j, 1, -R.eps * c]];
+  elif kind = "Sff" then
+    return [[1, 2 * j, lambda], [2 * j - 1, 2, -R.eps * c]];
+  elif kind = "M1j" then
+    return [[1, 2 * j - 1, lambda], [2 * j, 2, -c]];
+  fi;
+  return [[2 * j - 1, 1, lambda], [2, 2 * j, -c]];
+end;
+
+# A record for a product b of root elements of <R>, built by elimination
+# on the vector <y> of length n, for the list <opt>, empty or holding the
+# transpose MT of an n x n matrix M: `y` is y b, `MT` is b^T opt[1], in
+# place, or b^T if opt is empty, `apply(kind, j, lambda)` multiplies b by
+# the root element kind(j, lambda), and `result()` returns a record with
+# the components `word`, b as a word in R.Y built by RECOG.Form_Product,
+# and, if opt is empty, `mat`, the matrix of b. Each entry of a root
+# element costs O(n) field operations on MT.
+RECOG.Form_Elimination := function(R, y, opt)
+  local res, prod;
+
+  res := rec( y := ShallowCopy(y) );
+  prod := RECOG.Form_Product(R, Length(y));
+  if Length(opt) = 0 then
+    res.MT := MutableCopyMat(IdentityMat(Length(y), R.f));
+    ConvertToMatrixRep(res.MT, R.f);
+  else
+    res.MT := opt[1];
+  fi;
+  res.apply := function(kind, j, lambda)
+    local x;
+    prod.apply(kind, j, lambda);
+    # y r adds c y_i to y_k, and r^T M^T adds c times row i to row k
+    for x in RECOG.Form_RootElementEntries(R, kind, j, lambda) do
+      res.y[x[2]] := res.y[x[2]] + x[3] * res.y[x[1]];
+      AddRowVector(res.MT[x[2]], res.MT[x[1]], x[3]);
+    od;
+  end;
+  res.result := function()
+    if Length(opt) = 0 then
+      return rec( word := prod.word(), mat := TransposedMat(res.MT) );
+    fi;
+    return rec( word := prod.word() );
+  end;
+  return res;
 end;
