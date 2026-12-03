@@ -76,6 +76,54 @@ gap> ForAll([4 .. 9], d -> ForAll([3, 5, 9],
 >                                   q -> CheckForm_Rewrite(d, q)));
 true
 
+# ClassicalNatural makes natural SU(d,q) a PSU leaf, also with scalars of
+# GU(d,q) on the generators, and its SLPs accept any scalar. Generators
+# with other scalars are left out: with them, RecogniseClassical often
+# misses the form, as ClassicalForms_ScalarMultipleFrobenius of Forms
+# 1.3.0 returns a wrong scalar. GU(4,5) is no leaf: scalars cannot bring
+# its determinants of order 6 to 1, so it maps onto C2 above a PSU leaf.
+gap> Leaf := function(ri)
+>     if not IsLeaf(ri) then
+>         ri := ImageRecogNode(ri);
+>     fi;
+>     return ri;
+> end;;
+gap> IsScalarMultiple := function(x, y)
+>     local pos;
+>     pos := PositionNonZero(y[1]);
+>     return x = x[1, pos] / y[1, pos] * y;
+> end;;
+gap> S := SU(6, 3)^PseudoRandom(GL(6, 9));;
+gap> ri := Leaf(RECOG.TestGroup(S, false, Size(S)));;
+gap> ri!.fhmethsel.successMethod;
+"ClassicalNatural"
+gap> ForAll([1 .. 5], function(i)
+>     local x;
+>     x := PseudoRandom(S);
+>     return IsScalarMultiple(ResultOfStraightLineProgram(
+>                SLPforElement(ri, Z(9)^i * x), NiceGens(ri)), x);
+> end);
+true
+gap> S := SU(7, 3)^PseudoRandom(GL(7, 9));;
+gap> ri := Leaf(RECOG.TestGroup(S, false, Size(S)));;
+gap> ri!.fhmethsel.successMethod;
+"ClassicalNatural"
+gap> ForAll([1 .. 5], function(i)
+>     local x;
+>     x := PseudoRandom(S);
+>     return IsScalarMultiple(ResultOfStraightLineProgram(
+>                SLPforElement(ri, Z(9)^i * x), NiceGens(ri)), x);
+> end);
+true
+gap> G := Group(List(GeneratorsOfGroup(SU(5, 3)), x -> Z(9)^(2 * Random([0 .. 3])) * x));;
+gap> Leaf(RECOG.TestGroup(G, true, Size(SU(5, 3))))!.fhmethsel.successMethod;
+"ClassicalNatural"
+gap> G := Group(List(GeneratorsOfGroup(SU(4, 5)), x -> Z(25)^(4 * Random([0 .. 5])) * x));;
+gap> Leaf(RECOG.TestGroup(G, true, Size(SU(4, 5)) / 2))!.fhmethsel.successMethod;
+"ClassicalNatural"
+gap> Leaf(RECOG.TestGroup(GU(4, 5), false, Size(GU(4, 5))))!.fhmethsel.successMethod;
+"ClassicalNatural"
+
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
 gap> SetInfoLevel(InfoOrb, oldOrbInfoLevel);
