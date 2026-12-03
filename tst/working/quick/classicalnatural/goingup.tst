@@ -118,6 +118,74 @@ gap> ForAll([1 .. 4], function(n)
 true
 gap> RECOG.SL_GoingUpData := data;;
 
+# RECOG.Sp_GoingUp does the same from Sp(4,q), q odd
+gap> CheckSpGoingUp := function(d, q)
+>     local f, B, init, std, gens, G, res;
+>     f := GF(q);
+>     B := RandomInvertibleMat(d, f);
+>     init := List(RECOG.ClassicalStandardGenerators("Sp", 4, f).all,
+>                  x -> B^-1 * RECOG.GoingUpEmbed(x, d, f) * B);
+>     std := RECOG.ClassicalStandardGenerators("Sp", d, f).all;
+>     gens := Concatenation(init, List(std, x -> B^-1 * x * B));
+>     G := GroupWithMemory(Group(gens));
+>     if d >= 8 then
+>         # Preserve the complement but destroy its hyperbolic pairing.
+>         B := MutableCopyMat(B);
+>         B[5] := B[5] + B[7];
+>     fi;
+>     res := RECOG.Sp_GoingUp(G,
+>                rec( slp := StraightLineProgram(
+>                                [List([1 .. Length(init)], i -> [i, 1])],
+>                                Length(gens)),
+>                     bas := B, n := 4 ));
+>     return List(ResultOfStraightLineProgram(res.slp, gens),
+>                 x -> res.bas * x * res.bas^-1) = std;
+> end;;
+gap> ForAll([[4, 3], [6, 3], [6, 5], [8, 3], [8, 9], [10, 3], [10, 7],
+>            [12, 5], [14, 3], [16, 27], [20, 3], [22, 5], [30, 3],
+>            [8, 25], [6, 49], [6, 121], [6, 2187], [6, 65537]],
+>           c -> CallFuncList(CheckSpGoingUp, c));
+true
+
+# also if it has to try all the g h, and another random g
+gap> data := RECOG.Sp_GoingUpData;;
+gap> skip := 0;;
+gap> RECOG.Sp_GoingUpData := function(arg)
+>     skip := skip - 1;
+>     if skip >= 0 then
+>         return "skipped";
+>     fi;
+>     return CallFuncList(data, arg);
+> end;;
+gap> ForAll([1 .. 2 * RECOG.Sp_GoingUpCheapTries + 3], function(n)
+>     skip := n;
+>     return CheckSpGoingUp(8, 5);
+> end);
+true
+gap> RECOG.Sp_GoingUpData := data;;
+
+# RECOG.MinimalPolynomialOfSequence finds the recurrence of order L which
+# gives 2n terms from the start 0, ..., 0, 1
+gap> CheckRecurrence := function(q, n, L)
+>     local f, c, s, k;
+>     f := GF(q);
+>     c := List([1 .. L], i -> Random(f));
+>     s := ListWithIdenticalEntries(2 * n, Zero(f));
+>     if L > 0 then
+>         s[L] := One(f);
+>         for k in [L + 1 .. 2 * n] do
+>             s[k] := c * s{[k - L .. k - 1]};
+>         od;
+>     fi;
+>     return RECOG.MinimalPolynomialOfSequence(f, s)
+>            = Concatenation(-c, [One(f)]);
+> end;;
+gap> ForAll([[2, 9, 7], [3, 5, 5], [3, 8, 3], [4, 6, 6], [5, 6, 0],
+>            [7, 12, 1], [9, 10, 10], [25, 7, 6], [257, 6, 4],
+>            [65537, 5, 5]],
+>           c -> CallFuncList(CheckRecurrence, c));
+true
+
 # RECOG.Form_NormPreimage solves z^(q^(k/2)+1) = a in the field F[x]/(f) of
 # each irreducible factor f = f^dagger, of degree k > 1, of 20
 # characteristic polynomials from Sp(d,q), q odd, and z^2 = a for k = 1
