@@ -57,6 +57,7 @@ ReadPackage("recog","gap/projective/almostsimple/hints.gi");
 ReadPackage("recog","gap/projective/classicalnatural.gi");
 ReadPackage("recog","gap/projective/constructive_recognition/StandardGenerators.gi");
 ReadPackage("recog","gap/projective/constructive_recognition/GoingDown.gi");
+ReadPackage("recog","gap/projective/constructive_recognition/Polynomials.gi");
 ReadPackage("recog","gap/projective/constructive_recognition/GoingUp.gi");
 ReadPackage("recog","gap/projective/constructive_recognition/Rewrite.gi");
 ReadPackage("recog","gap/projective/constructive_recognition/SL/BaseCase.gi");

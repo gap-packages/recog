@@ -127,24 +127,25 @@ RECOG.SU_GoingUpPowers := {d, q} -> QuoInt(d * q^2, 2 * (q^2 - 1))
 # `norm` = r r^dagger modulo <chi> such that a = c r(h) satisfies
 # beta(a h^i, a) = beta(a, a) for |i| <= m, or fail. Here h is an isometry
 # with squarefree characteristic polynomial <chi> without the root 1, a
-# polynomial over <F> = GF(q0^2), c a cyclic vector, and
-# P[i + m + 1] = beta(c h^i, c) for -m <= i <= 2m. With
+# polynomial in the sense of RECOG.Pol over <F> = GF(q0^2), c a cyclic
+# vector, and P[i + m + 1] = beta(c h^i, c) for -m <= i <= 2m. With
 # phi(y) = beta(c y(h), c), the self-adjoint N = r r^dagger has
 # phi(N (x - 1) x^i) = 0 for 0 <= i < m: 2m linear equations over GF(q0)
 # in its 2m + 1 coordinates, as in RECOG.Form_IsotropicKrylovPolynomial.
 # The vector e' = a (h - 1) then has beta(e' h^j, e') = 0 for |j| < m.
 RECOG.SU_AnisotropicKrylovPolynomial := function(P, F, chi)
-  local q, q0, m, o, rho, rhoc, omega, F0, M, k, c, z, zc, b, row, null, R,
-        x, N, nk, root;
+  local q, q0, m, o, rho, rhoc, omega, F0, M, k, c, z, zc, b, row, null, N,
+        nk, xi;
 
   q := Size(F);
   q0 := RootInt(q);
-  m := (DegreeOfLaurentPolynomial(chi) - 1) / 2;
+  m := (Length(chi) - 2) / 2;
   o := m + 1;
 
   # rho[j + o] = phi(x^(j+1)) - phi(x^j), -m <= j < 2m; the unknowns are
   # the coefficient n_0 in GF(q0) and n_k = a + b omega of x^k, k > 0
-  rho := P{[2 .. 3 * m + 1]} - P{[1 .. 3 * m]};
+  rho := RECOG.Pol(F, P{[2 .. 3 * m + 1]} - P{[1 .. 3 * m]});
+  Append(rho, ListWithIdenticalEntries(3 * m - Length(rho), Zero(F)));
   rhoc := List(rho, y -> y^q0);
   ConvertToVectorRep(rhoc, q);
   omega := PrimitiveRoot(F);
@@ -175,24 +176,22 @@ RECOG.SU_AnisotropicKrylovPolynomial := function(P, F, chi)
   fi;
 
   # N = x^-m sum_k n_k x^(m+k) modulo chi, n_(-k) = n_k^sigma
-  R := PolynomialRing(F,
-                      [IndeterminateNumberOfUnivariateRationalFunction(chi)]);
-  x := IndeterminatesOfPolynomialRing(R)[1];
-  N := null[1][1] * x^m;
+  N := ListWithIdenticalEntries(2 * m + 1, Zero(F));
+  N[m + 1] := null[1][1] * One(F);
   for k in [1 .. m] do
     nk := null[1][2 * k] * One(F) + null[1][2 * k + 1] * omega;
-    N := N + nk * x^(m + k) + nk^q0 * x^(m - k);
+    N[m + 1 + k] := nk;
+    N[m + 1 - k] := nk^q0;
   od;
-  N := (N * PowerMod(R, QuotientMod(R, One(R), x, chi), m, chi)) mod chi;
-  if IsZero(N) or DegreeOfLaurentPolynomial(Gcd(R, N, chi)) > 0 then
+  xi := -chi{[2 .. Length(chi)]} / chi[1];
+  N := RECOG.PolProductMod(RECOG.Pol(F, N), RECOG.PolPowerMod(xi, m, chi),
+                           chi);
+  if Length(N) = 0 or Length(GcdCoeffs(N, chi)) > 1 then
     return fail;
+  elif IsEvenInt(q) then
+    return rec( root := RECOG.PolSquareRootMod(F, N, chi), norm := N );
   fi;
-  root := RECOG.Form_NormRoot(F, chi, N, q0);
-  if root = fail then
-    return fail;
-  fi;
-  return rec( root := CoefficientsOfUnivariatePolynomial(root),
-              norm := CoefficientsOfUnivariatePolynomial(N) );
+  return rec( root := RECOG.Form_UnitaryNormRoot(F, chi, N), norm := N );
 end;
 
 # The linear algebra of the GoingUp for the element <g> of
@@ -288,7 +287,7 @@ RECOG.SU_GoingUpData := function(f, d, g, B, Bi, N)
       return "1 is an eigenvalue";
     fi;
     an := RECOG.SU_AnisotropicKrylovPolynomial(S[2]{[o - m .. o + 2 * m]}, f,
-                                               chi);
+                                               RECOG.Pol(f, co));
     if an = fail then
       return "no isotropic orbit";
     fi;
