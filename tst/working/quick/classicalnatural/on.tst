@@ -97,14 +97,16 @@ gap> CheckKlein := function(q)
 >                in [M, -M];
 >     end);
 > end;;
-gap> Filtered([3, 5, 7, 9, 25, 27], q -> not CheckKlein(q));
+gap> Filtered([2, 3, 4, 5, 7, 8, 9, 25, 27], q -> not CheckKlein(q));
 [  ]
 
 # RECOG.FindStdGensOmega6 returns SLPs for the standard generators of
 # Omega^+(6,q) relative to a standard basis of the given form, and
 # RECOG.Omega_FinalDescent those of an Omega^+(6,q) in Omega^+-(8,q), whose
 # basis starts with a standard basis of the restricted form, also for
-# q = 3 mod 4, where no involution centraliser has the type it needs.
+# q = 3 mod 4, where no involution centraliser has the type it needs, and
+# for q even, by an element of odd order instead of an involution, resp. a
+# stabiliser chain for q = 2.
 gap> CheckOmega6 := function(q)
 >     local f, G, form, res, gens;
 >     f := GF(q);
@@ -117,7 +119,8 @@ gap> CheckOmega6 := function(q)
 >            and RECOG.FormRestriction(form, res.bas)
 >                = RECOG.ClassicalForm("O+", 6, f);
 > end;;
-gap> Filtered([3, 5, 7, 9, 11, 25, 27, 81], q -> not CheckOmega6(q));
+gap> Filtered([2, 3, 4, 5, 7, 8, 9, 11, 16, 25, 27, 81],
+>             q -> not CheckOmega6(q));
 [  ]
 gap> CheckFinalDescent := function(e, q)
 >     local f, G, form, res, gens, std;
@@ -136,8 +139,18 @@ gap> CheckFinalDescent := function(e, q)
 >                = RECOG.ClassicalForm("O+", 6, f);
 > end;;
 gap> Filtered([[1, 3], [-1, 3], [1, 5], [-1, 5], [1, 7], [-1, 7], [1, 9],
->              [-1, 11], [1, 27]], c -> not CallFuncList(CheckFinalDescent, c));
+>              [-1, 11], [1, 27], [1, 2], [-1, 2], [1, 4], [-1, 4], [1, 8],
+>              [-1, 16]], c -> not CallFuncList(CheckFinalDescent, c));
 [  ]
+
+# For q = 2 the group GoingDown returns may be a proper subgroup of
+# Omega^+-(8,2), as GoingDown has no naming test; the final descent then
+# fails, which restarts GoingDown
+gap> f := GF(2);;
+gap> form := RECOG.ClassicalForm("O-", 8, f);;
+gap> x := RECOG.ClassicalStandardGenerators("O-", 8, f).v;;
+gap> RECOG.Omega_FinalDescent([x], f, form, RECOG.GoingDownRandomBound);
+fail
 
 # RECOG.FindStdGens_Omega must express the standard generators of Omega(d,q)
 # of RECOG.ClassicalStandardGenerators as straight line programs in the
