@@ -15,8 +15,8 @@
 ##  The parts of the GoingUp for classical groups in their natural
 ##  representation (see SL/GoingUp.gi and Sp_OddChar/GoingUp.gi) which
 ##  the types share, and which the rewriting of SL/Rewrite.gi uses as
-##  well: words for root elements and their products, and the eliminations
-##  for the types with a form.
+##  well: words for root elements and their products, the eliminations for
+##  the types with a form, and the isotropic Krylov vectors of the cycles.
 ##
 #############################################################################
 
@@ -372,4 +372,204 @@ RECOG.Form_Elimination := function(R, y, opt)
     return rec( word := prod.word() );
   end;
   return res;
+end;
+
+# A z with z z^dagger = <a> in the field K = F[x]/(<f>), or fail, for
+# f = f^dagger irreducible in the polynomial ring <R> over F of odd order,
+# a^dagger = a^sigma(x^-1) with sigma: c -> c^<q0> on F (the identity for
+# q0 = |F|), and a in the fixed field L of dagger. For f = x - 1 or x + 1
+# and sigma the identity, dagger is the identity of K = F, and z is a
+# square root of a. Otherwise dagger is the Frobenius map z -> z^Q of K
+# over L, |K| = Q^2, and the norm z -> z^(Q+1) maps K^* onto L^*: z = w s
+# for a random w such that b = a / N(w) is a square of L, and s in L with
+# s^2 = b, by Tonelli-Shanks with the help of a non-square N(v) of L.
+RECOG.Form_NormPreimage := function(R, f, a, q0)
+  local F, q, k, one, z, Q, ind, random, norm, isSquare, w, b, c, T, S, t,
+        s, i, u, y;
+
+  F := CoefficientsRing(R);
+  q := Size(F);
+  k := DegreeOfLaurentPolynomial(f);
+  one := One(R);
+  if IsZero(a) then
+    return a;
+  elif k = 1 and q0 = q then
+    z := RootFFE(F, Value(a, Zero(F)), 2);
+    if z = fail then
+      return fail;
+    fi;
+    return z * one;
+  fi;
+
+  Q := RootInt(q^k);
+  ind := IndeterminateNumberOfUnivariateRationalFunction(f);
+  random := {} -> UnivariatePolynomial(F, List([1 .. k], i -> Random(F)),
+                                       ind);
+  norm := u -> PowerMod(R, u, Q + 1, f);
+  isSquare := u -> PowerMod(R, u, (Q - 1) / 2, f) = one;
+  repeat
+    w := random();
+    b := norm(w);
+  until not IsZero(b) and isSquare(QuotientMod(R, a, b, f));
+  b := QuotientMod(R, a, b, f);
+  repeat
+    c := norm(random());
+  until not IsZero(c) and not isSquare(c);
+
+  # Q - 1 = 2^S T, T odd: z = c^T generates the Sylow 2-subgroup of L^*,
+  # and s = b^((T+1)/2) has s^2 = b t for t = b^T in that subgroup; each
+  # step makes the order of t smaller and keeps s^2 = b t
+  T := Q - 1;
+  S := 0;
+  while IsEvenInt(T) do
+    T := T / 2;
+    S := S + 1;
+  od;
+  z := PowerMod(R, c, T, f);
+  t := PowerMod(R, b, T, f);
+  s := PowerMod(R, b, (T + 1) / 2, f);
+  while t <> one do
+    # t has order 2^i
+    i := 0;
+    u := t;
+    repeat
+      u := u^2 mod f;
+      i := i + 1;
+    until u = one;
+    y := PowerMod(R, z, 2^(S - i - 1), f);
+    S := i;
+    z := y^2 mod f;
+    t := (t * z) mod f;
+    s := (s * y) mod f;
+  od;
+  return (w * s) mod f;
+end;
+
+# A polynomial p with p p^dagger = c <N> modulo <chi>, or fail, for
+# a^dagger = a^sigma(x^-1) with sigma: c -> c^<q0> on <F> (the identity
+# for q0 = |F|), |F| odd, chi = chi^dagger monic and squarefree,
+# N = N^dagger, and c = 1 or a non-square of F. By the Chinese remainder
+# theorem, p is found modulo each irreducible factor f of chi:
+# - for f <> f^dagger, the monic multiple of x^deg(f) f^sigma(1/x),
+#   p = N modulo f and p = 1 modulo f^dagger;
+# - for f = f^dagger, by RECOG.Form_NormPreimage. If sigma is the
+#   identity, that is a square root modulo x - 1 and x + 1, and c makes
+#   the nonzero values of N at 1 and -1 squares, if possible.
+RECOG.Form_NormRoot := function(F, chi, N, q0)
+  local q, one, ind, R, ends, squares, mods, rems, done, f, co, fs, a, z,
+        p, M, i;
+
+  q := Size(F);
+  one := One(F);
+  ind := IndeterminateNumberOfUnivariateRationalFunction(chi);
+  R := PolynomialRing(F, [ind]);
+
+  if q0 = q then
+    ends := Filtered([one, -one], eps -> IsZero(Value(chi, eps)));
+    squares := Set(Filtered(List(ends, eps -> Value(N, eps)),
+                            y -> not IsZero(y)),
+                   y -> y^((q - 1) / 2));
+    if Length(squares) > 1 then
+      return fail;
+    elif squares = [-one] then
+      N := PrimitiveRoot(F) * N;
+    fi;
+  fi;
+
+  mods := [];
+  rems := [];
+  done := [];
+  for f in Factors(R, chi) do
+    if f in done then
+      continue;
+    fi;
+    co := List(CoefficientsOfUnivariatePolynomial(f), y -> y^q0);
+    fs := UnivariatePolynomial(F, Reversed(co) / co[1], ind);
+    a := N mod f;
+    if fs <> f then
+      Add(done, fs);
+      Append(mods, [f, fs]);
+      Append(rems, [a, One(R)]);
+      continue;
+    fi;
+    z := RECOG.Form_NormPreimage(R, f, a, q0);
+    if z = fail then
+      return fail;
+    fi;
+    Add(mods, f);
+    Add(rems, z);
+  od;
+
+  # p = rems[i] modulo mods[i], and M the product of the mods[j], j <= i
+  p := Zero(R);
+  M := One(R);
+  for i in [1 .. Length(mods)] do
+    p := p + M * QuotientMod(R, rems[i] - p, M, mods[i]);
+    M := M * mods[i];
+  od;
+  return p mod chi;
+end;
+
+# The coefficients of a polynomial p, lowest degree first, such that
+# e = c p(h) has beta(e, e h^j) = 0 for 0 <= j < m and beta(e, e h^m) <> 0,
+# or fail. Here h is an isometry of the alternating form
+# beta(x, y) = x J y^T of type <type>, "Sp", on W = GF(q)^n, n = 2m, over
+# <F>, q odd, with squarefree characteristic polynomial <chi>; c is a
+# cyclic vector of h, and <phi> the list of the beta(c, c h^i),
+# 0 <= i <= n, which gives n. Then e, e h, ..., e h^(m-1) span a totally
+# isotropic space.
+# With phi(a) = beta(c, c a(h)), beta(e, e h^j) = phi(N x^j) for
+# N = p p^dagger, a^dagger = a(x^-1), in A = F[x]/chi. The conditions on
+# the self-adjoint N are linear, with a one-dimensional solution space
+# <N0> in general, and RECOG.Form_NormRoot solves the norm equation
+# p p^dagger = N0, up to a scalar, in the factors of A.
+RECOG.Form_IsotropicKrylovPolynomial := function(phi, F, chi, type)
+  local n, m, ph, M, nu, a, R, x, xinv, N, p;
+
+  if type <> "Sp" or IsEvenInt(Size(F)) then
+    ErrorNoReturn("RECOG.Form_IsotropicKrylovPolynomial: only Sp with q ",
+                  "odd is supported so far");
+  fi;
+  n := Length(phi) - 1;
+  m := n / 2;
+
+  # phi(x^i), where phi(x^-i) = beta(c h^i, c) is -phi(x^i)
+  ph := function(i)
+    if i >= 0 then
+      return phi[i + 1];
+    fi;
+    return -phi[1 - i];
+  end;
+
+  # N = sum_k nu_k (x^k + x^-k), 0 <= k <= m, with phi(N x^j) = 0 for
+  # 0 <= j < m; nu_m = 0, and phi(N) = 0 holds already. Row k of the
+  # system is the list of the phi(x^(k+j)) + phi(x^(j-k)), j = 1, 2, ...
+  M := List([0 .. m - 1], k -> List([1 .. m - 1],
+                                    j -> ph(k + j) + ph(j - k)));
+  nu := NullspaceMat(M);
+  if Length(nu) <> 1 then
+    return fail;
+  fi;
+  nu := Concatenation(nu[1], [Zero(F)]);
+
+  # N <> 0 with phi(N x^m) <> 0, and p with p p^dagger = N
+  a := Sum([0 .. m], k -> nu[k + 1] * (ph(k + m) + ph(m - k)));
+  if IsZero(a) then
+    return fail;
+  fi;
+  R := PolynomialRing(F,
+                      [IndeterminateNumberOfUnivariateRationalFunction(chi)]);
+  x := IndeterminatesOfPolynomialRing(R)[1];
+  xinv := QuotientMod(R, One(R), x, chi);
+  # N = x^-m sum_k nu_k (x^(m+k) + x^(m-k))
+  N := Sum([0 .. m], k -> nu[k + 1] * (x^(m + k) + x^(m - k)));
+  N := (N * PowerMod(R, xinv, m, chi)) mod chi;
+  if IsZero(N) then
+    return fail;
+  fi;
+  p := RECOG.Form_NormRoot(F, chi, N, Size(F));
+  if p = fail then
+    return fail;
+  fi;
+  return CoefficientsOfUnivariatePolynomial(p);
 end;
