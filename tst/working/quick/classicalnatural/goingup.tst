@@ -2,9 +2,9 @@ gap> START_TEST("goingup.tst");
 gap> Reset(GlobalMersenneTwister, 1);;
 gap> Reset(GlobalRandomSource, 1);;
 
-# The root elements of RECOG.SL_RootElements, RECOG.Sp_RootElements and
-# RECOG.SU_RootElements are the elementary matrices resp. the root
-# elements they name.
+# The root elements of RECOG.SL_RootElements, RECOG.Sp_RootElements,
+# RECOG.SU_RootElements and RECOG.Omega_RootElements are the elementary
+# matrices resp. the root elements they name.
 gap> CheckSLRoots := function(n, q)
 >     local f, Y, R, i, j, lambda, M;
 >     f := GF(q);
@@ -54,8 +54,10 @@ gap> FormRootMatrix := function(R, kind, j, lambda, n)
 gap> FormRootElements := function(type, Y, n, f)
 >     if type = "Sp" then
 >         return RECOG.Sp_RootElements(Y, n, f);
+>     elif type = "SU" then
+>         return RECOG.SU_RootElements(Y, n, f);
 >     fi;
->     return RECOG.SU_RootElements(Y, n, f);
+>     return RECOG.Omega_RootElements(Y, n, f);
 > end;;
 gap> CheckFormRoots := function(type, n, q)
 >     local f, Y, R, form, kind, j, c, lambda, M;
@@ -85,7 +87,8 @@ gap> CheckFormRoots := function(type, n, q)
 > end;;
 gap> ForAll([["Sp", 4, 3], ["Sp", 6, 5], ["Sp", 8, 9], ["Sp", 10, 27],
 >            ["SU", 4, 9], ["SU", 6, 25], ["SU", 8, 81], ["SU", 4, 729],
->            ["SU", 4, 16], ["SU", 6, 64], ["SU", 8, 4]],
+>            ["SU", 4, 16], ["SU", 6, 64], ["SU", 8, 4],
+>            ["O+", 6, 3], ["O+", 10, 5], ["O+", 10, 9], ["O+", 18, 27]],
 >           c -> CallFuncList(CheckFormRoots, c) = true);
 true
 
@@ -289,6 +292,37 @@ gap> ForAll([1 .. 2 * RECOG.SU_GoingUpCheapTries + 3], function(n)
 > end);
 true
 gap> RECOG.SU_GoingUpData := data;;
+
+# The GoingUp for orthogonal groups gives the standard generators
+# relative to the basis it returns
+gap> CheckOmegaGoingUp := function(type, d, q)
+>     local f, B, init, std, gens, G, res, C, form;
+>     f := GF(q);
+>     B := RandomInvertibleMat(d, f);
+>     init := List(RECOG.ClassicalStandardGenerators("O+", 6, f).all,
+>                  x -> B^-1 * RECOG.GoingUpEmbed(x, d, f) * B);
+>     std := RECOG.ClassicalStandardGenerators(type, d, f).all;
+>     gens := Concatenation(init, List(std, x -> B^-1 * x * B));
+>     G := GroupWithMemory(Group(gens));
+>     C := MutableCopyMat(IdentityMat(d, f));
+>     if d >= 8 then
+>         C[7, 8] := One(f);
+>     fi;
+>     form := RECOG.FormRestriction(RECOG.ClassicalForm(type, d, f), C);
+>     res := RECOG.Omega_GoingUp(G, type,
+>                rec( slp := StraightLineProgram(
+>                                [List([1 .. Length(init)], i -> [i, 1])],
+>                                Length(gens)),
+>                     bas := C * B, n := 6, form := form ));
+>     return List(ResultOfStraightLineProgram(res.slp, gens),
+>                 x -> res.bas * x * res.bas^-1) = std;
+> end;;
+gap> ForAll([["O+", 6, 3], ["O+", 8, 3], ["O+", 10, 5], ["O+", 12, 9],
+>            ["O+", 20, 3], ["O-", 8, 3], ["O-", 10, 25], ["O-", 16, 7],
+>            ["O", 7, 3], ["O", 9, 5], ["O", 11, 27], ["O", 21, 3],
+>            ["O+", 8, 343]],
+>           c -> CallFuncList(CheckOmegaGoingUp, c));
+true
 
 # RECOG.MinimalPolynomialOfSequence finds the recurrence of order L which
 # gives 2n terms from the start 0, ..., 0, 1
