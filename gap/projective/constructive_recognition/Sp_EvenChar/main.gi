@@ -15,8 +15,9 @@
 ##
 #############################################################################
 
-# RECOG.FindStdGens_Sp for q even and d >= 6, except Sp(6,2), with <G>
+# RECOG.FindStdGens_Sp for q even and d >= 4, except Sp(6,2), with <G>
 # having generators with memory ([EHNPR], 'Outline of the algorithm'):
+# for d = 4 RECOG.FindStdGensSp4Even; otherwise
 # GoingDown to Omega^+-(8,q) for the quadratic form which its generators
 # preserve (for d = 8 a stingray duo, see RECOG.Sp_EvenDuo8), the
 # FinalDescent of orthogonal groups to Omega^+(6,q), and the GoingUp of
@@ -30,11 +31,17 @@ RECOG.FindStdGens_SpEven := function(G)
 
   f := FieldOfMatrixGroup(G);
   d := DimensionOfMatrixGroup(G);
-  if d < 6 or (d = 6 and Size(f) = 2) then
-    ErrorNoReturn("RECOG.FindStdGens_SpEven: needs d >= 6, and q > 2 ",
+  if d < 4 or (d = 6 and Size(f) = 2) then
+    ErrorNoReturn("RECOG.FindStdGens_SpEven: needs d >= 4, and q > 2 ",
                   "for d = 6");
   fi;
   gens := StripMemory(GeneratorsOfGroup(G));
+  if d = 4 then
+    Info(InfoRecog_ClassicalNatural, 1, "Sp_n: base case Sp(4,", Size(f),
+         ")");
+    init := RECOG.FindStdGensSp4Even(gens, f);
+    return rec( slpstd := init.slp, bas := init.bas, basi := init.bas^-1 );
+  fi;
   form := fail;
   if d <= 8 then
     form := RECOG.ClassicalInvariantForm("Sp", gens, f);

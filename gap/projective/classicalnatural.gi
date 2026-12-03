@@ -474,9 +474,9 @@ RECOG.ClassicalNaturalGroupWithMemory := function(ri,gens,changed)
 end;
 
 # ClassicalNatural for <ri> containing PSp(d,q), PSU(d,q0) or
-# POmega(d,q), d even and at least 4 for Sp (6 for q even), at least 3
-# for SU (4 for q0 = 2) and at least 8 for Omega, q odd for Omega of odd
-# degree, as <classical> of RecogniseClassical says; <type> is "Sp", "SU"
+# POmega(d,q), d even and at least 4 for Sp, at least 3 for SU (4 for
+# q0 = 2) and at least 8 for Omega, q odd for Omega of odd degree, as
+# <classical> of RecogniseClassical says; <type> is "Sp", "SU"
 # or "O", which stands for all orthogonal types here. A group with
 # generators outside Omega Z is mapped onto a section of
 # N(Omega) / (Omega Z) by RECOG.ClassicalNaturalQuotient. Otherwise the
@@ -512,9 +512,11 @@ RECOG.ClassicalNaturalForm := function(ri,classical,type)
                    frob := 1, field := f );
   fi;
   # Small cases are left to the other methods, which end in a
-  # stabiliser chain. Not SU(3,q0): for q0 <= 5 the stabiliser chain takes
-  # 10 times as long and its SLPs pay that back only after ~1500 calls.
+  # stabiliser chain; Sp(4,q), q even, is faster without it from q = 4 on.
+  # Not SU(3,q0) either: for q0 <= 5 the stabiliser chain takes 10 times
+  # as long and its SLPs pay that back only after ~1500 calls.
   if (q^d-1)/(q-1) <= 1000
+     and not (type = "Sp" and d = 4 and IsEvenInt(q) and q > 2)
      and not (type = "SU" and d = 3) then
       Info(InfoRecog,2,"ClassicalNatural: ",type,"(",d,",",q,") is small.");
       return TemporaryFailure;
@@ -679,9 +681,8 @@ function(ri)
 
   # First check whether we are applicable:
   classical := RecogniseClassical(g);
-  # Sp(2,q) = SL(2,q) is left to the code for SL_2 below, and Sp(4,q),
-  # q even, to the other methods
-  if d > 2 and (IsOddInt(q) or d >= 6) and classical.isSpContained = true then
+  # Sp(2,q) = SL(2,q) is left to the code for SL_2 below
+  if d > 2 and classical.isSpContained = true then
       return RECOG.ClassicalNaturalForm(ri,classical,"Sp");
   elif classical.isSUContained = true and (d >= 4 or (d = 3 and q <> 4)) then
       return RECOG.ClassicalNaturalForm(ri,classical,"SU");

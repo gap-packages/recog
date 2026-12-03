@@ -27,11 +27,12 @@ gap> List([[4,3,1], [4,5,1], [6,3,1], [6,7,1], [6,3,2], [8,3,1], [12,3,1],
 >         args -> CallFuncList(CheckFindStdGens_Sp, args));
 [ true, true, true, true, true, true, true, true, true, true, true ]
 
-# For q even, through Omega^+(6,q)
-gap> List([[6,2,2], [6,2,3], [8,2,1], [8,2,2], [10,2,1], [10,2,2],
->          [12,2,1], [14,2,3], [18,2,1], [20,2,2]],
+# For q even, d = 4 by RECOG.FindStdGensSp4Even, and the others through
+# Omega^+(6,q)
+gap> List([[4,2,1], [4,2,4], [6,2,2], [6,2,3], [8,2,1], [8,2,2], [10,2,1],
+>          [10,2,2], [12,2,1], [14,2,3], [18,2,1], [20,2,2]],
 >         args -> CallFuncList(CheckFindStdGens_Sp, args));
-[ true, true, true, true, true, true, true, true, true, true ]
+[ true, true, true, true, true, true, true, true, true, true, true, true ]
 
 # The SLPs are in the generators of <G> also when they carry words in
 # other memory generators
@@ -93,6 +94,16 @@ gap> # the naming test says "unknown" for about 1 in 150 random states
 gap> Reset(GlobalMersenneTwister, 1);; Reset(GlobalRandomSource, 1);;
 gap> S := Sp(10, 2);;
 gap> Leaf(RECOG.TestGroup(S^PseudoRandom(GL(10, 2)), false, Size(S)));
+"ClassicalNatural"
+gap> S := Sp(4, 16);;
+gap> Leaf(RECOG.TestGroup(S^PseudoRandom(GL(4, 16)), false, Size(S)));
+"ClassicalNatural"
+gap> S := Sp(4, 8);;
+gap> Leaf(RECOG.TestGroup(S^PseudoRandom(GL(4, 8)), false, Size(S)));
+"ClassicalNatural"
+gap> G := Group(List(GeneratorsOfGroup(Sp(4, 64)),
+>                     x -> Z(64)^Random([0 .. 62]) * x));;
+gap> Leaf(RECOG.TestGroup(G, true, Size(Sp(4, 64))));
 "ClassicalNatural"
 
 # The numbers of calls made by <find> on <G> of RECOG.ClassicalInvariantForm

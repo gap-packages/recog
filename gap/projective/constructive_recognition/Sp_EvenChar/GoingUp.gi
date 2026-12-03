@@ -939,3 +939,72 @@ RECOG.Sp_EvenGoingUp := function(G, init)
                              [init.slp, SLPOfElms([gm])])),
               bas := data.basis );
 end;
+
+#############################################################################
+##
+##  A transvection of Sp(V), q even, from Siegel transformations of two
+##  quadratic forms, for RECOG.FindStdGensSp4Even (see BaseCase.gi). For a
+##  quadratic form Q with polar form beta, g in Sp(V) with
+##  Q o g^-1 = Q + beta(-, c)^2, v singular with beta(v, c) = 0, and w
+##  orthogonal to v,
+##     rho^Q(v, w) rho^(Q o g^-1)(v, w) = T(v, beta(w, c)^2),
+##  since in characteristic 2 rho^Q(v, w) = 1 + N_A + Q(w) N_T with
+##  x N_A = beta(x, w) v + beta(x, v) w and x N_T = beta(x, v) v, whose
+##  products vanish; and rho^(Q o g^-1)(v, w) = rho^Q(v g^-1, w g^-1)^g.
+##  For v and w in U meet Ug both factors are words in generators of
+##  Omega(U, Q) and g.
+##
+#############################################################################
+
+# The vector c with Q o <g>^-1 = Q + beta(-, c)^2 for the standard
+# quadratic form Q of type + on GF(q)^<d>, q = Size(<f>) even, and an
+# isometry <g> of its polar form beta: the difference is a sum of squares
+# of coordinates, with coefficients Q(b_k g^-1) - Q(b_k) = l_k^2, l = c J
+# for the Gram matrix J of beta, and J^-1 = J
+RECOG.Sp_EvenFormDifference := function(g, d, f)
+  local gi, gA, l;
+
+  gi := g^-1;
+  gA := gi * RECOG.ClassicalStandardQuadraticForm("O+", d, f);
+  l := List([1 .. d], k -> RECOG.SqrtFFE2(gA[k] * gi[k], Size(f)));
+  return l * RECOG.ClassicalStandardForm("O+", d, f);
+end;
+
+# Vectors v and w for the transvection T(v, 1) of the head of this file,
+# given the matrix <g> of an element of Sp(<d>,q), q = Size(<f>) even,
+# relative to a standard basis of the form Q of type +, and the span U of
+# its first <n> vectors: v, w in U meet Ug, v singular with beta(v, c) = 0
+# and beta(v, w) = 0, and beta(w, c) = 1. Returns a record with components
+# `v` and `w`, or fail if there are none, for example if c is orthogonal
+# to U meet Ug.
+RECOG.Sp_EvenTransvectionVectors := function(g, n, d, f)
+  local form, cJ, X, i, w, wJ, K, S, sing;
+
+  form := RECOG.ClassicalForm("O+", d, f);
+  cJ := RECOG.Sp_EvenFormDifference(g, d, f) * form.gram;
+  if n = d then
+    X := IdentityMat(d, f);
+  else
+    X := SumIntersectionMat(IdentityMat(d, f){[1 .. n]}, g{[1 .. n]})[2];
+  fi;
+  i := First([1 .. Length(X)], k -> not IsZero(X[k] * cJ));
+  if i = fail then
+    return fail;
+  fi;
+  w := X[i] / (X[i] * cJ);
+  wJ := w * form.gram;
+
+  # v in the subspace S of X orthogonal to w and c
+  K := NullspaceMat(TransposedMat([List(X, x -> x * wJ),
+                                   List(X, x -> x * cJ)]));
+  if K = [] then
+    return fail;
+  fi;
+  S := K * X;
+  sing := RECOG.FormQuadSingularVector(form, S, S * form.gram,
+              List(S, x -> RECOG.FormQuadraticValue(form, x)));
+  if sing = fail then
+    return fail;
+  fi;
+  return rec( v := sing.e, w := w );
+end;
