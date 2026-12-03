@@ -266,10 +266,12 @@ RECOG.HomBackToMats := function(el)
 end;
 
 #! @BeginChunk BlocksBackToMats
-#! This method is only called by a hint, for a projective group of block
-#! diagonal matrices whose diagonal blocks are all scalar. It multiplies each
-#! matrix by the inverse of its last diagonal entry, so that the last block
-#! becomes the identity. Matrices that differ by a scalar factor have the same
+#! This method is only called by a hint from
+#! <Ref Subsect="Blocks" Style="Text"/> for its kernel: a projective group of
+#! block diagonal matrices whose diagonal blocks are all scalar. Unlike the
+#! image of that node, this group is taken modulo scalar matrices, not modulo
+#! blockwise scalars. The method multiplies each matrix by the inverse of its
+#! last diagonal entry, so that the last block becomes the identity. Matrices that differ by a scalar factor have the same
 #! image, and only scalar matrices map to the identity, so this induces an
 #! isomorphism from the projective group onto the matrix group of the images.
 #! That group is recognised with <Ref Subsect="BlockScalar" Style="Text"/> on
