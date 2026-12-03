@@ -3,7 +3,8 @@ gap> Reset(GlobalMersenneTwister, 1);;
 gap> Reset(GlobalRandomSource, 1);;
 
 # The standard generators of the orthogonal types preserve the standard
-# form, have determinant 1 and generate Omega.
+# form, also the quadratic form for q even, have determinant 1 and
+# generate Omega.
 gap> CheckStdGens := function(type, d, q)
 >     local f, std, form, e;
 >     f := GF(q);
@@ -18,13 +19,17 @@ gap> CheckStdGens := function(type, d, q)
 > end;;
 gap> ForAll([["O+", 4, 5], ["O+", 6, 3], ["O+", 8, 3], ["O-", 4, 5],
 >            ["O-", 6, 3], ["O-", 8, 3], ["O-", 4, 9], ["O", 3, 7],
->            ["O", 5, 5], ["O", 7, 3], ["O", 5, 9]],
+>            ["O", 5, 5], ["O", 7, 3], ["O", 5, 9], ["O+", 4, 4],
+>            ["O+", 6, 2], ["O+", 8, 2], ["O+", 6, 4], ["O-", 4, 2],
+>            ["O-", 4, 4], ["O-", 6, 2], ["O-", 8, 2], ["O-", 4, 8],
+>            ["O-", 6, 4]],
 >           c -> CallFuncList(CheckStdGens, c));
 true
 
 # RECOG.ClassicalInvariantForm and RECOG.FormStandardBasis give a standard
 # basis of a conjugate of Omega, from random spanning vectors; for odd
-# degree the form must be the right multiple.
+# degree the form must be the right multiple, and for q even the basis is
+# standard for the quadratic form.
 gap> CheckStdBasis := function(type, d, q)
 >     local f, e, G, form, B;
 >     f := GF(q);
@@ -40,7 +45,9 @@ gap> CheckStdBasis := function(type, d, q)
 > end;;
 gap> ForAll([1 .. 4], i -> ForAll([["O+", 6, 3], ["O+", 10, 25], ["O-", 4, 3],
 >            ["O-", 8, 5], ["O-", 12, 9], ["O", 3, 3], ["O", 7, 5],
->            ["O", 9, 27], ["O", 11, 7]],
+>            ["O", 9, 27], ["O", 11, 7], ["O+", 6, 2], ["O+", 10, 4],
+>            ["O-", 4, 2], ["O-", 8, 8], ["O-", 12, 4], ["O+", 8, 64],
+>            ["O-", 6, 256]],
 >           c -> CallFuncList(CheckStdBasis, c)));
 true
 
@@ -59,6 +66,17 @@ gap> pair := RECOG.FormHyperbolicPair(form,
 >                [e[5], e[3] + Z(7) * e[4], e[1] + e[2]]);;
 gap> RECOG.FormGram(form, pair) = [[0, 1], [1, 0]] * One(f);
 true
+
+# For q even, the pair is singular for the quadratic form, also in a
+# hyperbolic plane spanned by a non-singular and a singular vector
+gap> f := GF(4);;
+gap> form := RECOG.ClassicalForm("O-", 4, f);;
+gap> e := IdentityMat(4, f);;
+gap> pair := RECOG.FormHyperbolicPair(form, [e[1] + e[3], e[2]]);;
+gap> RECOG.FormRestriction(form, pair) = RECOG.ClassicalForm("O+", 2, f);
+true
+gap> RECOG.FormHyperbolicPair(form, [e[3], e[4]]);
+fail
 
 # Lambda^2 of RECOG.Omega_KleinStandardPreimages are the standard generators of
 # Omega^+(6,q), relative to the basis b_ij of the exterior square, and
