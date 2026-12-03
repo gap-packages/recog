@@ -76,7 +76,7 @@ gap> CheckFormRoots := function(type, n, q)
 >                 lambda := c - R.eps * R.conj(c);
 >             fi;
 >             M := FormRootMatrix(R, kind, j, lambda, n);
->             if RECOG.FormGram(form, M) <> form.gram
+>             if RECOG.FormRestriction(form, M) <> form
 >                or StripMemory(RECOG.Form_RootElement(R, kind, j, lambda))
 >                   <> M then
 >                 return [kind, j, lambda];
@@ -88,7 +88,8 @@ gap> CheckFormRoots := function(type, n, q)
 gap> ForAll([["Sp", 4, 3], ["Sp", 6, 5], ["Sp", 8, 9], ["Sp", 10, 27],
 >            ["SU", 4, 9], ["SU", 6, 25], ["SU", 8, 81], ["SU", 4, 729],
 >            ["SU", 4, 16], ["SU", 6, 64], ["SU", 8, 4],
->            ["O+", 6, 3], ["O+", 10, 5], ["O+", 10, 9], ["O+", 18, 27]],
+>            ["O+", 6, 3], ["O+", 10, 5], ["O+", 10, 9], ["O+", 18, 27],
+>            ["O+", 6, 2], ["O+", 10, 8]],
 >           c -> CallFuncList(CheckFormRoots, c) = true);
 true
 
@@ -322,11 +323,29 @@ gap> CheckOmegaGoingUp := function(type, d, q)
 >                 x -> res.bas * x * res.bas^-1) = std;
 > end;;
 gap> ForAll([["O+", 6, 3], ["O+", 8, 3], ["O+", 10, 5], ["O+", 12, 9],
->            ["O+", 20, 3], ["O-", 8, 3], ["O-", 10, 25], ["O-", 16, 7],
->            ["O", 7, 3], ["O", 9, 5], ["O", 11, 27], ["O", 21, 3],
->            ["O+", 8, 343]],
+>            ["O+", 20, 3], ["O+", 8, 2], ["O+", 10, 4], ["O+", 14, 8],
+>            ["O-", 8, 3], ["O-", 10, 25], ["O-", 16, 7], ["O-", 8, 2],
+>            ["O-", 12, 16], ["O", 7, 3], ["O", 9, 5], ["O", 11, 27],
+>            ["O", 21, 3], ["O+", 8, 343], ["O-", 8, 1024]],
 >           c -> CallFuncList(CheckOmegaGoingUp, c));
 true
+
+# Over GF(2), a sixteenth of the powers of g gives no vectors for the
+# elements of Q; the others must still span, so no element passing the
+# earlier tests fails the span test
+gap> SpanFailures := function(type, d, q, tries)
+>     local f, G, B;
+>     f := GF(q);
+>     G := Group(RECOG.ClassicalStandardGenerators(type, d, f).all);
+>     B := IdentityMat(d, f);
+>     ConvertToMatrixRep(B, q);
+>     return Number([1 .. tries], i -> RECOG.Omega_GoingUpData(f, d,
+>                type, PseudoRandom(G), B, B,
+>                RECOG.Omega_GoingUpPowers(d, q)) = "span test failed");
+> end;;
+gap> Reset(GlobalMersenneTwister, 1);; Reset(GlobalRandomSource, 1);;
+gap> SpanFailures("O-", 400, 2, 20);
+0
 
 # RECOG.MinimalPolynomialOfSequence finds the recurrence of order L which
 # gives 2n terms from the start 0, ..., 0, 1
@@ -387,9 +406,13 @@ true
 # span a totally isotropic resp. singular space, and beta(e, e h^k) <> 0.
 # In odd dimension x - 1 or x + 1 divides the characteristic polynomial,
 # and both do for h r in even dimension.
-gap> KrylovVector := function(h, J, F, chi, type)
->     local n, conj, c, K, i, cJ, co;
+gap> KrylovVector := function(h, J, F, chi, type, quad)
+>     local n, conj, c, K, i, cJ, args, co;
 >     n := NrRows(h);
+>     if type = "O+" and IsEvenInt(Size(F))
+>        and IsZero(Value(chi, One(F))) then
+>       return fail;
+>     fi;
 >     conj := v -> v;
 >     if type = "SU" then
 >       conj := v -> List(v, y -> y^RootInt(Size(F)));
@@ -401,8 +424,11 @@ gap> KrylovVector := function(h, J, F, chi, type)
 >         Add(K, K[i] * h);
 >       od;
 >       cJ := c * J;
->       co := RECOG.Form_IsotropicKrylovPolynomial(
->                 List(K, y -> cJ * conj(y)), F, chi, type);
+>       args := [List(K, y -> cJ * conj(y)), F, chi, type];
+>       if quad <> fail then
+>         Add(args, c * quad * c);
+>       fi;
+>       co := CallFuncList(RECOG.Form_IsotropicKrylovPolynomial, args);
 >     until co <> fail or RankMat(K{[1 .. n]}) = n;
 >     if co = fail then
 >       return fail;
@@ -410,7 +436,7 @@ gap> KrylovVector := function(h, J, F, chi, type)
 >     return co * K{[1 .. Length(co)]};
 > end;;
 gap> CheckKrylovVector := function(type, d, q)
->     local F, form, J, G, name, top, w, r, good, i, h, chi, e;
+>     local F, form, J, G, name, top, w, r, good, i, h, chi, quad, e;
 >     F := GF(q);
 >     if type = "SU" then
 >       F := GF(q^2);
@@ -440,7 +466,11 @@ gap> CheckKrylovVector := function(type, d, q)
 >         if DegreeOfLaurentPolynomial(Gcd(chi, Derivative(chi))) > 0 then
 >           continue;
 >         fi;
->         e := KrylovVector(h, J, F, chi, name);
+>         quad := fail;
+>         if IsBound(form.quad) then
+>           quad := form.quad;
+>         fi;
+>         e := KrylovVector(h, J, F, chi, name, quad);
 >         if e = fail then
 >           continue;
 >         elif ForAny([0 .. top - 1],
@@ -459,14 +489,15 @@ gap> CheckKrylovVector := function(type, d, q)
 >     return false;
 > end;;
 gap> ForAll([["Sp", 4, 3], ["SU", 4, 3], ["SU", 5, 3],
->            ["O+", 6, 3], ["O", 7, 3],
+>            ["O+", 6, 3], ["O", 7, 3], ["O+", 6, 2],
 >            ["Sp", 6, 3], ["Sp", 14, 3], ["Sp", 10, 5], ["Sp", 8, 9],
 >            ["Sp", 8, 49], ["Sp", 6, 257], ["SU", 6, 3], ["SU", 7, 3],
 >            ["SU", 12, 3], ["SU", 8, 5], ["SU", 9, 7], ["SU", 6, 17],
 >            ["SU", 6, 2], ["SU", 9, 2], ["SU", 7, 4], ["SU", 8, 8],
 >            ["O+", 8, 3], ["O+", 14, 3], ["O+", 10, 5], ["O+", 8, 9],
 >            ["O-", 8, 3], ["O-", 10, 5], ["O-", 12, 7], ["O", 9, 3],
->            ["O", 13, 3], ["O", 11, 5], ["O", 9, 9]],
+>            ["O", 13, 3], ["O", 11, 5], ["O", 9, 9], ["O+", 8, 2],
+>            ["O+", 10, 4], ["O-", 10, 2], ["O-", 8, 8]],
 >           c -> CallFuncList(CheckKrylovVector, c));
 true
 
@@ -522,7 +553,7 @@ gap> ForAll([[4, 3], [5, 3], [6, 5], [7, 7], [6, 17]],
 true
 gap> CheckKrylovNonCyclic := function(type, d, q)
 >     local F, form, J, G, name, top, conj, R, good, i, h, chi, facs, c, K,
->           j, cJ, co, e;
+>           j, cJ, args, co, e;
 >     F := GF(q);
 >     conj := v -> v;
 >     if type = "SU" then
@@ -543,7 +574,9 @@ gap> CheckKrylovNonCyclic := function(type, d, q)
 >     for i in [1 .. 40] do
 >       h := PseudoRandom(G);
 >       chi := CharacteristicPolynomial(h);
->       if DegreeOfLaurentPolynomial(Gcd(chi, Derivative(chi))) > 0 then
+>       if DegreeOfLaurentPolynomial(Gcd(chi, Derivative(chi))) > 0
+>          or (IsEvenInt(q) and name = "O+"
+>              and IsZero(Value(chi, One(F)))) then
 >         continue;
 >       fi;
 >       facs := Factors(R, chi);
@@ -556,8 +589,11 @@ gap> CheckKrylovNonCyclic := function(type, d, q)
 >         Add(K, K[j] * h);
 >       od;
 >       cJ := c * J;
->       co := RECOG.Form_IsotropicKrylovPolynomial(
->                 List(K, y -> cJ * conj(y)), F, chi, name);
+>       args := [List(K, y -> cJ * conj(y)), F, chi, name];
+>       if IsBound(form.quad) then
+>         Add(args, c * form.quad * c);
+>       fi;
+>       co := CallFuncList(RECOG.Form_IsotropicKrylovPolynomial, args);
 >       if co = fail then
 >         continue;
 >       fi;
@@ -575,7 +611,7 @@ gap> CheckKrylovNonCyclic := function(type, d, q)
 >     return true;
 > end;;
 gap> ForAll([["Sp", 8, 3], ["SU", 6, 3], ["SU", 7, 3], ["SU", 7, 4],
->            ["O+", 8, 3], ["O", 9, 3]],
+>            ["O+", 8, 3], ["O", 9, 3], ["O+", 8, 2]],
 >           c -> CallFuncList(CheckKrylovNonCyclic, c));
 true
 
