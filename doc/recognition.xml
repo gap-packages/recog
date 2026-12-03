@@ -552,7 +552,11 @@ A successful find homomorphism method has the following duties:
     A method which recognises <M>G</M> as a leaf marks the node with
     <C>SetFilterObj(ri, IsLeaf)</C>, see <Ref Filt="IsLeaf"/>.
     A method which finds a homomorphism does not set <Ref Filt="IsLeaf"/>,
-    even if the homomorphism is an isomorphism.
+    even if the homomorphism is an isomorphism. If it knows that the
+    homomorphism is injective, it sets the <C>method</C> component of
+    <Ref Attr="findgensNmeth"/> to <Ref Func="FindKernelDoNothing"/>; the
+    kernel then has no generators, and the recursive recognition function
+    sets <Ref Attr="KernelRecogNode"/> to <K>fail</K>.
 </Item>
 <Mark>for leaves: <Ref Func="SLPforElement"/> function</Mark>
 <Item>

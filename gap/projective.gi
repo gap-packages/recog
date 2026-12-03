@@ -61,12 +61,14 @@ end;
 #! the homomorphism mapping to a node which is recognised using this
 #! method will have only scalar matrices in all diagonal blocks.
 #!
-#! This method does the balanced tree approach mapping to subsets of the
-#! diagonal blocks and finally using projective recognition to recognise
-#! single diagonal block groups.
+#! The homomorphism maps each matrix to its diagonal blocks in the second
+#! half of the list of blocks; the kernel consists of the elements whose
+#! blocks there are scalar, and is recognised on the first half. Both get a
+#! hint to this method again, until a single block is left, which is
+#! recognised as a projective group.
 #! @EndChunk
 BindRecogMethod("FindHomMethodsProjective", "BlocksModScalars",
-"TODO",
+"map block diagonal matrices modulo blockwise scalars to the second half of the blocks",
 function(ri)
   # We assume that ri!.blocks is a list of ranges where the diagonal
   # blocks are. Note that their length does not have to sum up to
@@ -294,7 +296,7 @@ end;
 #! and matrix group mode to do the recognition.
 #! @EndChunk
 BindRecogMethod("FindHomMethodsProjective", "BlockScalarProj",
-"TODO",
+"norm the last scalar block to 1 and continue with BlockScalar",
 function(ri)
   # We just norm the last block and go to matrix methods.
   local G,H,data,hom,newgens,g;

@@ -43,6 +43,11 @@ true
 gap> Size(ri);
 1366
 
+# The dimension of a node never changes.
+gap> ri := RecogNode(Group(DiagonalMat([ Z(5), Z(5) ])));;
+gap> FindHomMethodsMatrix.Scalar(ri) = NeverApplicable;
+true
+
 # The kernel of a BlockScalar node has elements that are words in the lifts
 # of the nice generators of the image: here the fourth power of the
 # generator. The kernel method has to find them without random elements.
