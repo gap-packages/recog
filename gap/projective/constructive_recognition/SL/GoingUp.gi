@@ -569,3 +569,52 @@ RECOG.SL_Product := function(R, n)
     mulPlain := prod.mulPlain,
     word := prod.word );
 end;
+
+# A word for the matrix <M> in SL(n,q), as a product of the elementary
+# matrices E(i, j, lambda) = <E>(i, j, lambda), which may be words in
+# anything; <one> is the identity among them. Row reduction of M^-1 by
+# adding multiples of rows only: each row operation multiplies by an
+# elementary matrix from the left, and their product is M. Clearing below
+# the diagonal first and above it last keeps rows sparse: a signed
+# permutation matrix takes O(n) row operations, instead of O(n^2) when
+# each column is cleared completely at once.
+RECOG.SL_ExpressByElementary := function(M, E, one)
+  local n, X, word, rowOp, i, pos, j;
+
+  n := NrRows(M);
+  X := MutableCopyMat(M^-1);
+  word := one;
+  # row i := row i + lambda * row j
+  rowOp := function(i, j, lambda)
+    AddMatrixRows(X, i, j, lambda);
+    word := E(i, j, lambda) * word;
+  end;
+
+  for i in [1 .. n] do
+    if not IsOne(X[i, i]) then
+      pos := First([i + 1 .. n], k -> not IsZero(X[k, i]));
+      if pos = fail then
+        # then X[i,i] is the only nonzero entry of column i in rows >= i
+        pos := i + 1;
+        rowOp(pos, i, One(X[i, i]));
+      fi;
+      rowOp(i, pos, (1 - X[i, i]) / X[pos, i]);
+    fi;
+    for j in [i + 1 .. n] do
+      if not IsZero(X[j, i]) then
+        rowOp(j, i, -X[j, i]);
+      fi;
+    od;
+  od;
+
+  # X is upper unitriangular; row i is v_i once the columns after i are
+  # cleared
+  for i in [n, n - 1 .. 2] do
+    for j in [1 .. i - 1] do
+      if not IsZero(X[j, i]) then
+        rowOp(j, i, -X[j, i]);
+      fi;
+    od;
+  od;
+  return word;
+end;
