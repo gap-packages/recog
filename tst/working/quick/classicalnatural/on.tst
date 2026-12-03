@@ -147,6 +147,25 @@ gap> List([[1, 8, 3], [-1, 8, 3], [1, 8, 5], [1, 8, 7], [-1, 8, 9],
 [ true, true, true, true, true, true, true, true, true, true, true, true, 
   true, true, true, true, true ]
 
+# RECOG.Form_Rewrite must return an SLP in the standard generators for
+# elements of the standard copy
+gap> CheckForm_Rewrite := function(type, d, q)
+>     local f, W, std, G, els;
+>     f := GF(q);
+>     W := RECOG.Form_RewriteSetup(type, d, f);
+>     std := RECOG.ClassicalStandardGenerators(type, d, f);
+>     G := Group(std.all);
+>     els := Concatenation(List([1 .. 4], i -> PseudoRandom(G)), std.all,
+>                          [One(G), std.s^std.v, std.delta^std.all[4]]);
+>     return ForAll(els, g -> ResultOfStraightLineProgram(
+>                                 RECOG.Form_Rewrite(W, g), std.all) = g);
+> end;;
+gap> ForAll([["O+", 8, 3], ["O+", 10, 5], ["O+", 8, 9], ["O-", 8, 3],
+>            ["O-", 10, 5], ["O-", 8, 9], ["O", 9, 3], ["O", 11, 5],
+>            ["O", 9, 9]],
+>           c -> CallFuncList(CheckForm_Rewrite, c));
+true
+
 # The numbers of calls made by <find> on <G> of RECOG.ClassicalInvariantForm
 # in the degree of G, each a MeatAxe run, and of
 # RECOG.ClassicalInvariantFormKrylov
