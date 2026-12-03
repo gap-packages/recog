@@ -198,27 +198,6 @@ RECOG.GoingUpProduct := function(trie, one)
     end );
 end;
 
-# A function mapping a vector w in the row space of <M> to a vector c with
-# c * M = w, echelonising M once
-RECOG.GoingUpSolver := function(M)
-  local T;
-  T := SemiEchelonMatTransformation(M);
-  return function(w)
-    local c, col, k;
-    w := ShallowCopy(w);
-    c := ListWithIdenticalEntries(Length(T.vectors), Zero(w[1]));
-    for col in [1 .. Length(w)] do
-      k := T.heads[col];
-      if k > 0 and not IsZero(w[col]) then
-        c[k] := w[col];
-        w := w - w[col] * T.vectors[k];
-      fi;
-    od;
-    Assert(1, IsZero(w));
-    return c * T.coeffs;
-  end;
-end;
-
 #############################################################################
 ##
 ##  Root elements and eliminations for the types with a form, Sp, SU and
