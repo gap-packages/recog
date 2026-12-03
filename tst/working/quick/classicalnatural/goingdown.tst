@@ -84,6 +84,23 @@ gap> List(ResultOfStraightLineProgram(sl.slpstd,
 >         x -> sl.bas * x * sl.basi) = RECOG.MakeSL_StdGens(3, 1, 5, 5).all;
 true
 
+# The stingray element for a characteristic polynomial in another
+# indeterminate than the first
+gap> F := GF(5);; x := Indeterminate(F, 2);;
+gap> chi := (x^2 + x + 1) * (x - 1)^3;;
+gap> t := RECOG.StingrayFactor(chi, F, [2]);;
+gap> t.B;
+20
+gap> mat := CompanionMat(chi);;
+gap> RECOG.StingrayElementFromFactor(mat, chi, t, F).element = mat^t.B;
+true
+
+# A step needs at least two random selections; the terminal degree none
+gap> RECOG.GoingDown(GroupWithMemory(SL(5, 3)), "SL", 1);
+Error, RECOG.GoingDown: a step needs <N> >= 2 random selections
+gap> Length(RECOG.GoingDown(GroupWithMemory(SL(4, 3)), "SL", 0).gens[1]);
+4
+
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
 gap> STOP_TEST("goingdown.tst");

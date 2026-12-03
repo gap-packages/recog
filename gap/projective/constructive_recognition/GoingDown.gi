@@ -73,8 +73,8 @@ end;
 # GF(q)[x]/<P> over GF(q) for B = p^a * lcm(q^deg(P_j)-1 : P_j <> P),
 # with p^a at least every other multiplicity. Then h^B is an
 # m-stingray element.
-# Returns fail, or a record with components `P` (monic) and `B`, for the
-# smallest m.
+# Returns fail, or a record with components `P` (monic), `B` and
+# `gamma` = x^B mod P, for the smallest m.
 RECOG.StingrayFactor := function(chi, F, D)
   local q, p, x, factors, degrees, m, i, others, c, a, B, P, gamma;
 
@@ -103,7 +103,7 @@ RECOG.StingrayFactor := function(chi, F, D)
     P := factors[i][1] / LeadingCoefficient(factors[i][1]);
     gamma := PowerMod(x, B mod (q^m - 1), P);
     if ForAll(PrimeDivisors(m), r -> PowerMod(gamma, q^(m/r), P) <> gamma) then
-      return rec( P := P, B := B );
+      return rec( P := P, B := B, gamma := gamma );
     fi;
   od;
   return fail;
@@ -111,19 +111,18 @@ end;
 
 # The stingray element s = h^B for the matrix <mat> of h, its
 # characteristic polynomial <chi> over <F>, and the result <t> of
-# RECOG.StingrayFactor, with factor P of degree m.
-# s is the identity on the tail E = im P(h) and h^B = gamma(h) with
-# gamma = x^B mod P on the body U = ker P(h) ([EHNPR], Remark 4.12). With A
-# the matrix of h on U, in the basis C = [U, E] s = diag(gamma(A), 1), so
+# RECOG.StingrayFactor, with factor P of degree m and gamma = x^B mod P.
+# s is the identity on the tail E = im P(h) and h^B = gamma(h) on the
+# body U = ker P(h) ([EHNPR], Remark 4.12). With A the matrix of h on U, in
+# the basis C = [U, E] s = diag(gamma(A), 1), so
 # s - 1 = K * (gamma(A) - 1) * U with K the first m columns of C^-1.
 # Returns a record with components `element`, and `body` and `tail`, bases
 # of im(s-1) and ker(s-1).
 RECOG.StingrayElementFromFactor := function(mat, chi, t, F)
-  local P, m, gamma, T, U, E, A, C, K;
+  local P, m, T, U, E, A, C, K;
 
   P := t.P;
   m := Degree(P);
-  gamma := PowerMod(Indeterminate(F), t.B mod (Size(F)^m - 1), P);
 
   T := SemiEchelonMatTransformation(Value(P, mat));
   U := T.relations;
@@ -136,7 +135,7 @@ RECOG.StingrayElementFromFactor := function(mat, chi, t, F)
   ConvertToMatrixRep(C, F);
   K := (C^-1){[1 .. NrRows(C)]}{[1 .. m]};
   ConvertToMatrixRep(K, F);
-  return rec( element := One(mat) + K * ((Value(gamma, A) - One(A)) * U),
+  return rec( element := One(mat) + K * ((Value(t.gamma, A) - One(A)) * U),
               body := U, tail := E );
 end;
 
@@ -293,6 +292,11 @@ RECOG.GoingDown := function(G, type, N)
   if d < params.terminal then
     ErrorNoReturn("RECOG.GoingDown: degree ", d,
                   " is below the terminal degree ", params.terminal);
+  fi;
+  # a step draws a candidate and a conjugator; with fewer, every step fails
+  # and GoingDown restarts forever
+  if d > params.terminal and N < 2 then
+    ErrorNoReturn("RECOG.GoingDown: a step needs <N> >= 2 random selections");
   fi;
 
   repeat
