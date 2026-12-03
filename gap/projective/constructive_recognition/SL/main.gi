@@ -13,46 +13,36 @@
 ##
 #############################################################################
 
-# StandardGenerators of [EHNPR] (see ../GoingDown.gi) for SL(d,q)
+# Algorithm StandardGenerators of [EHNPR] (see ../GoingDown.gi), Section
+# 'Outline of the algorithm', for SL(d,q), d >= 4: GoingDown to SL(4,q),
+# FinalDescent to SL(2,q) (see BaseCase.gi), and
+# GoingUp (see GoingUp.gi). It takes no bounds on random selections and
+# does not return fail, as its three parts retry until they succeed.
+# The standard generators are those of RECOG.ClassicalStandardGenerators.
+# The generators of <sld> must have memory, or sld is replaced by a group
+# with memory.
+# Returns a record with the following components:
+#  - `slpstd`: SLP in the generators of <sld> for the standard generators
+#    of RECOG.ClassicalStandardGenerators("SL", d, f) relative to bas
+#  - `bas`: that basis, as a matrix
+#  - `basi`: its inverse
 RECOG.FindStdGens_SL := function(sld)
-  # gens of sld must be gens for SL(d,q) in its natural rep with memory
-  # This function runs GoingDown to SL(4,q) and FinalDescent to SL(2,q),
-  # and then calls RECOG.SLn_UpStep often enough. Finally it returns an slp
-  # such that the SL(d,q) standard generators with respect to the basis
-  # bas are expressed by the slp in terms of the original generators of sld.
-  local bas,basi,d,down,ext,f,fakegens,init,p,q,sl2stdf,std;
+  local f, d, down, init, slp, bas, up;
 
-  # Some setup:
   f := FieldOfMatrixGroup(sld);
-  p := Characteristic(f);
-  q := Size(f);
-  ext := DegreeOverPrimeField(f);
   d := DimensionOfMatrixGroup(sld);
   if not IsObjWithMemory(GeneratorsOfGroup(sld)[1]) then
-      sld := GroupWithMemory(sld);
+    sld := GroupWithMemory(sld);
   fi;
 
-  # First find an SL4, then an SL2 with the space it acts on:
-  Info(InfoRecog_ClassicalNatural,1,"SL_n: going down in SL(",d,",",q,")");
-  down := RECOG.GoingDown(sld,"SL",RECOG.GoingDownRandomBound);
-  init := RECOG.SL_FinalDescent(down.gens,f);
-  bas := Concatenation(init.bas * down.bas{[1..4]}, down.bas{[5..d]});
-  ConvertToMatrixRep(bas,q);
-  basi := bas^-1;
+  Info(InfoRecog_ClassicalNatural, 1, "SL_n: going down in SL(", d, ",",
+       Size(f), ")");
+  down := RECOG.GoingDown(sld, "SL", RECOG.GoingDownRandomBound);
+  init := RECOG.SL_FinalDescent(down.gens, f);
+  slp := CompositionOfStraightLinePrograms(init.slp, down.slp);
+  bas := Concatenation(init.bas * down.bas{[1 .. 4]}, down.bas{[5 .. d]});
 
-  # Now set up fake generators for keeping track what we do:
-  fakegens := ListWithIdenticalEntries(Length(GeneratorsOfGroup(sld)),());
-  fakegens := GeneratorsWithMemory(fakegens);
-  sl2stdf := ResultOfStraightLineProgram(
-                 CompositionOfStraightLinePrograms(init.slp,down.slp),
-                 fakegens);
-  std := rec( f := f, d := d, n := 2, bas := bas, basi := basi,
-              sld := sld, sldf := fakegens, slnstdf := sl2stdf,
-              p := p, ext := ext );
-  Info(InfoRecog_ClassicalNatural,1,"SL_n: going up");
-  while std.n < std.d do
-      RECOG.SLn_UpStep(std);
-  od;
-  return rec( slpstd := SLPOfElms(std.slnstdf),
-              bas := std.bas, basi := std.basi );
+  Info(InfoRecog_ClassicalNatural, 1, "SL_n: going up");
+  up := RECOG.SL_GoingUp(sld, rec( slp := slp, bas := bas, n := 2 ));
+  return rec( slpstd := up.slp, bas := up.bas, basi := up.bas^-1 );
 end;
