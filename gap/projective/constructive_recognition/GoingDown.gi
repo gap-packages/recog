@@ -113,10 +113,9 @@ end;
 # characteristic polynomial <chi> over <F>, and the result <t> of
 # RECOG.StingrayFactor, with factor P of degree m.
 # s is the identity on the tail E = im P(h) and h^B = gamma(h) with
-# gamma = x^B mod P on the body U = ker P(h) ([EHNPR], remark after
-# Algorithm FindStingrayElement). With A the matrix of h on U, in the basis
-# C = [U, E] s = diag(gamma(A), 1), so s - 1 = K * (gamma(A) - 1) * U with
-# K the first m columns of C^-1.
+# gamma = x^B mod P on the body U = ker P(h) ([EHNPR], Remark 4.12). With A
+# the matrix of h on U, in the basis C = [U, E] s = diag(gamma(A), 1), so
+# s - 1 = K * (gamma(A) - 1) * U with K the first m columns of C^-1.
 # Returns a record with components `element`, and `body` and `tail`, bases
 # of im(s-1) and ker(s-1).
 RECOG.StingrayElementFromFactor := function(mat, chi, t, F)
