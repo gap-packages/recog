@@ -695,8 +695,8 @@ end;
 
 #############################################################################
 ##
-##  The root elements of symplectic groups, for the GoingUp above and
-##  the rewriting in ../Rewrite.gi.
+##  The root elements of symplectic groups, for the GoingUp
+##  above and, for every q, the rewriting in ../Rewrite.gi.
 ##
 #############################################################################
 

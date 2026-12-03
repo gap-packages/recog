@@ -356,12 +356,15 @@ end;
 # return Success; return fail if all generators lie in Omega Z, and
 # NeverApplicable if some generator does not normalise Omega. In even
 # dimension PCO/POmega can be D8 (Kleidman-Liebeck, Propositions 2.7.3 and
-# 2.8.2), hence two layers. For q even, CO = O Z, as every similarity
-# factor is a square, and O/Omega has order 2.
+# 2.8.2), hence two layers. For q even, every similarity factor is a
+# square, so CSp = Sp Z, and CO = O Z with O/Omega of order 2.
 RECOG.ClassicalNaturalQuotient := function(ri,form,type)
   local d,f,data,gens,imgs,H,hom;
   d := ri!.dimension;
   f := form.field;
+  if type = "Sp" and IsEvenInt(Size(f)) then
+      return fail;
+  fi;
   data := rec( type := type, form := form, d := d, layer := 1 );
   if type = "O" and IsEvenInt(Size(f)) then
       # without a common quadratic form, ClassicalNaturalForm gives up
@@ -473,8 +476,8 @@ RECOG.ClassicalNaturalGroupWithMemory := function(ri,gens,changed)
 end;
 
 # ClassicalNatural for <ri> containing PSp(d,q), PSU(d,q0) or
-# POmega(d,q), d even and at least 4 for Sp, at least 3 for SU (4 for
-# q0 = 2) and at least 8 for Omega, q odd for Sp and for Omega of odd
+# POmega(d,q), d even and at least 4 for Sp (6 for q even), at least 3
+# for SU (4 for q0 = 2) and at least 8 for Omega, q odd for Omega of odd
 # degree, as <classical> of RecogniseClassical says; <type> is "Sp", "SU"
 # or "O", which stands for all orthogonal types here. A group with
 # generators outside Omega Z is mapped onto a section of
@@ -639,9 +642,9 @@ function(ri)
 
   # First check whether we are applicable:
   classical := RecogniseClassical(g);
-  # Sp(2,q) = SL(2,q) is left to the code for SL_2 below; Sp(d,q) with q
-  # even is not supported yet
-  if d > 2 and IsOddInt(q) and classical.isSpContained = true then
+  # Sp(2,q) = SL(2,q) is left to the code for SL_2 below, and Sp(4,q),
+  # q even, to the other methods
+  if d > 2 and (IsOddInt(q) or d >= 6) and classical.isSpContained = true then
       return RECOG.ClassicalNaturalForm(ri,classical,"Sp");
   elif classical.isSUContained = true and (d >= 4 or (d = 3 and q <> 4)) then
       return RECOG.ClassicalNaturalForm(ri,classical,"SU");
