@@ -18,7 +18,7 @@
 #############################################################################
 
 # StandardGenerators of [EHNPR] (see ../GoingDown.gi), 'Outline of the
-# algorithm', for SU(d,q0), d >= 3 and q0 odd:
+# algorithm', for SU(d,q0), d >= 3 and q0 > 2:
 # RECOG.FindStdGensSUBase for d <= 4, otherwise GoingDown to the terminal
 # degree, SU(6,q0) (none below it), FinalDescent to SU(4,q0), and GoingUp
 # (see GoingUp.gi).
@@ -36,8 +36,8 @@ RECOG.FindStdGens_SU := function(G)
   if d < 3 then
     ErrorNoReturn("RECOG.FindStdGens_SU: the degree must be at least 3");
   fi;
-  if IsEvenInt(q) then
-    ErrorNoReturn("RECOG.FindStdGens_SU: only odd q0 is supported so far");
+  if q = 4 then
+    ErrorNoReturn("RECOG.FindStdGens_SU: only q0 > 2 is supported so far");
   fi;
   if not IsObjWithMemory(GeneratorsOfGroup(G)[1]) then
     G := GroupWithMemory(G);

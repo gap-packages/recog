@@ -22,6 +22,8 @@ gap> CheckFindStdGensSU3 := function(q)
 gap> Filtered([3, 5, 7, 9, 11, 13, 25, 27, 49, 81, 243],
 >             q -> not CheckFindStdGensSU3(q));
 [  ]
+gap> Filtered([4, 8, 16, 32, 64, 256], q -> not CheckFindStdGensSU3(q));
+[  ]
 
 # RECOG.FindStdGens_SU on SU(3,q)
 gap> CheckFindStdGens_SU := function(q)
@@ -33,7 +35,7 @@ gap> CheckFindStdGens_SU := function(q)
 >     return List(gens, g -> g^res.basi)
 >            = RECOG.ClassicalStandardGenerators("SU", 3, F).all;
 > end;;
-gap> ForAll([3, 5, 9, 27], CheckFindStdGens_SU);
+gap> ForAll([3, 4, 5, 8, 9, 16, 27], CheckFindStdGens_SU);
 true
 
 # RECOG.Form_Rewrite must return an SLP in the standard generators for
@@ -77,9 +79,13 @@ gap> CheckLeaf := function(G, proj, size, q)
 >                      SLPforElement(ri, Z(q^2)^i * x), NiceGens(ri)), x);
 >                end);
 > end;;
-gap> ForAll([3, 5, 7, 9],
+gap> ForAll([3, 4, 5, 7, 8, 9, 16],
 >           q -> CheckLeaf(SU(3, q)^PseudoRandom(GL(3, q^2)), false,
 >                          Size(SU(3, q)), q));
+true
+gap> G := Group(List(GeneratorsOfGroup(SU(3, 8)),
+>                    x -> Z(64)^(7 * Random([0 .. 8])) * x));;
+gap> CheckLeaf(G^PseudoRandom(GL(3, 64)), true, Size(SU(3, 8)) / 3, 8);
 true
 
 # GU(3,7) is a leaf: scalars bring its determinants to 1, as
