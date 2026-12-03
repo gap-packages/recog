@@ -17,6 +17,11 @@
 ##
 #############################################################################
 
+# For the constructive recognition of classical groups in their natural
+# representation: level 1 reports the phases, 2 each step, 3 each rejected
+# random element.
+DeclareInfoClass( "InfoRecog_ClassicalNatural" );
+
 InstallMethod( CharacteristicPolynomial, "for a memory element matrix",
   [ IsMatrix and IsObjWithMemory ],
   function(m)

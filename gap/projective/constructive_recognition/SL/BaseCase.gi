@@ -16,6 +16,25 @@
 ##
 #############################################################################
 
+# The matrix of <el> on the span of the basis <bas> over <field>, or the
+# group of these matrices if <el> is a group
+RECOG.LinearAction := function(bas,field,el)
+  local mat,vecs;
+  if IsGroup(el) then
+      return Group(List(GeneratorsOfGroup(el),
+                        x->RECOG.LinearAction(bas,field,x)));
+  fi;
+  if IsBasis(bas) then
+      vecs := BasisVectors(bas);
+  else
+      vecs := bas;
+      bas := Basis(VectorSpace(field,bas),bas);
+  fi;
+  mat := List(vecs,v->Coefficients(bas,v*el));
+  ConvertToMatrixRep(mat,field);
+  return mat;
+end;
+
 #g=SL(d,q), given as a subgroup of SL(dim,q)
 #output: [SL(2,q), and a basis for the 2-dimensional subspace where it acts
 RECOG.SLn_godownfromd:=function(g,q,d,dim)
