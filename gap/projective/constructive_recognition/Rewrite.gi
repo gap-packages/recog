@@ -10,15 +10,17 @@
 ##  SPDX-License-Identifier: GPL-3.0-or-later
 ##
 ##
-##  Constructive membership in classical groups with a form, so far Sp,
-##  relative to the standard generators of RECOG.ClassicalStandardGenerators
-##  and the standard basis (e_1, f_1, ..., e_m, f_m): a straight line
-##  program for an element, by Gaussian elimination as in Costi (PhD
-##  thesis, Queen Mary, University of London, 2009). Each step clears the
-##  images of e_1 and f_1 with RECOG.Form_MapToStd and
-##  RECOG.Form_MapToF1FixingE1 (see GoingUp.gi), which use only root
-##  elements on the first pair and one other pair, whose words the root
-##  element record caches across calls. For SL see SL/Rewrite.gi.
+##  Constructive membership in classical groups with a form, so far Sp and
+##  SU, relative to the standard generators of
+##  RECOG.ClassicalStandardGenerators and the standard basis
+##  (e_1, f_1, ..., e_m, f_m), followed by the anisotropic part for SU of
+##  odd degree: a straight line program for an element, by Gaussian
+##  elimination as in Costi (PhD thesis, Queen Mary, University of London,
+##  2009). Each step clears the images of e_1 and f_1 with
+##  RECOG.Form_MapToStd and RECOG.Form_MapToF1FixingE1 (see GoingUp.gi),
+##  which use only root elements on the first pair and one other pair or
+##  the anisotropic part, whose words the root element record caches
+##  across calls. For SL see SL/Rewrite.gi.
 ##
 #############################################################################
 
@@ -61,25 +63,64 @@ RECOG.MonomialConjugate := function(M, mon)
   return N;
 end;
 
-# The data for RECOG.Form_Rewrite in the group of type <type>, "Sp", of
-# degree <d> over <f>: root elements on generators with memory of a
-# trivial group, as only the words matter, and the pair cycle v. Since the
-# memory of these generators grows with every call, callers replace the
-# record after a while.
+# The matrix <A> as a record for RECOG.Form_Rewrite: `pos`, the indices
+# of the rows and columns on which A differs from the identity, and
+# `block`, A{pos}{pos}
+RECOG.Form_RewriteBlock := function(A)
+  local D, pos, i;
+
+  D := A - One(A);
+  pos := [];
+  for i in [1 .. NrRows(D)] do
+    if not IsZero(D[i]) then
+      pos := Union(pos, [i], PositionsProperty(D[i], x -> not IsZero(x)));
+    fi;
+  od;
+  return rec( pos := pos, block := A{pos}{pos} );
+end;
+
+# The data for RECOG.Form_Rewrite in the group of type <type>, "Sp" or
+# "SU", of degree <d> over <f>: root elements on generators with memory
+# of a trivial group, as only the words matter, the pair cycle v, and the
+# words for the residues which the torus leaves (see RECOG.Form_Rewrite).
+# Since the memory of these generators grows with every call, callers
+# replace the record after a while.
 RECOG.Form_RewriteSetup := function(type, d, f)
-  local std, Y, R;
+  local std, Y, R, res;
 
   std := RECOG.ClassicalStandardGenerators(type, d, f);
   Y := GeneratorsWithMemory(List(std.all, x -> ()));
   if type = "Sp" then
     R := RECOG.Sp_RootElements(Y, d, f);
+  elif type = "SU" and IsOddInt(d) then
+    R := RECOG.SU_RewriteRootElements(Y, d, f);
+  elif type = "SU" then
+    R := RECOG.SU_RootElements(Y, d, f);
   else
     ErrorNoReturn("RECOG.Form_RewriteSetup: unsupported type ", type);
   fi;
   # v^-T, by which RECOG.Form_Rewrite conjugates the transpose
-  return rec( R := R, vi := R.v^-1,
+  res := rec( R := R, vi := R.v^-1,
               vT := RECOG.MonomialData(TransposedMat(std.v^-1)),
               pairs := QuoInt(d, 2), count := 0 );
+  if IsBound(R.aniso) then
+    res.pairs := R.aniso.pairs;
+  fi;
+
+  # a word acting as diag(c, c^-1) on the second pair, and c; for SU of
+  # odd degree y^u, which acts as diag(c, c^-q0) on it and as c^(q0-1) on
+  # w_1, with c = gamma
+  if type = "SU" and IsOddInt(d) then
+    res.deltau := Y[7]^Y[4];
+    res.deltaumat := RECOG.Form_RewriteBlock(std.y^std.u);
+    res.gamma0 := Z(Size(f));
+  elif type = "SU" then
+    # delta^u
+    res.deltau := Y[3]^Y[4];
+    res.deltaumat := RECOG.Form_RewriteBlock(std.delta^std.u);
+    res.gamma0 := std.delta[1, 1];
+  fi;
+  return res;
 end;
 
 # An SLP in the standard generators for the matrix <g> of the group, with
@@ -87,14 +128,17 @@ end;
 # then f_1 g to f_1, so that g fixes the first pair, and conjugates by v to
 # bring the next pair to the front. A cleared pair has unit rows and
 # columns, as g preserves its orthogonal complement, and no later step
-# changes them: the root elements only touch the first pair and pairs on
-# which e_1 g or f_1 g have nonzero coordinates, and the torus only the
-# first pair.
+# changes them: the root elements only touch the first pair, pairs on
+# which e_1 g or f_1 g have nonzero coordinates, and the anisotropic
+# part. The exception is the torus, which also scales the second pair
+# (y of SU). That pair is a cleared one only in the last step, which
+# therefore leaves diag(c, c^-1) on it, a power of W.deltau; for SU of odd
+# degree diag(c, c^-q0) on it and c^(q0-1) on w_1, as det g = 1.
 # The root elements act on the columns of g, so the steps work on the
 # transpose gT, where they are row operations of O(d) field operations
 # each, and v is monomial: a step costs O(d^2).
 RECOG.Form_Rewrite := function(W, g)
-  local R, m, gT, L, Rt, k, b;
+  local R, m, gT, L, Rt, mult, k, b;
 
   R := W.R;
   m := W.pairs;
@@ -103,6 +147,10 @@ RECOG.Form_Rewrite := function(W, g)
   gT := TransposedMatMutable(g);
   L := R.one;
   Rt := R.one;
+  # g := g A^k for the record A of RECOG.Form_RewriteBlock
+  mult := function(A, k)
+    gT{A.pos} := TransposedMat(A.block^k) * gT{A.pos};
+  end;
 
   for k in [1 .. m] do
     b := RECOG.Form_MapToStd(R, List(gT, r -> r[1]), gT);
@@ -117,6 +165,11 @@ RECOG.Form_Rewrite := function(W, g)
     fi;
   od;
 
+  if IsBound(W.deltau) and not IsOne(gT[3, 3]) then
+    k := LogFFE(gT[3, 3], W.gamma0);
+    mult(W.deltaumat, -k);
+    Rt := Rt * W.deltau^-k;
+  fi;
   Assert(1, IsOne(gT));
   return SLPOfElm(L * Rt^-1);
 end;

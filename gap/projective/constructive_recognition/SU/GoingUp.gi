@@ -963,7 +963,7 @@ end;
 #############################################################################
 ##
 ##  The root elements of special unitary groups, for the GoingUp
-##  above.
+##  above and the rewriting (see Rewrite.gi).
 ##
 #############################################################################
 
