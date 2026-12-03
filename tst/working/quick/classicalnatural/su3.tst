@@ -52,6 +52,41 @@ gap> CheckForm_Rewrite := function(q)
 gap> ForAll([3, 5, 7, 9, 25, 27], CheckForm_Rewrite);
 true
 
+# ClassicalNatural makes natural SU(3,q) a PSU leaf, also for small q,
+# also with scalars of GU(3,q) on the generators, and its SLPs accept any
+# scalar
+gap> Leaf := function(ri)
+>     if not IsLeaf(ri) then
+>         ri := ImageRecogNode(ri);
+>     fi;
+>     return ri;
+> end;;
+gap> IsScalarMultiple := function(x, y)
+>     local pos;
+>     pos := PositionNonZero(y[1]);
+>     return x = x[1, pos] / y[1, pos] * y;
+> end;;
+gap> CheckLeaf := function(G, proj, size, q)
+>     local ri;
+>     ri := Leaf(RECOG.TestGroup(G, proj, size));
+>     return ri!.fhmethsel.successMethod = "ClassicalNatural"
+>            and ForAll([1 .. 5], function(i)
+>                  local x;
+>                  x := PseudoRandom(G);
+>                  return IsScalarMultiple(ResultOfStraightLineProgram(
+>                      SLPforElement(ri, Z(q^2)^i * x), NiceGens(ri)), x);
+>                end);
+> end;;
+gap> ForAll([3, 5, 7, 9],
+>           q -> CheckLeaf(SU(3, q)^PseudoRandom(GL(3, q^2)), false,
+>                          Size(SU(3, q)), q));
+true
+
+# GU(3,7) is a leaf: scalars bring its determinants to 1, as
+# gcd(3, 7+1) = 1
+gap> Leaf(RECOG.TestGroup(GU(3, 7), false, Size(GU(3, 7))))!.fhmethsel.successMethod;
+"ClassicalNatural"
+
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
 gap> STOP_TEST("su3.tst");
