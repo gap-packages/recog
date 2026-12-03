@@ -32,6 +32,9 @@ tries the different available methods in a sensible order.
 <Section Label="overview">
 <Heading>Overview of this manual</Heading>
 
+Chapter <Ref Chap="status"/> summarises what this package can and cannot do,
+and what is planned.<P/>
+
 Chapter <Ref Chap="install"/> describes the installation of this package.<P/>
 
 Chapter <Ref Chap="user"/> presents a user-friendly introduction to this
