@@ -441,7 +441,9 @@ RECOG.BaseChangeForSmallestPossibleField := function(grp,mtx)
     fi;
 
     # FIXME: We only take factors that occur just once (good factors)!
-    facs := Collected(Factors(charPoly : onlydegs := [1..3]));
+    # Over f, not the coefficient field: finer factors find IdWords sooner.
+    facs := Collected(Factors(PolynomialRing(f), charPoly
+                              : onlydegs := [1..3]));
     facs := Filtered(facs,x->x[2] = 1);
 
     i := 1;

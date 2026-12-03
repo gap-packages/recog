@@ -25,7 +25,7 @@ RECOG.FindTensorKernel := function(G,onlyone)
   for i in [1..5] do
       x := PseudoRandom(G);
       o := ProjectiveOrder(x)[1];
-      fac := Collected(Factors(Integers,o));
+      fac := Collected(FactorsInt(o));
       pfacs := List(fac,x->x[1]);
       allps := Product(pfacs);
       z := x^(o/allps);

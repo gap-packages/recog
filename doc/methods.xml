@@ -63,9 +63,16 @@ in fact are installed as methods for projective groups.
 </Section>
 
 <Section Label="unusedmethods">
-<Heading>Unused methods</Heading>
+<Heading>Methods outside the method databases</Heading>
 
-The following table gives an overview of the methods which are currently unused.
+The following methods are in none of the databases
+<Ref Var="FindHomDbPerm"/>, <Ref Var="FindHomDbMatrix"/> and
+<Ref Var="FindHomDbProjective"/>, so the method selection never tries them
+on its own. Only other methods call them, directly or by handing them down
+as hints (see Section <Ref Sect="hintsystem"/>), once they know that the
+group has the structure the method relies on.
+
+<#Include SYSTEM "_methods_unused_table.xml">
 
 </Section>
 

@@ -63,21 +63,57 @@ DbsWhichUseMethod := function(methodsRecord, methodName)
     return result;
 end;
 
-ListOfUnusedMethods := function()
-    local unusedMethods, methodRecords, methodRecordsNames, collection,
-        collectionName, i, methodName;
-    unusedMethods := [];
+MethodsOutsideDatabases := function()
+    local result, methodRecordsNames, collection, collectionName, methodName;
+    result := [];
     methodRecordsNames := ["FindHomMethodsGeneric", "FindHomMethodsPerm",
                            "FindHomMethodsMatrix", "FindHomMethodsProjective"];
     for collectionName in methodRecordsNames do
         collection := ValueGlobal(collectionName);
         for methodName in RecNames(collection) do
             if IsEmpty(DbsWhichUseMethod(collection, methodName)) then
-                Add(unusedMethods, [methodName, collectionName]);
+                Add(result, [methodName, collectionName]);
             fi;
         od;
     od;
-    return unusedMethods;
+    return result;
+end;
+
+# "a", "a and b", "a, b, and c"
+JoinWithAnd := function(words)
+    local n;
+    n := Length(words);
+    if n <= 2 then
+        return JoinStringsWithSeparator(words, " and ");
+    fi;
+    return Concatenation(JoinStringsWithSeparator(words{[1 .. n - 1]}, ", "),
+                         ", and ", words[n]);
+end;
+
+GenerateMethodsOutsideDatabasesTableXML := function()
+    local xmlfile, m;
+
+    xmlfile := OutputTextFile("doc/_methods_unused_table.xml", false);
+    SetPrintFormattingStatus(xmlfile, false);
+
+    PrintTo(xmlfile, "<Table Align=\"|l|l|l|\">\n");
+    AppendTo(xmlfile, "<Caption>Find homomorphism methods outside the ",
+             "method databases</Caption>\n");
+    AppendTo(xmlfile, "<HorLine/>\n");
+
+    for m in MethodsOutsideDatabases() do
+        AppendTo(xmlfile, "<Row>\n");
+        AppendTo(xmlfile, "<Item><C>", m[1], "</C></Item>\n");
+        AppendTo(xmlfile, "<Item>", Comment(ValueGlobal(m[2]).(m[1])), "</Item>\n");
+        AppendTo(xmlfile, "<Item><Ref Subsect=\"", m[1], "\"/></Item>\n");
+        AppendTo(xmlfile, "</Row>\n");
+        AppendTo(xmlfile, "<HorLine/>\n");
+    od;
+
+    AppendTo(xmlfile, "</Table>\n");
+
+    CloseStream(xmlfile);
+
 end;
 
 GenerateMethodsTableXML := function(shortname, desc, db)
@@ -109,7 +145,7 @@ local xmlfile, meth;
 end;
 
 GenerateMethodsListXML := function(shortname, db)
-    local xmlfile, dbsWhichUseMethod, nrDbsWhichUseMethod, s, meth;
+    local xmlfile, dbsWhichUseMethod, meth;
 
     xmlfile := Concatenation("doc/_methods_", shortname, "_list.xml");
     xmlfile := OutputTextFile(xmlfile, false);
@@ -121,23 +157,14 @@ GenerateMethodsListXML := function(shortname, db)
         # Where is this method used?
         AppendTo(xmlfile, "This method is defined in <F>", PlaceDefiningMethod(db, meth), "</F>.");
         AppendTo(xmlfile, "<P/>\n");
-        AppendTo(xmlfile, "This method is ");
         dbsWhichUseMethod := DbsWhichUseMethod(db, meth);
-        nrDbsWhichUseMethod := Length(dbsWhichUseMethod);
-        if nrDbsWhichUseMethod = 0 then
-            AppendTo(xmlfile, "not used in the default setting!");
+        if not IsEmpty(dbsWhichUseMethod) then
+            AppendTo(xmlfile, "This method is used for recognizing ",
+                     JoinWithAnd(dbsWhichUseMethod), " groups.");
         else
-            s := "used for recognizing ";
-            Append(s, JoinStringsWithSeparator(dbsWhichUseMethod{[1 .. nrDbsWhichUseMethod - 1]},
-                                               ", "));
-            if nrDbsWhichUseMethod = 2 then
-                Append(s, " and ");
-            elif nrDbsWhichUseMethod = 3 then
-                Append(s, ", and ");
-            fi;
-            Append(s, dbsWhichUseMethod[nrDbsWhichUseMethod]);
-            Append(s, " groups.");
-            AppendTo(xmlfile, s);
+            AppendTo(xmlfile, "This method is in no method database, so only ",
+                     "other methods call it, directly or through a hint (see ",
+                     "Section <Ref Sect=\"hintsystem\"/>).");
         fi;
         AppendTo(xmlfile, "<P/>\n");
         AppendTo(xmlfile, "<#Include Label=\"", meth, "\">\n");
@@ -151,6 +178,8 @@ end;
 GenerateMethodsTableXML("matrix", "Matrix", FindHomDbMatrix);
 GenerateMethodsTableXML("perm", "Permutation", FindHomDbPerm);
 GenerateMethodsTableXML("proj", "Projective", FindHomDbProjective);
+
+GenerateMethodsOutsideDatabasesTableXML();
 
 GenerateMethodsListXML("generic", FindHomMethodsGeneric);
 GenerateMethodsListXML("matrix", FindHomMethodsMatrix);

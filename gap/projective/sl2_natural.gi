@@ -157,7 +157,7 @@ RECOG.RecogniseSL2NaturalGeneric := function(G, q)
   
   # find element x of order q-1
   # (a power of x will become the nice generator t later)
-  qm1fac := Factors(q-1);
+  qm1fac := FactorsInt(q-1);
   c := Product(Set(qm1fac));
   m := (q-1)/c;
   gens := GeneratorsOfGroup(GM);

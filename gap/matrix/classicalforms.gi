@@ -82,49 +82,6 @@ end;
 
 #############################################################################
 ##
-#F  RECOG.GeneratorsWithoutScalarsFrobenius( grp )
-##
-RECOG.GeneratorsWithoutScalarsFrobenius := function( grp )
-    local tries, gens, field, m1, a1, new, i;
-
-    # start with 2 random elements,  at most 10 tries
-    tries := 0;
-    gens  := [];
-    field := FieldOfMatrixGroup(grp);
-    while Length(gens) < 2  do
-        tries := tries + 1;
-        if tries = 11  then return false;  fi;
-        m1 := PseudoRandom(grp);
-        a1 := RECOG.ScalarMultipleFrobenius(field,m1);
-        if IsList(a1) and a1[1]=1 then
-            a1:=a1[2];
-            Add(gens, m1*a1^-1);
-        fi;
-    od;
-    new := GModuleByMats( gens, field );
-
-    # the module must act absolutely irreducibly
-    while not MTX.IsAbsolutelyIrreducible(new)  do
-        for i  in [ 1 .. 2 ]  do
-            repeat
-                tries := tries + 1;
-                if tries > 10  then return false;  fi;
-                m1 := PseudoRandom(grp);
-                a1 := RECOG.ScalarMultipleFrobenius(field,m1);
-            until IsList(a1) and a1[1]=1;
-            a1:=a1[2];
-            Add( gens, m1*a1^-1 );
-        od;
-
-        new := GModuleByMats( gens, field );
-    od;
-
-    return new;
-end;
-
-
-#############################################################################
-##
 #F  RECOG.ScalarMultipleDual( <field>, <mat> )
 ##
 RECOG.ScalarMultipleDual := function( F, M )
@@ -181,9 +138,12 @@ end;
 
 #############################################################################
 ##
-#F  RECOG.GeneratorsWithoutScalarsDual( grp )
+#F  RECOG.GeneratorsWithoutScalars( <grp>, <scalarMultiple> )
 ##
-RECOG.GeneratorsWithoutScalarsDual := function( grp )
+##  <scalarMultiple> is RECOG.ScalarMultipleDual or
+##  RECOG.ScalarMultipleFrobenius.
+##
+RECOG.GeneratorsWithoutScalars := function( grp, scalarMultiple )
     local tries, gens, field, m1, a1, new, i;
 
     # start with 2 random elements,  at most 10 tries
@@ -194,7 +154,7 @@ RECOG.GeneratorsWithoutScalarsDual := function( grp )
         tries := tries + 1;
         if tries > 10  then return false;  fi;
         m1 := PseudoRandom(grp);
-        a1 := RECOG.ScalarMultipleDual(field,m1);
+        a1 := scalarMultiple(field,m1);
         if IsList(a1) and a1[1]=1 then
             a1:=a1[2];
             Add(gens, m1*a1^-1);
@@ -209,7 +169,7 @@ RECOG.GeneratorsWithoutScalarsDual := function( grp )
                 tries := tries + 1;
                 if tries > 10  then return false;  fi;
                 m1 := PseudoRandom(grp);
-                a1 := RECOG.ScalarMultipleDual(field,m1);
+                a1 := scalarMultiple(field,m1);
             until IsList(a1) and a1[1]=1;
             a1:=a1[2];
             Add(gens, m1*a1^-1);
@@ -218,6 +178,12 @@ RECOG.GeneratorsWithoutScalarsDual := function( grp )
     od;
     return new;
 end;
+
+RECOG.GeneratorsWithoutScalarsDual := grp ->
+    RECOG.GeneratorsWithoutScalars(grp, RECOG.ScalarMultipleDual);
+
+RECOG.GeneratorsWithoutScalarsFrobenius := grp ->
+    RECOG.GeneratorsWithoutScalars(grp, RECOG.ScalarMultipleFrobenius);
 
 
 #############################################################################
@@ -285,7 +251,8 @@ RECOG.Signum2 := function( field, form, quad )
             if IsZero(j)  then
                 AddRowVector(base[i],base[i+1],-c);
             else
-                pol := Factors(x^2 + x/j + c/j);
+                # over GF(q), not the field of the coefficients
+                pol := Factors(PolynomialRing(field), x^2 + x/j + c/j);
                 if Length(pol) = 2  then
                     pol:=List(pol,x->-CoefficientsOfUnivariatePolynomial(x)[1]);
                 else
