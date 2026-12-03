@@ -51,6 +51,22 @@ gap> ForAll([4, 6, 8, 10], d -> ForAll([3, 5, 9, 25, 2, 4, 8],
 >                                     q -> CheckForm_Rewrite(d, q)));
 true
 
+# and for a dense matrix that SLP has at most two lines per entry, whatever q
+gap> RewriteLines := function(d, q)
+>     local f, std, G, g, slp;
+>     f := GF(q);
+>     std := RECOG.ClassicalStandardGenerators("Sp", d, f).all;
+>     G := Group(std);
+>     g := Product([1 .. 6], i -> PseudoRandom(G));
+>     slp := RECOG.Form_Rewrite(RECOG.Form_RewriteSetup("Sp", d, f), g);
+>     if ResultOfStraightLineProgram(slp, std) <> g then
+>         return infinity;
+>     fi;
+>     return Length(LinesOfStraightLineProgram(slp));
+> end;;
+gap> ForAll([2, 3, 16, 251, 256], q -> RewriteLines(30, q) < 2 * 30^2);
+true
+
 # ClassicalNatural makes natural Sp(d,q) a PSp leaf, also with scalars on
 # the generators, and maps a conformal symplectic group onto C2 above it
 gap> Leaf := function(ri)

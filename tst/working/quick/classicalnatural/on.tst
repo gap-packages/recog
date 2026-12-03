@@ -202,6 +202,24 @@ gap> ForAll([["O+", 8, 3], ["O+", 10, 5], ["O+", 8, 9], ["O-", 8, 3],
 >           c -> CallFuncList(CheckForm_Rewrite, c));
 true
 
+# and for a dense matrix that SLP has at most two lines per entry, whatever q
+gap> RewriteLines := function(type, d, q)
+>     local f, std, G, g, slp;
+>     f := GF(q);
+>     std := RECOG.ClassicalStandardGenerators(type, d, f).all;
+>     G := Group(std);
+>     g := Product([1 .. 6], i -> PseudoRandom(G));
+>     slp := RECOG.Form_Rewrite(RECOG.Form_RewriteSetup(type, d, f), g);
+>     if ResultOfStraightLineProgram(slp, std) <> g then
+>         return infinity;
+>     fi;
+>     return Length(LinesOfStraightLineProgram(slp));
+> end;;
+gap> ForAll([["O+", 30, 3], ["O+", 30, 251], ["O+", 30, 256], ["O-", 30, 2],
+>            ["O-", 30, 251], ["O-", 30, 128], ["O", 31, 3], ["O", 31, 251]],
+>           c -> CallFuncList(RewriteLines, c) < 2 * c[2]^2);
+true
+
 # The spinor norm is trivial on Omega, multiplicative, and trivial on -1
 # exactly if q^m = eps mod 4
 gap> FormOf := G -> rec( gram := InvariantBilinearForm(G).matrix, frob := 1,

@@ -439,7 +439,7 @@ end;
 # RECOG.ClassicalStandardGenerators; only their words are used, so they
 # may be generators with memory of any group. RECOG.SL_ElementaryMatrix
 # combines the words returned here, and RECOG.SL_Product adds the
-# components `trie`, `block` and `trieDegree` on its first call.
+# components `product`, `block` and `productDegree` on its first call.
 # E(1, 2, gamma^(2k)) is t^(delta^-k), gamma = Z(q), and these gamma^(2k),
 # 0 <= k < [GF(q):GF(p)], are a basis of GF(q) over GF(p); E(2, 1, lambda)
 # is E(1, 2, -lambda)^s. The element c = s v (n odd) or s v x (n even) maps
@@ -470,13 +470,15 @@ RECOG.SL_RootElements := function(Y, n, f)
     E12 := List([0 .. ext - 1], k -> t^(delta^-k)),
     conjugator := [],
     sign := [],
+    shift := fail,
+    shiftPos := [, 0],
     words := List([1 .. n], i -> []),
   );
   res.E21 := List(res.E12, y -> (y^-1)^s);
 
   # conjugator[j] = c^k maps v_1 to +-v_1 and v_2 to +-v_j; for a signed
   # permutation matrix h, E(1, 2, lambda)^h = E(1, j, lambda * sign), with
-  # sign the product of these two signs
+  # sign the product of these two signs. shift is c, and shiftPos[j] is k.
   res.conjugator[2] := res.one;
   res.sign[2] := One(f);
   if n >= 3 then
@@ -488,6 +490,7 @@ RECOG.SL_RootElements := function(Y, n, f)
       c := s * v * x;
       cmat := std.s * std.v * std.x;
     fi;
+    res.shift := c;
     h := res.one;
     images := IdentityMat(n, f){[1, 2]};
     for k in [1 .. n - 2] do
@@ -496,16 +499,16 @@ RECOG.SL_RootElements := function(Y, n, f)
       j := PositionNonZero(images[2]);
       res.conjugator[j] := h;
       res.sign[j] := images[2, j] * images[1, 1];
+      res.shiftPos[j] := k;
     od;
   fi;
   return res;
 end;
 
-# The elementary matrix E(<i>, <j>, <lambda>) of RECOG.SL_RootElements, as
-# a word in R.Y, and the code of lambda, as RECOG.GoingUpRootWordCode
-# returns them. R.words[i][j] is the table of RECOG.GoingUpRootTable for
-# the E(i, j, b), b in R.basis.
-RECOG.SL_ElementaryMatrixCode := function(R, i, j, lambda)
+# The table of RECOG.GoingUpRootTable for the E(<i>, <j>, b), b in
+# R.basis, of the record <R> of RECOG.SL_RootElements, kept as
+# R.words[i][j]
+RECOG.SL_RootTable := function(R, i, j)
   local words, signed, y;
 
   if not IsBound(R.words[i][j]) then
@@ -516,7 +519,11 @@ RECOG.SL_ElementaryMatrixCode := function(R, i, j, lambda)
       fi;
       return y^-1;
     end;
-    if i = 1 then
+    if i = 1 and j = 2 then
+      words := R.E12;
+    elif i = 2 and j = 1 then
+      words := R.E21;
+    elif i = 1 then
       words := List(R.E12, y -> signed(y, R.sign[j])^R.conjugator[j]);
     elif j = 1 then
       words := List(R.E21, y -> signed(y, R.sign[i])^R.conjugator[i]);
@@ -528,8 +535,15 @@ RECOG.SL_ElementaryMatrixCode := function(R, i, j, lambda)
     fi;
     R.words[i][j] := RECOG.GoingUpRootTable(words);
   fi;
-  return RECOG.GoingUpRootWordCode(R.words[i][j], R.basis, lambda, R.one);
+  return R.words[i][j];
 end;
+
+# The elementary matrix E(<i>, <j>, <lambda>) of RECOG.SL_RootElements, as
+# a word in R.Y, and the code of lambda, as RECOG.GoingUpRootWordCode
+# returns them
+RECOG.SL_ElementaryMatrixCode := {R, i, j, lambda} ->
+    RECOG.GoingUpRootWordCode(RECOG.SL_RootTable(R, i, j), R.basis, lambda,
+                              R.one);
 
 # The word of RECOG.SL_ElementaryMatrixCode
 RECOG.SL_ElementaryMatrix := {R, i, j, lambda} ->
@@ -538,24 +552,41 @@ RECOG.SL_ElementaryMatrix := {R, i, j, lambda} ->
 # A product of elementary matrices of <R>, a record of root elements of
 # SL(n,q), as a word in R.Y, which shares the products of blocks of
 # consecutive indices with all products on R (see RECOG.GoingUpProduct);
-# R keeps the trie. `apply(i, j, lambda)` multiplies by E(i, j, lambda),
-# the identity for lambda = 0, `mulPlain(y)` by the word y, and `word()`
+# with the optional argument true, it shares the products of consecutive
+# E(1, j, .) and of consecutive E(j, 1, .), in the order of R.shiftPos,
+# whatever the j. R keeps the data as `product`, `block` and
+# `productDegree`. `apply(i, j, lambda)` multiplies by E(i, j, lambda), the
+# identity for lambda = 0, `mulPlain(y)` by the word y, and `word()`
 # returns the product.
-RECOG.SL_Product := function(R, n)
-  local q, prod;
+RECOG.SL_Product := function(R, n, opt...)
+  local q, shift, prod;
 
   q := Size(R.f);
-  if not IsBound(R.trie) then
-    R.trie := rec( next := rec() );
+  shift := Length(opt) > 0 and opt[1];
+  if not IsBound(R.product) then
+    # an element of SL(n,q) has about n^2 / 2 factors of either kind
+    R.product := RECOG.GoingUpProductData(R.shift,
+                     RECOG.GoingUpShiftBlockSize(QuoInt(n^2, 2), q));
     R.block := RECOG.GoingUpBlockSize(n, q, 1);
-    R.trieDegree := n;
+    R.productDegree := n;
   fi;
-  n := R.trieDegree;
-  prod := RECOG.GoingUpProduct(R.trie, R.one);
+  n := R.productDegree;
+  prod := RECOG.GoingUpProduct(R.product, R.one);
   return rec(
     apply := function(i, j, lambda)
       local w;
       if IsZero(lambda) then
+        return;
+      fi;
+      # E(1, j, lambda) = E(1, 2, sign lambda)^(c^k), and likewise
+      # E(j, 1, lambda)
+      if shift and i = 1 then
+        w := RECOG.SL_ElementaryMatrixCode(R, 1, 2, R.sign[j] * lambda);
+        prod.shift(R.shiftPos[j], w[2], w[1]);
+        return;
+      elif shift and j = 1 then
+        w := RECOG.SL_ElementaryMatrixCode(R, 2, 1, R.sign[i] * lambda);
+        prod.shift(R.shiftPos[i], q + w[2], w[1]);
         return;
       fi;
       w := RECOG.SL_ElementaryMatrixCode(R, i, j, lambda);
