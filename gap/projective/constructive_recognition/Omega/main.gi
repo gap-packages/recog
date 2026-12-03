@@ -20,9 +20,10 @@
 # StandardGenerators of [EHNPR] (see ../GoingDown.gi), 'Outline of the
 # algorithm', for Omega^+-(d,q), d >= 8 even, and Omega(d,q), d >= 7 odd
 # and q odd: GoingDown to Omega^+-(8,q) (none for d = 7), FinalDescent to
-# Omega^+(6,q), and GoingUp (see GoingUp.gi). [EHNPR] needs d >= 8. The
-# type comes from the parity of d and the discriminant resp., for q even,
-# the Arf invariant of the invariant form.
+# Omega^+(6,q), and GoingUp (see GoingUp.gi). [EHNPR] needs d >= 8.
+# Degrees 5 and 6 are left to RECOG.FindStdGens_SmallOmega. The type
+# comes from the parity of d and the discriminant resp., for q even, the
+# Arf invariant of the invariant form.
 # A FinalDescent which uses up its random selections restarts GoingDown,
 # which has no naming test, and so does a terminal group which is not
 # absolutely irreducible, see RECOG.ClassicalInvariantFormFromDescent.
@@ -41,8 +42,8 @@ RECOG.FindStdGens_Omega := function(G)
   if IsEvenInt(Size(f)) and IsOddInt(d) then
     ErrorNoReturn("RECOG.FindStdGens_Omega: odd degree needs odd q");
   fi;
-  if d < 7 then
-    ErrorNoReturn("RECOG.FindStdGens_Omega: the degree must be at least 7");
+  if d < 5 then
+    ErrorNoReturn("RECOG.FindStdGens_Omega: the degree must be at least 5");
   fi;
   if not IsObjWithMemory(GeneratorsOfGroup(G)[1]) then
     G := GroupWithMemory(G);
@@ -58,6 +59,13 @@ RECOG.FindStdGens_Omega := function(G)
   form := fail;
   if d <= 8 then
     form := RECOG.ClassicalInvariantForm(ftype, gens, f);
+  fi;
+  if d < 7 then
+    type := ftype;
+    if IsEvenInt(d) then
+      type := RECOG.FormOrthogonalType(form, IdentityMat(d, f));
+    fi;
+    return RECOG.FindStdGens_SmallOmega(G, type, form);
   fi;
 
   repeat
