@@ -55,6 +55,21 @@ gap> ForAll([4, 6, 8, 10], d -> ForAll([3, 5, 9, 25],
 >                                     q -> CheckForm_Rewrite(d, q)));
 true
 
+# ClassicalNatural makes natural Sp(d,q) a PSp leaf, also with scalars on
+# the generators
+gap> Leaf := function(ri)
+>     if not IsLeaf(ri) then
+>         ri := ImageRecogNode(ri);
+>     fi;
+>     return ri!.fhmethsel.successMethod;
+> end;;
+gap> S := Sp(8, 3);;
+gap> Leaf(RECOG.TestGroup(S^PseudoRandom(GL(8, 3)), false, Size(S)));
+"ClassicalNatural"
+gap> G := Group(List(GeneratorsOfGroup(Sp(6, 5)), x -> Z(5)^Random([0 .. 3]) * x));;
+gap> Leaf(RECOG.TestGroup(G, true, Size(Sp(6, 5)) / 2));
+"ClassicalNatural"
+
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
 gap> STOP_TEST("spn.tst");

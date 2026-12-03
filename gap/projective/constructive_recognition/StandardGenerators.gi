@@ -42,6 +42,36 @@ RECOG.ClassicalStandardForm := function(type, d, f)
   return J;
 end;
 
+# Forms are records with components `gram`, `frob` and `field`, standing
+# for the form beta(x, y) = x * gram * y^frob on row vectors over the
+# finite field `field`, where y^frob raises each entry of y to the power
+# frob: frob = 1 for a bilinear form, and frob = q0 for a sesquilinear form
+# over GF(q0^2).
+
+# The standard form of type <type>, "Sp", on GF(q)^<d>, q = Size(<f>), as
+# a form record
+RECOG.ClassicalForm := function(type, d, f)
+  return rec( gram := RECOG.ClassicalStandardForm(type, d, f),
+              frob := 1, field := f );
+end;
+
+# The vector or matrix <v> with its entries raised to the power form.frob,
+# compressed: products of plain lists are slow
+RECOG.FormConjugate := function(form, v)
+  local res;
+
+  if form.frob = 1 then
+    return v;
+  elif IsMatrix(v) then
+    res := List(v, r -> List(r, c -> c^form.frob));
+    ConvertToMatrixRep(res, form.field);
+    return res;
+  fi;
+  res := List(v, c -> c^form.frob);
+  ConvertToVectorRep(res, form.field);
+  return res;
+end;
+
 # The matrix which acts as <M> on the basis vectors with indices <idx> and
 # fixes the other basis vectors of GF(q)^<d>
 RECOG.EmbedBlock := function(d, f, idx, M)
