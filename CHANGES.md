@@ -24,6 +24,7 @@ This file describes changes in the recog package.
   the identity test. It replaces `RECOG.RandomSubproduct`
 - Fix `RecogniseClassical` leaving `isSLContained` at "unknown" for
   every group of degree 2 (issue #345)
+- Remove the unused method `FindHomMethodsMatrix.NaturalSL`
 
 ## 1.5.1 (2026-05-19)
 

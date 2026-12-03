@@ -4,8 +4,6 @@
 ##  which provides a collection of methods for the constructive recognition
 ##  of groups.
 ##
-##  This file's authors include Max Neunhöffer, Ákos Seress.
-##
 ##  Copyright of recog belongs to its developers whose names are too numerous
 ##  to list here. Please refer to the COPYRIGHT file for details.
 ##
@@ -768,7 +766,10 @@ end;
 #! is of Lie type and the characteristic of <A>G</A> if it is of
 #! Lie type. In the case when <A>G</A> is of Lie type of characteristic
 #! different from <M>p</M>, the method also provides
-#! a short list of the possible isomorphism types of <A>G</A>.
+#! a short list of the possible isomorphism types of <A>G</A>. If a candidate
+#! is <M>PSL(d,q)</M> with <M>d \geq 3</M>, the method tries to recognise
+#! <A>G</A> constructively with the black box algorithm of
+#! <Cite Key="KS01"/>.
 #!
 #! This method assumes that its input is neither alternating nor sporadic and
 #! that <Ref Func="ComputeSimpleSocle"/> has already been called.

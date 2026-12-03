@@ -4,8 +4,6 @@
 ##  which provides a collection of methods for the constructive recognition
 ##  of groups.
 ##
-##  This file's authors include Max Neunhöffer, Ákos Seress.
-##
 ##  Copyright of recog belongs to its developers whose names are too numerous
 ##  to list here. Please refer to the COPYRIGHT file for details.
 ##
@@ -1006,18 +1004,21 @@ InstallGlobalFunction( CalcStdPresentationGenericNonLeaf,
 InstallOtherMethod( Size, "for a recognition node",
   [IsRecogNode and IsReady],
   function(ri)
-    local size;
+    local method, size;
     if IsLeaf(ri) then
-        # Note: A leaf in projective recognition *has* to set the size
-        #       of the recognition node!
-        return Size(Grp(ri));
-    else
-        size := Size(ImageRecogNode(ri));
-        if KernelRecogNode(ri) <> fail then
-            return Size(KernelRecogNode(ri)) * size;
-        else
-            return size;   # trivial kernel
+        # Leaf methods must set the size: Size(Grp(ri)) can be expensive,
+        # and for a projective node it counts the scalars.
+        method := fhmethsel(ri);
+        if IsRecord(method) then   # TryFindHomMethod stores "User"
+            method := method.successMethod;
         fi;
+        ErrorNoReturn("the leaf method ", method, " did not set the size");
+    fi;
+    size := Size(ImageRecogNode(ri));
+    if KernelRecogNode(ri) <> fail then
+        return Size(KernelRecogNode(ri)) * size;
+    else
+        return size;   # trivial kernel
     fi;
   end);
 

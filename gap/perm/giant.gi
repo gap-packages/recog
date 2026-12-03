@@ -4,8 +4,6 @@
 ##  which provides a collection of methods for the constructive recognition
 ##  of groups.
 ##
-##  This file's authors include Maska Law, Ákos Seress.
-##
 ##  Copyright of recog belongs to its developers whose names are too numerous
 ##  to list here. Please refer to the COPYRIGHT file for details.
 ##
@@ -803,8 +801,11 @@ RECOG.GiantEpsilon := 1/1024;
 #! @BeginChunk Giant
 #! The method tries to determine whether the input group <A>G</A> is
 #! a giant (that is, <M>A_n</M> or <M>S_n</M> in its natural action on
-#! <M>n</M> points). It can only succeed for permutation groups acting on
-#! at least 8 points.
+#! <M>n</M> points). It looks for an element with a cycle of prime length
+#! <M>p</M>, <M>n/2 &lt; p &lt; n-2</M>; a transitive group containing one is
+#! a giant <Cite Key="Ser03" Where="Corollary 10.2.2"/>. Such primes exist
+#! only for <M>n \geq 8</M>, so the method can only succeed for permutation
+#! groups acting on at least 8 points.
 #! The output is either a data structure <M>D</M> containing
 #! nice generators for <A>G</A> and a procedure to write an SLP for arbitrary
 #! elements of <A>G</A> from the nice generators;

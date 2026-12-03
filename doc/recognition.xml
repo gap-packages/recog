@@ -95,7 +95,8 @@ we first summarise it in steps:
     to recognise the kernel of the homomorphism. The first step for this
     is to find generators. If they are not already known from the
     <C>FindHomomorphism</C> method, they are created by producing random
-    elements in the group, mapping them through the homomorphism, writing them
+    elements in the group with the product replacement algorithm
+    <Cite Key="CLGM+95"/>, mapping them through the homomorphism, writing them
     as a straight line program in the images of the generators and applying
     this straight line program to the original generators. The quotient of
     the random element and the result of the straight line program lies in
