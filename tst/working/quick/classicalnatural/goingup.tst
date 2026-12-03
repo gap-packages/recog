@@ -93,7 +93,8 @@ gap> ForAll([["Sp", 4, 3], ["Sp", 6, 5], ["Sp", 8, 9], ["Sp", 10, 27],
 true
 
 # The eliminations map vectors to the basis vectors they promise, also
-# vectors with few nonzero coordinates, which take the rarer branches.
+# vectors with few nonzero coordinates, which take the rarer branches. For
+# orthogonal groups, Q(y) takes the place of beta(y, y)/2.
 gap> CheckEliminations := function(n, q)
 >     local f, e, R, vecs, y, b, type, form, half;
 >     f := GF(q);
@@ -101,8 +102,9 @@ gap> CheckEliminations := function(n, q)
 >     vecs := Concatenation(e, List([1 .. 20], i -> Random(f^n)),
 >                           List([2 .. n], i -> e[i] + e[1]));
 >     vecs := Filtered(vecs, y -> not IsZero(y));
->     for type in ["Sp", "SU"] do
->         if type = "SU" and not IsInt(Sqrt(q)) then
+>     for type in ["Sp", "SU", "O+"] do
+>         if (type = "SU" and not IsInt(Sqrt(q)))
+>            or (type = "O+" and IsEvenInt(q)) then
 >             continue;
 >         fi;
 >         R := FormRootElements(type,
@@ -111,7 +113,9 @@ gap> CheckEliminations := function(n, q)
 >                  n, f);
 >         form := RECOG.ClassicalForm(type, n, f);
 >         half := y -> RECOG.FormValue(form, y, y) * RECOG.FormHalf(form);
->         if type = "Sp" then
+>         if type = "O+" then
+>             half := y -> RECOG.FormQuadraticValue(form, y);
+>         elif type = "Sp" then
 >             half := y -> Zero(f);
 >         fi;
 >         for y in vecs do
