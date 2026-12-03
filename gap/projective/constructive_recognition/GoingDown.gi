@@ -44,7 +44,9 @@ RECOG.GoingDownNaming := "needed";
 # step, of degree 4. Above the terminal degree, of 30290 unnamed duos 29
 # generated a proper subgroup, all for SL(n,2) and of degree 6; testing
 # those duos for irreducibility costs more than the restarts it saves.
-# Only SL, Sp with q odd, and SU are supported so far.
+# All groups of the chain below an orthogonal group are orthogonal, of
+# either sign ([EHNPR], 'GoingDown algorithm', remark on the types).
+# Sp and the orthogonal types are supported for q odd only so far.
 RECOG.GoingDownParameters := function(type, q)
   local q0, m, named;
 
@@ -80,6 +82,18 @@ RECOG.GoingDownParameters := function(type, q)
                 hasExpectedType := H -> RecogniseClassical(H,
                                     rec(case := "unitary")).isSUContained = true,
                 namedDegree := named );
+  fi;
+  if type in RECOG.OrthogonalTypes then
+    # Bodies have even dimension and type -, as the stingray element is
+    # irreducible on its body; the sum of two has either type. There is no
+    # naming test: RecogniseClassical needs the sign, that is, the form,
+    # and [EHNPR] ('Implementation and timing') omits the test and
+    # restarts GoingDown instead, as RECOG.GoingDown does.
+    if IsEvenInt(q) then
+      ErrorNoReturn("RECOG.GoingDownParameters: orthogonal types need odd q");
+    fi;
+    return rec( terminal := 8, minBody := 4, parity := 0,
+                hasExpectedType := ReturnTrue, namedDegree := 0 );
   fi;
   ErrorNoReturn("RECOG.GoingDownParameters: unsupported type ", type);
 end;
