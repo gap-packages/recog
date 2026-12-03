@@ -296,36 +296,62 @@ RECOG.StingrayFactor := function(chi, F, D)
   return fail;
 end;
 
+# A basis [w, w*mat, ..., w*mat^(m-1)] of the body ker P(mat) of the
+# matrix <mat> over <F>, where P has degree m, is irreducible and of
+# multiplicity 1 in the characteristic polynomial, and <R> is the
+# characteristic polynomial divided by P. For v in V, w = v * R(mat) is
+# the image of the component of v in ker P(mat) under an invertible map of
+# it, so it is nonzero for some unit vector v; as ker P(mat) is an
+# irreducible module, the w*mat^i span it. In this basis, mat acts as
+# TransposedMat(CompanionMat(P)). Costs deg(R) + m vector-matrix products.
+RECOG.StingrayKrylovBasis := function(mat, R, m, F)
+  local a, i, j, v, w, basis;
+
+  a := CoefficientsOfUnivariatePolynomial(R);
+  for i in [1..NrRows(mat)] do
+    v := ZeroMutable(mat[1]);
+    v[i] := One(F);
+    # w = v * R(mat), by Horner
+    w := a[Length(a)] * v;
+    for j in [Length(a) - 1, Length(a) - 2 .. 1] do
+      w := w * mat + a[j] * v;
+    od;
+    if not IsZero(w) then
+      break;
+    fi;
+  od;
+  basis := [w];
+  for i in [2..m] do
+    basis[i] := basis[i - 1] * mat;
+  od;
+  return ImmutableMatrix(F, basis);
+end;
+
 # The stingray element s = h^B for the matrix <mat> of h, its
 # characteristic polynomial <chi> over <F>, and the result <t> of
 # RECOG.StingrayFactor, with factor P of degree m.
-# s is the identity on the tail E = im P(h) and h^B = gamma(h) with
+# s is the identity on the tail im P(h) and h^B = gamma(h) with
 # gamma = x^B mod P on the body U = ker P(h) ([EHNPR], remark after
-# Algorithm FindStingrayElement). With A the matrix of h on U, in the basis
-# C = [U, E] s = diag(gamma(A), 1), so s - 1 = K * (gamma(A) - 1) * U with
-# K the first m columns of C^-1.
+# Algorithm FindStingrayElement). With bases K of U and K' of the body of
+# h^T (RECOG.StingrayKrylovBasis), the tail is {v : v * K'^T = 0}, so
+# v = v * K'^T * (K * K'^T)^-1 * K + (tail part), and
+# s = 1 + K'^T * (K * K'^T)^-1 * (gamma(A) - 1) * K for the matrix A of h
+# on U. This needs no product of two nxn matrices.
 # Returns a record with components `element`, and `body` and `tail`, bases
 # of im(s-1) and ker(s-1).
 RECOG.StingrayElementFromFactor := function(mat, chi, t, F)
-  local P, m, gamma, T, U, E, A, C, K;
+  local P, m, R, K, Kd, A, M, gamma;
 
   P := t.P;
   m := Degree(P);
+  R := Quotient(chi, P);
+  K := RECOG.StingrayKrylovBasis(mat, R, m, F);
+  Kd := TransposedMat(RECOG.StingrayKrylovBasis(TransposedMat(mat), R, m, F));
+  A := ImmutableMatrix(F, TransposedMat(CompanionMat(P)));
+  M := (K * Kd)^-1;
   gamma := PowerMod(Indeterminate(F), t.B mod (Size(F)^m - 1), P);
-
-  T := SemiEchelonMatTransformation(Value(P, mat));
-  U := T.relations;
-  E := T.vectors;
-  ConvertToMatrixRep(U, F);
-  ConvertToMatrixRep(E, F);
-  A := List(U * mat, v -> SolutionMat(U, v));
-  ConvertToMatrixRep(A, F);
-  C := Concatenation(U, E);
-  ConvertToMatrixRep(C, F);
-  K := (C^-1){[1 .. NrRows(C)]}{[1 .. m]};
-  ConvertToMatrixRep(K, F);
-  return rec( element := One(mat) + K * ((Value(gamma, A) - One(A)) * U),
-              body := U, tail := E );
+  return rec( element := One(mat) + Kd * (M * (Value(gamma, A) - One(A)) * K),
+              body := K, tail := NullspaceMat(Kd) );
 end;
 
 # Algorithm FindStingrayElement of [EHNPR], Section 'Stingray elements':
