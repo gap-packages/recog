@@ -57,7 +57,7 @@ gap> CheckForm_Rewrite := function(d, q)
 >     return ForAll(els, g -> ResultOfStraightLineProgram(
 >                                 RECOG.Form_Rewrite(W, g), std.all) = g);
 > end;;
-gap> ForAll([4, 6, 8, 10], d -> ForAll([3, 5, 9, 25],
+gap> ForAll([4, 6, 8, 10], d -> ForAll([3, 5, 9, 25, 2, 4, 8],
 >                                     q -> CheckForm_Rewrite(d, q)));
 true
 
@@ -80,6 +80,19 @@ gap> simil := First(List(Tuples([1, -1] * Z(3)^0, 8), DiagonalMat),
 >                   x -> x * F * TransposedMat(x) = -F);;
 gap> Leaf(RECOG.TestGroup(Group(Concatenation(GeneratorsOfGroup(S), [simil])),
 >                         false, 2 * Size(S)));
+"ClassicalNatural"
+
+# The same for q even
+gap> S := Sp(8, 4);;
+gap> Leaf(RECOG.TestGroup(S^PseudoRandom(GL(8, 4)), false, Size(S)));
+"ClassicalNatural"
+gap> G := Group(List(GeneratorsOfGroup(Sp(6, 4)), x -> Z(4)^Random([0 .. 2]) * x));;
+gap> Leaf(RECOG.TestGroup(G, true, Size(Sp(6, 4))));
+"ClassicalNatural"
+gap> # the naming test says "unknown" for about 1 in 150 random states
+gap> Reset(GlobalMersenneTwister, 1);; Reset(GlobalRandomSource, 1);;
+gap> S := Sp(10, 2);;
+gap> Leaf(RECOG.TestGroup(S^PseudoRandom(GL(10, 2)), false, Size(S)));
 "ClassicalNatural"
 
 # The numbers of calls made by <find> on <G> of RECOG.ClassicalInvariantForm
