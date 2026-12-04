@@ -328,5 +328,28 @@ gap> List(ResultOfStraightLineProgram(res.slpstd,
 >   = RECOG.ClassicalStandardGenerators("O+", 10, GF(3)).all;
 true
 
+# LeafData of the POmega leaf names POmega^eps(d,q); RECOG.TestGroup checks
+# it against the size
+gap> LeafDataOfClassicalNatural := function(g, proj, size)
+>     local ri, leaf, data;
+>     repeat
+>         ri := RECOG.TestGroup(g, proj, size);
+>         leaf := First(RECOG.Leaves(ri),
+>                       x -> fhmethsel(x).successMethod = "ClassicalNatural");
+>     until leaf <> fail;
+>     data := LeafData(leaf);
+>     return [ leaf!.comment, data.type, data.nicegens,
+>              List(data.factors, f -> f.name) ];
+> end;;
+gap> LeafDataOfClassicalNatural(Omega(1, 10, 3), true, Size(Omega(1, 10, 3)));
+[ "POmega+", "simple", "O+", [ "O10+(3)" ] ]
+gap> LeafDataOfClassicalNatural(Omega(-1, 8, 5), true,
+>                               Size(Omega(-1, 8, 5)));
+[ "POmega-", "simple", "O-", [ "O8-(5)" ] ]
+gap> LeafDataOfClassicalNatural(Omega(9, 3), false, Size(Omega(9, 3)));
+[ "POmega", "simple", "O", [ "O9(3)" ] ]
+gap> LeafDataOfClassicalNatural(GO(-1, 10, 5), false, Size(GO(-1, 10, 5)));
+[ "POmega-", "simple", "O-", [ "O10-(5)" ] ]
+
 #
 gap> STOP_TEST("on.tst");
