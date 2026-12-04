@@ -28,9 +28,10 @@ gap> RECOG.IsDiagonalBlockOfMatrix(below, [ 3 .. 4 ]);
 false
 
 # The Borel subgroup of SU(3,32) as ClassicalMaximals 1.1 gives it, two
-# identity generators included; projectively of order 2^20 * 341. Random kernel elements can stay in a subspace of the
-# first layer of its unipotent radical; with seed 1 recognition reported
-# half the order, with seed 14 it gave up.
+# identity generators included; projectively of order 2^20 * 341. Random
+# kernel elements can stay in a subspace of the first layer of its
+# unipotent radical; with seed 1 recognition reported half the order, with
+# seed 14 it gave up.
 gap> oldInfoLevel := InfoLevel(InfoRecog);;
 gap> SetInfoLevel(InfoRecog, 0);
 gap> z := Z(2^10);; o := z^0;; n := 0*z;;
