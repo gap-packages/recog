@@ -2,29 +2,77 @@ This file describes changes in the recog package.
 
 ## Unreleased
 
-- Implement extensions for SnAnUnknownDegree by Conder and Holt (PR #265)
-- Fix a bug in the `C3C5` method, where recognizing certain subgroups of
-  e.g. SL(2,11) produced a failed recognition node (issue #503, PR #505)
-- Fix `RecogniseClassical` frequently returning "unknown" for SL(d,q)
-  with large q, because the characteristic polynomial test almost never
-  ruled out an invariant form (issue #492, PR #496)
+Requirements and interface:
+
+- Require GAP 4.16, AtlasRep 2.1.11, Forms 1.3.0 and genss 1.6.9, the
+  versions bundled with GAP 4.16.0, and orb 5.1.0. Drop the compatibility
+  code for older GAP versions and for matgrp 0.70-0.72 (PRs #552, #628)
 - Rename the Info classes other than `InfoRecog` to start with
   `InfoRecog_`, so that tab completion on `InfoRecog` finds them; e.g.
-  `InfoClassical` is now `InfoRecog_ClassicalNaming`. The old names
-  still work
-- Fix `FindElmOfEvenNormalSubgroup` discarding some involutions it
-  found, and failing on the trivial group (PR #539)
-- Fix errors such as "no 1st choice method found for `+`" when
-  recognising matrix groups over fields with more than 256 elements,
-  e.g. 6.A6 in SU(6,23), caused by orbits of subspaces defined over a
-  subfield (PR #552)
-- Require orb 5.1.0 (PR #552)
-- `RandomSubproduct` now returns the identity only if all entries are
+  `InfoClassical` is now `InfoRecog_ClassicalNaming`. The old names still
+  work (PR #538)
+- Add `InfoRecog_ClassicalNatural` to follow the constructive recognition
+  of SL(d,q) in its natural representation separately from the rest of
+  recog (PR #537)
+- `RandomSubproduct` now returns the identity only if all its entries are
   trivial, and takes an optional record setting the random source and
-  the identity test. It replaces `RECOG.RandomSubproduct`
-- Fix `RecogniseClassical` leaving `isSLContained` at "unknown" for
-  every group of degree 2 (issue #345)
-- Remove the unused method `FindHomMethodsMatrix.NaturalSL`
+  the identity test. It replaces `RECOG.RandomSubproduct` (PRs #539, #550)
+- A leaf method must now set the size of its node; recog raises an error
+  naming the method instead of computing the size of the group (PR #640)
+- Remove the unused method `FindHomMethodsMatrix.NaturalSL` (PR #663)
+
+New capabilities and speed-ups:
+
+- `SnAnUnknownDegree` implements the extensions by Conder and Holt and
+  now recognises An and Sn of degree n >= 7 in any representation,
+  instead of n >= 11 (PRs #265, #512)
+- Name the classical groups in dimension 2: `RecogniseClassical` left
+  `isSLContained` at "unknown" for every 2-dimensional group.
+  `ClassicalNatural` now uses it in every dimension (issue #345,
+  PRs #551, #579, #584)
+- Recognise matrix groups whose matrices are stored over a larger field
+  than their entries generate, such as the subfield subgroups returned by
+  the ClassicalMaximals package (PR #585)
+- Name Omega+(8,q) for q = 3, 5 by an invariant 4-form instead of a
+  stabiliser chain (PR #564)
+- Add the attribute `LeafData`, in which each leaf method records the
+  isomorphism type and composition factors it found, and the function
+  `CompositionFactorsOfRecogNode`. `DisplayCompositionFactors` now uses
+  them and works for projective groups (issue #62, PR #589)
+
+Bug fixes:
+
+- Fixed many bugs in naming classical groups with `RecogniseClassical`
+  and made it more reliable: it returned "unknown" for SL(d,q) with large
+  q, named some proper subgroups as the full classical group, misread
+  groups containing scalars, and missed rare witnesses in dimension 4
+  (issue #492, PRs #368, #496, #497, #544, #545, #562, #571, #600, #604,
+  #605, #606, #607, #611, #617, #620, #621, #624, #627, #632)
+- Fixed many errors raised during recognition, e.g. "no 1st choice method
+  found for `+`" over fields with more than 256 elements, failures of
+  `TensorDecomposable` whenever it applied, and "Orbit too long" in
+  `StabilizerChainProj` (PRs #552, #580, #581, #582, #587, #588, #595,
+  #596, #598)
+- Fixed recognition trees with a wrong `Size`, missing kernel elements or
+  wrong nice generators, among them the C3 and BlockScalar kernels, the
+  lower left p-group kernel of projective groups, BlocksModScalars nodes
+  and the PSL leaves (issue #503, PRs #505, #519, #557, #570, #573, #576,
+  #590, #594, #597)
+- Fixed the C6 method, which failed on some extraspecial normalisers and
+  could then fall back to a stabiliser chain on 10^7 points (PRs #555,
+  #583)
+- Fixed `FindElmOfEvenNormalSubgroup` discarding some involutions it
+  found, and failing on the trivial group (PR #539)
+- Fixed the constructive recognition of SL(d,q) choosing blocks that
+  split over GF(q) (PRs #516, #622)
+
+Testing and documentation:
+
+- `RECOG.TestGroup` checks the nice generators of every node and tries
+  elements outside the group (PRs #428, #575)
+- Complete the chapter on writing recognition methods, and many
+  corrections to the manual and method descriptions (PRs #548, #601, #602,
+  #613, #614, #616)
 
 ## 1.5.1 (2026-05-19)
 
