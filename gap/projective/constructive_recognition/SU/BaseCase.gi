@@ -267,9 +267,12 @@ end;
 # solution. This follows the route of [DR] which [EHNPR] sketches in that
 # section: Algorithm 16 of [DR] (Section 5.1.3, after [LGO09], Sections 8,
 # 11 and 12), with the centraliser from Bray's method. Unlike [DR], it
-# takes either eigenspace of dimension 4, as -1 is in SU(6,q0), and tests
-# pairs of powered elements instead of accumulating them.
-# Returns fail after <N> involution searches and pairs without success,
+# takes either eigenspace of dimension 4, as -1 is in SU(6,q0). It adds
+# powered elements one at a time and names the group after each, as no
+# fixed number of elements from Bray's method is known to suffice; the
+# expected number is bounded (basecases.tex in the repository of [EHNPR],
+# lemma on SU(4,q0) and primitive prime divisors of q0^6-1).
+# Returns fail after <N> involution searches and elements without success,
 # else a record with the following components:
 #  - `slp`: SLP in <gens> for the standard generators of an SU(4,q0)
 #  - `bas`: a d x d matrix whose first four rows are a standard basis
@@ -280,7 +283,7 @@ end;
 #    identity on the last d-4 rows
 RECOG.SU_FinalDescent := function(gens, f, N)
   local d, q, q0, h, hasExpectedType, pr, invo, plus, minus, four, two,
-        newbasis, cent, x, y, H4, su4;
+        newbasis, InB, y, H4, c, k, k4, isNew, su4;
 
   d := NrRows(gens[1]);
   if not d in [5, 6] then
@@ -323,18 +326,28 @@ RECOG.SU_FinalDescent := function(gens, f, N)
   newbasis := Concatenation(four, two);
   ConvertToMatrixRep(newbasis, f);
 
-  cent := GroupByGenerators(RECOG.InvolutionCentraliser(pr,
-              RECOG.ProjectiveOrder, invo, 8));
+  # y collects elements of the centraliser, powered to act trivially on
+  # <two>, and H4 their blocks on <four>. An involution modulo scalars on
+  # <four> is left out: the even case of Bray's method gives only such
+  # elements, and naming the group with one more of them rarely succeeds.
+  InB := g -> newbasis * StripMemory(g) * newbasis^-1;
+  y := [];
+  H4 := [];
   repeat
     if N = 0 then
       return fail;
     fi;
     N := N - 1;
-    x := [PseudoRandom(cent), PseudoRandom(cent)];
-    y := List(x, g -> g^Order((newbasis * StripMemory(g)
-                                * newbasis^-1){[5 .. d]}{[5 .. d]}));
-    H4 := List(y, g -> (newbasis * StripMemory(g) * newbasis^-1){[1..4]}{[1..4]});
-  until hasExpectedType(H4);
+    c := RECOG.CentralisingElementOfInvolution(pr, RECOG.ProjectiveOrder,
+                                               invo);
+    k := c^Order(InB(c){[5 .. d]}{[5 .. d]});
+    k4 := InB(k){[1 .. 4]}{[1 .. 4]};
+    isNew := not RECOG.IsScalarMat(k4^2);
+    if isNew then
+      Add(y, k);
+      Add(H4, k4);
+    fi;
+  until isNew and Length(y) >= 2 and hasExpectedType(H4);
 
   su4 := RECOG.FindStdGensSUBase(H4, f);
   return rec( slp := CompositionOfStraightLinePrograms(su4.slp, SLPOfElms(y)),

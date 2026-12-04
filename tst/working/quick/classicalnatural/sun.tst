@@ -41,6 +41,21 @@ gap> Filtered([[5, 3], [6, 3], [5, 5], [6, 7], [6, 9]],
 >             c -> not CallFuncList(CheckFinalDescent, c));
 [  ]
 
+# The first centraliser elements may generate too small a group, here
+# that of the involution; the final descent must then take new ones
+gap> bray := RECOG.CentralisingElementOfInvolution;;
+gap> poor := 8;;
+gap> RECOG.CentralisingElementOfInvolution := function(pr, ord, x)
+>     if poor = 0 then
+>       return bray(pr, ord, x);
+>     fi;
+>     poor := poor - 1;
+>     return x;
+> end;;
+gap> RECOG.SU_FinalDescent(GeneratorsOfGroup(SU(5, 5)), GF(25), 100) <> fail;
+true
+gap> RECOG.CentralisingElementOfInvolution := bray;;
+
 # A proper subgroup, here a cyclic one, makes the final descent return
 # fail, on which the caller restarts GoingDown
 gap> RECOG.SU_FinalDescent([GeneratorsOfGroup(SU(6, 3))[1]], GF(9), 10);
