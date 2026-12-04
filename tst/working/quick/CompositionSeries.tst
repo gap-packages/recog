@@ -283,6 +283,17 @@ Error, <s> must be an integer, as factor <k> is cyclic
 # an element outside the group
 gap> Height(recognise(AlternatingGroup(4)), (1,2));
 fail
+gap> rj := recognise(Group((1,2), (3,4,5)));;
+gap> Height(rj, (1,3)); LeafImage(rj, 1, (1,3)); LeafImage(rj, 2, (1,3));
+fail
+fail
+fail
+gap> rj := recognise(Group((1,2,3,4,5,6,7,8)));;
+gap> Height(rj, (1,2)); LeafImage(rj, 1, (1,2));
+fail
+fail
+gap> Height(recognise(GL(2,9)), Z(81) * IdentityMat(2, GF(81)));
+fail
 
 # proven: a snapshot, and no verification is triggered
 gap> ser.proven; HasIsCorrect(ri);
