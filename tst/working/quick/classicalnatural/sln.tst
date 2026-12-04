@@ -89,6 +89,29 @@ gap> List([31, 32, 37, 101, 2^10, 3^7, 10007], CheckLeaf_SL3);
 [ [ "SL(3,31)_StabilizerChain" ], [ "PSLd" ], [ "PSLd" ], [ "PSLd" ], 
   [ "PSLd" ], [ "PSLd" ], [ "PSLd" ] ]
 
+# LeafData of the leaf of ClassicalNatural names PSL(d,q), also for the
+# stabiliser chain of the small case. RECOG.TestGroup checks it against the
+# size.
+gap> LeafDataOfClassicalNatural := function(g, proj, size)
+>     local ri, leaf, data;
+>     repeat
+>         ri := RECOG.TestGroup(g, proj, size);
+>         leaf := First(RECOG.Leaves(ri),
+>                       x -> fhmethsel(x).successMethod = "ClassicalNatural");
+>     until leaf <> fail;
+>     data := LeafData(leaf);
+>     return [ leaf!.comment, data.type, data.nicegens,
+>              List(data.factors, f -> f.name) ];
+> end;;
+gap> List([[2, 9], [2, 2^7], [3, 31], [3, 32], [4, 11]],
+>         c -> LeafDataOfClassicalNatural(SL(c[1], c[2]), true,
+>                  Size(SL(c[1], c[2])) / Gcd(c[1], c[2] - 1)));
+[ [ "PSL2", "simple", "SL", [ "A6" ] ], 
+  [ "PSL2", "simple", "SL", [ "L2(128)" ] ], 
+  [ "SL(3,31)_StabilizerChain", "simple", "strong", [ "L3(31)" ] ], 
+  [ "PSLd", "simple", "SL", [ "L3(32)" ] ], 
+  [ "PSLd", "simple", "SL", [ "L4(11)" ] ] ]
+
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
 gap> SetInfoLevel(InfoOrb, oldOrbInfoLevel);
