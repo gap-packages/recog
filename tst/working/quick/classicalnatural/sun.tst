@@ -74,6 +74,17 @@ gap> List([[5,3], [5,5], [5,9], [5,27], [7,3], [7,9], [9,5], [11,3],
 >         args -> CallFuncList(CheckFindStdGens_SU, args));
 [ true, true, true, true, true, true, true, true, true, true ]
 
+# The SLPs are in the generators of <G> also when they carry words in
+# other memory generators
+gap> m := GeneratorsWithMemory(GeneratorsOfGroup(SU(7, 3)));;
+gap> G := Group([m[1] * m[2], m[2]]);;
+gap> res := RECOG.FindStdGens_SU(G);;
+gap> List(ResultOfStraightLineProgram(res.slpstd,
+>                                     StripMemory(GeneratorsOfGroup(G))),
+>         x -> res.bas * x * res.basi)
+>   = RECOG.ClassicalStandardGenerators("SU", 7, GF(9)).all;
+true
+
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
 gap> SetInfoLevel(InfoOrb, oldOrbInfoLevel);

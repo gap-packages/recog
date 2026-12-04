@@ -20,6 +20,8 @@
 # RECOG.FindStdGensSUBase for d <= 4, otherwise GoingDown to the terminal
 # degree, SU(6,q0) (none below it), FinalDescent to SU(4,q0), and GoingUp
 # (see GoingUp.gi).
+# <G> gets fresh memory unless its generators are their own memory slots
+# (see RECOG.GroupWithOwnMemory).
 # Returns a record with the following components:
 #  - `slpstd`: SLP in the generators of <G> for the standard generators of
 #    SU(d,q0), as in RECOG.ClassicalStandardGenerators, relative to bas
@@ -37,9 +39,7 @@ RECOG.FindStdGens_SU := function(G)
   if IsEvenInt(q) then
     ErrorNoReturn("RECOG.FindStdGens_SU: only odd q0 is supported so far");
   fi;
-  if not IsObjWithMemory(GeneratorsOfGroup(G)[1]) then
-    G := GroupWithMemory(G);
-  fi;
+  G := RECOG.GroupWithOwnMemory(G);
 
   if d <= 4 then
     init := RECOG.FindStdGensSUBase(StripMemory(GeneratorsOfGroup(G)), f);
