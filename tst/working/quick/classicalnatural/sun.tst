@@ -150,6 +150,26 @@ gap> Leaf(RECOG.TestGroup(G, true, Size(SU(4, 5)) / 2))!.fhmethsel.successMethod
 gap> Leaf(RECOG.TestGroup(GU(4, 5), false, Size(GU(4, 5))))!.fhmethsel.successMethod;
 "ClassicalNatural"
 
+# LeafData of the PSU leaf names PSU(d,q); RECOG.TestGroup checks it
+# against the size
+gap> LeafDataOfClassicalNatural := function(g, proj, size)
+>     local ri, leaf, data;
+>     repeat
+>         ri := RECOG.TestGroup(g, proj, size);
+>         leaf := First(RECOG.Leaves(ri),
+>                       x -> fhmethsel(x).successMethod = "ClassicalNatural");
+>     until leaf <> fail;
+>     data := LeafData(leaf);
+>     return [ leaf!.comment, data.type, data.nicegens,
+>              List(data.factors, f -> f.name) ];
+> end;;
+gap> LeafDataOfClassicalNatural(SU(6, 3), true, Size(SU(6, 3)) / 2);
+[ "PSU", "simple", "SU", [ "U6(3)" ] ]
+gap> LeafDataOfClassicalNatural(SU(3, 5), true, Size(SU(3, 5)) / 3);
+[ "PSU", "simple", "SU", [ "U3(5)" ] ]
+gap> LeafDataOfClassicalNatural(GU(4, 5), false, Size(GU(4, 5)));
+[ "PSU", "simple", "SU", [ "U4(5)" ] ]
+
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
 gap> SetInfoLevel(InfoOrb, oldOrbInfoLevel);
