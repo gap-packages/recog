@@ -300,7 +300,8 @@ RECOG.SortOutReducibleNormalSubgroup :=
     homsimg := BasisVectors(Basis(VectorSpace(f,Concatenation(homs))));
     homcomp := RECOG.MutableCopyMatOverField(homsimg,f);
     TriangulizeMat(homcomp);
-    o := Orb(G,homcomp,OnSubspacesByCanonicalBasis,rec(storenumbers := true));
+    o := Orb(G,homcomp,RECOG.OnSubspacesByCanonicalBasisOverField(f),
+             rec(storenumbers := true));
     Enumerate(o,QuoInt(ri!.dimension,Length(homcomp)));
     if not IsClosed(o) then
         Info(InfoRecog,2,"D247:Obviously did not get normal subgroup!");

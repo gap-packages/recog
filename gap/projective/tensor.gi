@@ -129,7 +129,8 @@ RECOG.FindTensorDecomposition := function(G,N)
 
   b := RECOG.MutableCopyMatOverField(homsimg,f);
   TriangulizeMat(b);
-  o := Orb(G,b,OnSubspacesByCanonicalBasis,rec(storenumbers := true));
+  o := Orb(G,b,RECOG.OnSubspacesByCanonicalBasisOverField(f),
+           rec(storenumbers := true));
   Enumerate(o,d/Length(homsimg));
   if not IsClosed(o) or Length(o) = 1 then
       # more images than components, or an invariant subspace: N is not normal
