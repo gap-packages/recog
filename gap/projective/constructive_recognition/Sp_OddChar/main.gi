@@ -20,6 +20,8 @@
 # d > 8, FinalDescent to Sp(4,q), and GoingUp (see GoingUp.gi).
 # [EHNPR] needs d >= 8 and leaves d = 4, 6 to other algorithms ('Small
 # degrees'); RECOG.Sp_FinalDescent accepts these degrees as well.
+# <G> gets fresh memory unless its generators are their own memory slots
+# (see RECOG.GroupWithOwnMemory).
 # Returns a record with the following components:
 #  - `slpstd`: SLP in the generators of <G> for the standard generators of
 #    Sp(d,q), as in RECOG.ClassicalStandardGenerators, relative to bas
@@ -30,9 +32,7 @@ RECOG.FindStdGens_Sp := function(G)
 
   f := FieldOfMatrixGroup(G);
   d := DimensionOfMatrixGroup(G);
-  if not IsObjWithMemory(GeneratorsOfGroup(G)[1]) then
-    G := GroupWithMemory(G);
-  fi;
+  G := RECOG.GroupWithOwnMemory(G);
   if IsEvenInt(Size(f)) then
     ErrorNoReturn("RECOG.FindStdGens_Sp: only odd q is supported so far");
   fi;
