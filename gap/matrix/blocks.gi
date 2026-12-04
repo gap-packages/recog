@@ -691,11 +691,13 @@ RECOG.FindKernelLowerLeftPGroup := function(ri)
         s := SLPforElement(rifac,ImageElm( Homom(ri), x!.el ));
         return x^-1 * ResultOfStraightLineProgram(s, ri!.pregensfacwithmem);
     end;
-    # Random kernel elements can stay in a proper subspace of a layer, as for
-    # the Borel subgroup of SU(3,32). So the kernel elements made from the
-    # generators of G are queued, and so are the conjugates of each new
-    # generator by the generators of G outside the kernel, which act on the
-    # layers; the queue is cleaned out before the next random element.
+    # Stopping after 10 random elements that add nothing assumes independent
+    # uniform elements; product replacer elements are neither, and can stay
+    # in a proper subspace of a layer (a group of order 36 in GL(3,3): one
+    # seed in 200). So the kernel elements made from the generators of G are
+    # queued, and so are the conjugates of each new generator by the
+    # generators of G outside the kernel, which act on the layers; the queue
+    # is cleaned out before the next random element.
     queue := List(ri!.gensHmem, tokernel);
     conjgens := Filtered(ri!.gensHmem,
                          g -> not isone(rifac)(ImageElm(Homom(ri), g!.el)));
