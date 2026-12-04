@@ -216,6 +216,40 @@ gap> RECOG.Form_Rewrite(RECOG.Form_RewriteSetup("O-", 4, GF(11)),
 >                       -IdentityMat(4, GF(11)));
 fail
 
+# LeafData of the POmega leaf of small degree names the simple group in
+# the normal form across the exceptional isomorphisms: Omega(3,q) is
+# L2(q), Omega^-(4,q) is L2(q^2), Omega(5,q) is S4(q), Omega^+(6,q) is
+# L4(q) and Omega^-(6,q) is U4(q). RECOG.TestGroup checks it against the
+# size.
+gap> LeafDataOfClassicalNatural := function(g, proj, size)
+>     local ri, leaf, data;
+>     repeat
+>         ri := RECOG.TestGroup(g, proj, size);
+>         leaf := First(RECOG.Leaves(ri),
+>                       x -> fhmethsel(x).successMethod = "ClassicalNatural");
+>     until leaf <> fail;
+>     data := LeafData(leaf);
+>     return [ leaf!.comment, data.type, data.nicegens,
+>              List(data.factors, f -> f.name) ];
+> end;;
+gap> List([[0, 3, 5], [0, 3, 7], [0, 3, 9], [-1, 4, 2], [-1, 4, 3],
+>          [-1, 4, 5], [0, 5, 7], [1, 6, 4], [-1, 6, 4], [0, 7, 3]],
+>         function(c)
+>             local g;
+>             g := Omega(c[1], c[2], c[3]);
+>             return LeafDataOfClassicalNatural(g, true, Size(g));
+>         end);
+[ [ "POmega", "simple", "O", [ "A5" ] ], 
+  [ "POmega", "simple", "O", [ "L2(7)" ] ], 
+  [ "POmega", "simple", "O", [ "A6" ] ], 
+  [ "POmega-", "simple", "O-", [ "A5" ] ], 
+  [ "POmega-", "simple", "O-", [ "A6" ] ], 
+  [ "POmega-", "simple", "O-", [ "L2(25)" ] ], 
+  [ "POmega", "simple", "O", [ "S4(7)" ] ], 
+  [ "POmega+", "simple", "O+", [ "L4(4)" ] ], 
+  [ "POmega-", "simple", "O-", [ "U4(4)" ] ], 
+  [ "POmega", "simple", "O", [ "O7(3)" ] ] ]
+
 #
 gap> SetInfoLevel(InfoOrb, oldInfoOrb);
 gap> STOP_TEST("on-small.tst");
