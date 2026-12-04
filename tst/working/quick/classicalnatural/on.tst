@@ -178,5 +178,16 @@ gap> List([[1, 10, 3], [0, 9, 3], [1, 8, 3]],
 >                  Omega(c[1], c[2], c[3])^PseudoRandom(GL(c[2], c[3]))));
 [ [ 0, 1 ], [ 0, 1 ], [ 1, 0 ] ]
 
+# The SLPs are in the generators of <G> also when they carry words in
+# other memory generators
+gap> m := GeneratorsWithMemory(GeneratorsOfGroup(Omega(1, 10, 3)));;
+gap> G := Group([m[1] * m[2], m[2]]);;
+gap> res := RECOG.FindStdGens_Omega(G);;
+gap> List(ResultOfStraightLineProgram(res.slpstd,
+>                                     StripMemory(GeneratorsOfGroup(G))),
+>         x -> res.bas * x * res.basi)
+>   = RECOG.ClassicalStandardGenerators("O+", 10, GF(3)).all;
+true
+
 #
 gap> STOP_TEST("on.tst");

@@ -23,6 +23,8 @@
 # A FinalDescent which uses up its random selections restarts GoingDown,
 # which has no naming test, and so does a terminal group which is not
 # absolutely irreducible, see RECOG.ClassicalInvariantFormFromDescent.
+# <G> gets fresh memory unless its generators are their own memory slots
+# (see RECOG.GroupWithOwnMemory).
 # Returns a record with the following components:
 #  - `type`: "O+", "O-" or "O"
 #  - `slpstd`: SLP in the generators of <G> for the standard generators of
@@ -41,9 +43,7 @@ RECOG.FindStdGens_Omega := function(G)
   if d < 8 then
     ErrorNoReturn("RECOG.FindStdGens_Omega: the degree must be at least 8");
   fi;
-  if not IsObjWithMemory(GeneratorsOfGroup(G)[1]) then
-    G := GroupWithMemory(G);
-  fi;
+  G := RECOG.GroupWithOwnMemory(G);
   gens := StripMemory(GeneratorsOfGroup(G));
 
   # for d even, the form does not depend on the type, and neither do the
