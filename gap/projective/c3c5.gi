@@ -512,12 +512,6 @@ RECOG.ForceToOtherField := function(m,field)
   return n;
 end;
 
-RECOG.HomDoBaseAndFieldChange := function(data,el)
-  local m;
-  m := data.t * el * data.ti;
-  return RECOG.ForceToOtherField(m,data.field);
-end;
-
 RECOG.HomDoBaseAndFieldChangeWithScalarFinding := function(data,el)
   local m,p;
   m := data.t * el * data.ti;
