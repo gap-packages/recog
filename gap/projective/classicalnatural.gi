@@ -363,6 +363,7 @@ RECOG.ClassicalNaturalForm := function(ri,classical,type)
   SetFilterObj(ri,IsLeaf);
   SetSize(ri,size / gcd);
   SetIsRecogInfoForSimpleGroup(ri,true);
+  SetLeafData(ri,RECOG.LeafDataClassical(type,d,q));
   Setslpforelement(ri,SLPforElementFuncsProjective.ClassicalForm);
   return Success;
 end;
