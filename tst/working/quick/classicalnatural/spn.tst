@@ -197,6 +197,23 @@ gap> List([["Sp", Sp(20, 3)], ["Sp", Sp(20, 4)], ["SU", SU(11, 3)],
 [ [ true, true ], [ true, true ], [ true, true ], [ true, true ], 
   [ true, true ] ]
 
+# The same for even q
+gap> LeafDataOfClassicalNatural(Sp(4, 4), true, Size(Sp(4, 4)));
+[ "PSp", "simple", "Sp", [ "S4(4)" ] ]
+gap> LeafDataOfClassicalNatural(Sp(10, 2), true, Size(Sp(10, 2)));
+[ "PSp", "simple", "Sp", [ "S10(2)" ] ]
+
+# For q even, too, the SLPs are in the generators of <G> when these carry
+# words in other memory generators
+gap> m := GeneratorsWithMemory(GeneratorsOfGroup(Sp(10, 2)));;
+gap> G := Group([m[1] * m[2], m[2]]);;
+gap> res := RECOG.FindStdGens_Sp(G);;
+gap> List(ResultOfStraightLineProgram(res.slpstd,
+>                                     StripMemory(GeneratorsOfGroup(G))),
+>         x -> res.bas * x * res.basi)
+>   = RECOG.ClassicalStandardGenerators("Sp", 10, GF(2)).all;
+true
+
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
 gap> STOP_TEST("spn.tst");
