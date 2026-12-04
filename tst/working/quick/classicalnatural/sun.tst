@@ -211,6 +211,12 @@ gap> LeafDataOfClassicalNatural(SU(3, 5), true, Size(SU(3, 5)) / 3);
 gap> LeafDataOfClassicalNatural(GU(4, 5), false, Size(GU(4, 5)));
 [ "PSU", "simple", "SU", [ "U4(5)" ] ]
 
+# The same for even q0
+gap> LeafDataOfClassicalNatural(SU(4, 4), true, Size(SU(4, 4)));
+[ "PSU", "simple", "SU", [ "U4(4)" ] ]
+gap> LeafDataOfClassicalNatural(SU(6, 2), true, Size(SU(6, 2)) / 3);
+[ "PSU", "simple", "SU", [ "U6(2)" ] ]
+
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
 gap> SetInfoLevel(InfoOrb, oldOrbInfoLevel);
