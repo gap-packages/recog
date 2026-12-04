@@ -22,8 +22,9 @@ tree. Most Aschbacher reductions are present. Constructive leaves exist for
 alternating and symmetric groups, for SL in its natural representation, and
 for PSL in cross characteristic. Other classical groups, exceptional groups and
 groups of Lie type in non-natural representations are only named, and then
-handled by a stabiliser chain, which works for small groups only. Composition
-series and the structural information beyond the tree are mostly missing.
+handled by a stabiliser chain, which works for small groups only. A
+composition series is read off the tree; most structural information beyond
+it is missing.
 
 <Section Label="statusinput">
 <Heading>Input types</Heading>
@@ -195,15 +196,14 @@ classical groups are missing.
 <Section Label="statusstructure">
 <Heading>Structure beyond the tree</Heading>
 
-A tree gives the order of a group and constructive membership. Most of what
-<Cite Key="BHLGO15" Where="Sections 10-12"/> builds on it is missing:
+A tree gives the order of a group and constructive membership.
+<Ref Attr="LeafData"/> records the isomorphism type of each leaf, and
+<Ref Attr="CompositionSeriesOfRecogNode"/> gives a composition series with
+generators of its factors and, by <Ref Oper="Height"/>,
+<Ref Oper="LeafImage"/> and <Ref Oper="Lift"/>, the maps to and from the
+factors <Cite Key="BHLGO15" Where="Section 3.2"/>. Most of what
+<Cite Key="BHLGO15" Where="Sections 10-12"/> builds on this is missing:
 <List>
-<Item>
-  Composition series: <Ref Attr="LeafData"/> records the isomorphism type of
-  each leaf, and <Ref Func="CompositionFactorsOfRecogNode"/> lists the
-  composition factors of a tree, but the series itself, as subgroups with
-  maps to the factors, is missing.
-</Item>
 <Item>
   Identifying the automorphisms induced on the leaves.
 </Item>
@@ -239,10 +239,6 @@ In development:
 <Item>
   Faster rewriting into the standard generators of classical groups, and
   shorter straight line programs.
-</Item>
-<Item>
-  A composition series read off the tree: its subgroups, and maps to the
-  factors.
 </Item>
 </List>
 
