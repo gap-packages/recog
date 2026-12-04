@@ -456,5 +456,11 @@ gap> LeafDataOfClassicalNatural(Omega(9, 3), false, Size(Omega(9, 3)));
 gap> LeafDataOfClassicalNatural(GO(-1, 10, 5), false, Size(GO(-1, 10, 5)));
 [ "POmega-", "simple", "O-", [ "O10-(5)" ] ]
 
+# The same for even q, also below the Dickson invariant of GO
+gap> LeafDataOfClassicalNatural(Omega(-1, 8, 4), true, Size(Omega(-1, 8, 4)));
+[ "POmega-", "simple", "O-", [ "O8-(4)" ] ]
+gap> LeafDataOfClassicalNatural(GO(1, 10, 2), false, Size(GO(1, 10, 2)));
+[ "POmega+", "simple", "O+", [ "O10+(2)" ] ]
+
 #
 gap> STOP_TEST("on.tst");
