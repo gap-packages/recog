@@ -449,12 +449,14 @@ end;
 #! small dimension, their body, and as the identity on a complement, until it
 #! reaches an <M>SL(4,q)</M>. In this it finds an <M>SL(2,q)</M> acting on a
 #! <M>2</M>-dimensional subspace as in <Cite Key="KS01" Where="3.6.3"/>, or
-#! for <M>q \in \{2,3,4,5,9\}</M> by a stabiliser chain, and then extends it
-#! step by step to standard generators of <M>SL(d,q)</M>. Elements are written
-#! as straight line programs in the standard generators by row reduction, and
-#! the node becomes a leaf of size <M>|PSL(d,q)|</M>. For <M>d = 3</M>, and
-#! whenever the projective space has at most 1000 points, the method hands the
-#! group to <Ref Subsect="StabilizerChainProj" Style="Text"/> instead.
+#! for <M>q \in \{2,3,4,5,9\}</M> by a stabiliser chain. The GoingUp of the
+#! same paper then finds the standard generators of <M>SL(d,q)</M> in one
+#! step, from those of the <M>SL(2,q)</M> and one random element. Elements are
+#! written as straight line programs in the standard generators by row
+#! reduction, and the node becomes a leaf of size <M>|PSL(d,q)|</M>. For
+#! <M>d = 3</M>, and whenever the projective space has at most 1000 points,
+#! the method hands the group to
+#! <Ref Subsect="StabilizerChainProj" Style="Text"/> instead.
 #! @EndChunk
 BindRecogMethod("FindHomMethodsProjective", "ClassicalNatural",
 "check whether it is a classical group in its natural representation",
