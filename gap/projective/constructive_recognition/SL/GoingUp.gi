@@ -420,7 +420,8 @@ end;
 #############################################################################
 ##
 ##  Elementary matrices of special linear groups as words in the standard
-##  generators, for the GoingUp above. [EHNPR] is cited in ../GoingDown.gi.
+##  generators, for the GoingUp above and the rewriting
+##  (see Rewrite.gi). [EHNPR] is cited in ../GoingDown.gi.
 ##
 ##  Vectors are rows of coordinates relative to a basis (v_1, ..., v_d),
 ##  and <x|y> = x y^T is the standard scalar product, relative to which the
@@ -435,7 +436,8 @@ end;
 # standard generators of SL(n,q) relative to the basis, in the order of
 # RECOG.ClassicalStandardGenerators; only their words are used, so they
 # may be generators with memory of any group. RECOG.SL_ElementaryMatrix
-# combines the words returned here.
+# combines the words returned here, and RECOG.SL_Product adds the
+# components `trie`, `block` and `trieDegree` on its first call.
 # E(1, 2, gamma^(2k)) is t^(delta^-k), gamma = Z(q), and these gamma^(2k),
 # 0 <= k < [GF(q):GF(p)], are a basis of GF(q) over GF(p); E(2, 1, lambda)
 # is E(1, 2, -lambda)^s. The element c = s v (n odd) or s v x (n even) maps
@@ -531,51 +533,37 @@ end;
 RECOG.SL_ElementaryMatrix := {R, i, j, lambda} ->
     RECOG.SL_ElementaryMatrixCode(R, i, j, lambda)[1];
 
-# A word for the matrix <M> in SL(n,q), as a product of the elementary
-# matrices E(i, j, lambda) = <E>(i, j, lambda), which may be words in
-# anything; <one> is the identity among them. Row reduction of M^-1 by
-# adding multiples of rows only: each row operation multiplies by an
-# elementary matrix from the left, and their product is M. Clearing below
-# the diagonal first and above it last keeps rows sparse: a signed
-# permutation matrix takes O(n) row operations, instead of O(n^2) when
-# each column is cleared completely at once.
-RECOG.SL_ExpressByElementary := function(M, E, one)
-  local n, X, word, rowOp, i, pos, j;
+# A product of elementary matrices of <R>, a record of root elements of
+# SL(n,q), as a word in R.Y, which shares the products of blocks of
+# consecutive indices with all products on R (see RECOG.GoingUpProduct);
+# R keeps the trie. `apply(i, j, lambda)` multiplies by E(i, j, lambda),
+# the identity for lambda = 0, `mulPlain(y)` by the word y, and `word()`
+# returns the product.
+RECOG.SL_Product := function(R, n)
+  local q, prod;
 
-  n := NrRows(M);
-  X := MutableCopyMat(M^-1);
-  word := one;
-  # row i := row i + lambda * row j
-  rowOp := function(i, j, lambda)
-    AddMatrixRows(X, i, j, lambda);
-    word := E(i, j, lambda) * word;
-  end;
-
-  for i in [1 .. n] do
-    if not IsOne(X[i, i]) then
-      pos := First([i + 1 .. n], k -> not IsZero(X[k, i]));
-      if pos = fail then
-        # then X[i,i] is the only nonzero entry of column i in rows >= i
-        pos := i + 1;
-        rowOp(pos, i, One(X[i, i]));
+  q := Size(R.f);
+  if not IsBound(R.trie) then
+    R.trie := rec( next := rec() );
+    R.block := RECOG.GoingUpBlockSize(n, q, 1);
+    R.trieDegree := n;
+  fi;
+  n := R.trieDegree;
+  prod := RECOG.GoingUpProduct(R.trie, R.one);
+  return rec(
+    apply := function(i, j, lambda)
+      local w;
+      if IsZero(lambda) then
+        return;
       fi;
-      rowOp(i, pos, (1 - X[i, i]) / X[pos, i]);
-    fi;
-    for j in [i + 1 .. n] do
-      if not IsZero(X[j, i]) then
-        rowOp(j, i, -X[j, i]);
+      w := RECOG.SL_ElementaryMatrixCode(R, i, j, lambda);
+      if R.block = 0 then
+        prod.mulPlain(w[1]);
+      else
+        prod.mul(QuoInt(i - 1, R.block) * (n + 1) + QuoInt(j - 1, R.block),
+                 ((i - 1) * n + j - 1) * q + w[2], w[1]);
       fi;
-    od;
-  od;
-
-  # X is upper unitriangular; row i is v_i once the columns after i are
-  # cleared
-  for i in [n, n - 1 .. 2] do
-    for j in [1 .. i - 1] do
-      if not IsZero(X[j, i]) then
-        rowOp(j, i, -X[j, i]);
-      fi;
-    od;
-  od;
-  return word;
+    end,
+    mulPlain := prod.mulPlain,
+    word := prod.word );
 end;
