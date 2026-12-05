@@ -12,8 +12,8 @@
 ##
 ##  The parts of the GoingUp for classical groups in their natural
 ##  representation (see SL/GoingUp.gi and Sp_OddChar/GoingUp.gi) which
-##  the types share, and which the rewriting of SL/Rewrite.gi uses as
-##  well: words for root elements and their products, the eliminations for
+##  the types share, and which the rewriting of SL/Rewrite.gi and
+##  Rewrite.gi uses as well: words for root elements and their products, the eliminations for
 ##  the types with a form, and the isotropic Krylov vectors of the cycles.
 ##
 #############################################################################
@@ -335,14 +335,15 @@ RECOG.Form_RootElementEntries := function(R, kind, j, lambda)
   return [[2 * j - 1, 1, lambda], [2, 2 * j, -c]];
 end;
 
-# A record for a product b of root elements of <R>, built by elimination
-# on the vector <y> of length n, for the list <opt>, empty or holding the
-# transpose MT of an n x n matrix M: `y` is y b, `MT` is b^T opt[1], in
-# place, or b^T if opt is empty, `apply(kind, j, lambda)` multiplies b by
-# the root element kind(j, lambda), and `result()` returns a record with
-# the components `word`, b as a word in R.Y built by RECOG.Form_Product,
-# and, if opt is empty, `mat`, the matrix of b. Each entry of a root
-# element costs O(n) field operations on MT.
+# A record for a product b of root elements and powers of the torus
+# element of <R>, built by elimination on the vector <y> of length n, for
+# the list <opt> of optional arguments of RECOG.Form_MapToStd: `y` is y b,
+# `MT` is b^T opt[1], in place, or b^T if opt is empty,
+# `apply(kind, j, lambda)` multiplies b by the root element
+# kind(j, lambda), `scale(k)` by R.torus^k, and `result()` returns the
+# record of RECOG.Form_MapToStd, with b as a word in R.Y built by
+# RECOG.Form_Product. Each entry of a root element costs O(n) field
+# operations on MT.
 RECOG.Form_Elimination := function(R, y, opt)
   local res, prod;
 
@@ -363,6 +364,15 @@ RECOG.Form_Elimination := function(R, y, opt)
       AddRowVector(res.MT[x[2]], res.MT[x[1]], x[3]);
     od;
   end;
+  res.scale := function(k)
+    local i, c;
+    prod.mulPlain(R.torus^k);
+    for i in [1 .. Length(R.torusDiag)] do
+      c := R.torusDiag[i]^k;
+      res.y[i] := c * res.y[i];
+      res.MT[i] := c * res.MT[i];
+    od;
+  end;
   res.result := function()
     if Length(opt) = 0 then
       return rec( word := prod.word(), mat := TransposedMat(res.MT) );
@@ -370,6 +380,99 @@ RECOG.Form_Elimination := function(R, y, opt)
     return rec( word := prod.word() );
   end;
   return res;
+end;
+
+# An element b of CL(n,q) which maps the nonzero vector <y> to
+# e_1 + (nu/2) f_1, nu = beta(y, y), that is, to e_1 if y is isotropic. It
+# clears the coordinates of y one by one with root elements, as in
+# Gaussian elimination, and scales the e_1-coordinate to 1 by the torus.
+# Returns a record with the following components:
+#  - `word`: b, as a word in R.Y
+#  - `mat`: the matrix of b
+# With the optional argument MT, the transpose of an n x n matrix M, `mat`
+# is left out and MT is replaced by (M b)^T in place, in O(n^2) instead of
+# O(n^3) field operations.
+RECOG.Form_MapToStd := function(R, y, MT...)
+  local n, m, elim, apply, j, nu;
+
+  n := Length(y);
+  m := n / 2;
+  elim := RECOG.Form_Elimination(R, y, MT);
+  apply := elim.apply;
+  y := elim.y;
+
+  # make the e_1-coordinate nonzero
+  if IsZero(y[1]) then
+    if not IsZero(y[2]) then
+      apply("Le", 1, R.longUnit);
+    else
+      j := PositionNonZero(y, 2);
+      if IsOddInt(j) then
+        apply("Mj1", (j + 1) / 2, One(R.f));
+      else
+        apply("See", j / 2, One(R.f));
+      fi;
+    fi;
+  fi;
+
+  # clear the other pairs, then make the e_1-coordinate 1
+  for j in [2 .. m] do
+    if not IsZero(y[2 * j - 1]) then
+      apply("M1j", j, -y[2 * j - 1] / y[1]);
+    fi;
+    if not IsZero(y[2 * j]) then
+      apply("Sff", j, -y[2 * j] / y[1]);
+    fi;
+  od;
+  if not IsOne(y[1]) then
+    elim.scale(LogFFE(y[1]^-1, R.gamma));
+  fi;
+
+  # y = e_1 + c f_1 has the norm nu = c^sigma + eps c, and nu/2 - c is a
+  # parameter of Lf; nu = 0 for Sp
+  nu := R.conj(y[2]) + R.eps * y[2];
+  if not IsZero(nu) then
+    nu := nu / 2;
+  fi;
+  if y[2] <> nu then
+    apply("Lf", 1, nu - y[2]);
+  fi;
+
+  Assert(1, IsOne(y[1]) and IsZero(y{[3 .. n]}));
+  return elim.result();
+end;
+
+# An element b of CL(n,q) which fixes e_1 and maps the isotropic vector
+# <y> to f_1, where beta(e_1, y) = 1, as a record like that of
+# RECOG.Form_MapToStd, with the same optional argument
+RECOG.Form_MapToF1FixingE1 := function(R, y, MT...)
+  local n, m, elim, apply, j;
+
+  n := Length(y);
+  m := n / 2;
+  if not IsOne(y[2]) then
+    ErrorNoReturn("RECOG.Form_MapToF1FixingE1: beta(e_1, <y>) must be 1");
+  fi;
+  elim := RECOG.Form_Elimination(R, y, MT);
+  apply := elim.apply;
+  y := elim.y;
+
+  # these root elements fix e_1 and add multiples of the f_1-coordinate;
+  # the last one clears the e_1-coordinate, as y is isotropic
+  for j in [2 .. m] do
+    if not IsZero(y[2 * j - 1]) then
+      apply("See", j, -y[2 * j - 1]);
+    fi;
+    if not IsZero(y[2 * j]) then
+      apply("Mj1", j, R.conj(y[2 * j]));
+    fi;
+  od;
+  if not IsZero(y[1]) then
+    apply("Le", 1, -R.eps * y[1]);
+  fi;
+
+  Assert(1, y = IdentityMat(n, R.f)[2]);
+  return elim.result();
 end;
 
 # A z with z z^dagger = <a> in the field K = F[x]/(<f>), or fail, for

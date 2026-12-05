@@ -159,6 +159,130 @@ SLPforElementFuncsProjective.PSLd := function(ri,x)
   return slp;
 end;
 
+# The scalar c with <g> J (g^frob)^T = c J for the form record <form>
+# with Gram matrix J, or fail if there is none
+RECOG.SimilarityFactor := function(g,form)
+  local J,M,pos,c;
+  J := form.gram;
+  M := g * J * TransposedMat(RECOG.FormConjugate(form,g));
+  pos := PositionNonZero(J[1]);
+  c := M[1,pos] / J[1,pos];
+  if M <> c * J then
+      return fail;
+  fi;
+  return c;
+end;
+
+# The scalar lambda with lambda <g> in the group of type <type>, "Sp", of
+# the form record <form>, or fail if there is none: lambda^2 inverts the
+# similarity factor mu.
+RECOG.ClassicalNaturalScalar := function(type,g,form)
+  local f,mu;
+  f := form.field;
+  mu := RECOG.SimilarityFactor(g,form);
+  if mu = fail then
+      return fail;
+  elif type = "Sp" then
+      if IsOne(mu) then
+          return One(f);
+      fi;
+      return RootFFE(f,mu^-1,2);
+  fi;
+  ErrorNoReturn("RECOG.ClassicalNaturalScalar: unsupported type ",type);
+end;
+
+# The image of <g> in N(Sp) / (Sp Z), of order 2, as an exponent vector,
+# or fail if g does not normalise Sp; <data> has the form record `form`:
+# the similarity factor mu mod squares.
+RECOG.ClassicalNaturalCoset := function(data,g)
+  local form,q,mu,v;
+  form := data.form;
+  q := Size(form.field);
+  mu := RECOG.SimilarityFactor(g,form);
+  if mu = fail then
+      return fail;
+  fi;
+  v := [0];
+  if not RECOG.IsSquareFFE(mu,q) then
+      v[1] := 1;
+  fi;
+  return v;
+end;
+
+RECOG.HomClassicalNaturalCoset := function(data,m)
+  local i,mm,v;
+  i := PositionNonZeroInRow(m,1);
+  mm := m;
+  if not mm[1,i] in data.form.field then
+      mm := mm / mm[1,i];
+  fi;
+  if not IsSubset(data.form.field,FieldOfMatrixList([mm])) then
+      return fail;
+  fi;
+  v := RECOG.ClassicalNaturalCoset(data,mm);
+  if v = fail then
+      return fail;
+  fi;
+  return Product([1..Length(v)],i->data.perms[i]^v[i],());
+end;
+
+# If some generator of <ri> lies outside Sp Z, map ri onto
+# N(Sp) / (Sp Z), see RECOG.ClassicalNaturalCoset, and return Success;
+# return fail if all generators lie in Sp Z, and NeverApplicable if some
+# generator does not normalise Sp. For q odd, N(Sp) is the conformal
+# symplectic group CSp, and CSp / (Sp Z) has order 2.
+RECOG.ClassicalNaturalQuotient := function(ri,form,type)
+  local data,imgs,H,hom;
+  data := rec( form := form, perms := [(1,2)] );
+  imgs := List(GeneratorsOfGroup(Grp(ri)),
+               x -> RECOG.HomClassicalNaturalCoset(data,x));
+  if fail in imgs then
+      return NeverApplicable;
+  fi;
+  if ForAll(imgs,IsOne) then
+      return fail;
+  fi;
+  Info(InfoRecog,2,"ClassicalNatural: mapping onto N(",type,")/(",type,
+       "Z), image ",imgs);
+  H := GroupWithGenerators(imgs);
+  hom := GroupHomByFuncWithData(Grp(ri),H,RECOG.HomClassicalNaturalCoset,
+                                data);
+  SetHomom(ri,hom);
+  Setvalidatehomominput(ri,{ri,x} -> RECOG.HomClassicalNaturalCoset(data,x)
+                                     <> fail);
+  Setmethodsforimage(ri,FindHomDbPerm);
+  Setimmediateverification(ri,true);
+  AddMethod(InitialDataForKernelRecogNode(ri).hints,
+            FindHomMethodsProjective.ClassicalNatural,2000);
+  return Success;
+end;
+
+# Express an element of PSp_d as an slp in terms of the standard
+# generators of RECOG.ClassicalStandardGenerators.
+SLPforElementFuncsProjective.ClassicalForm := function(ri,x)
+  local y,lambda,pos;
+  ri!.rewrite.count := ri!.rewrite.count + 1;
+  if ri!.rewrite.count > 1000 then
+      ri!.rewrite := RECOG.Form_RewriteSetup(ri!.classicaltype,
+                                             ri!.dimension,ri!.field);
+  fi;
+  y := ri!.nicebas * x * ri!.nicebasi;
+  y := RECOG.ScaleMatrixIntoField(y,ri!.field);
+  if y = fail then
+      return fail;
+  fi;
+  lambda := RECOG.ClassicalNaturalScalar(ri!.classicaltype,y,ri!.form);
+  if lambda = fail then
+      return fail;
+  fi;
+  y := lambda * y;
+  # y and its multiples by the centre lie in the group; to make them
+  # behave the same, scale by an element of the centre
+  pos := PositionNonZeroInRow(y,1);
+  y := RECOG.NormaliseScalarForPSLd(y[1,pos],ri!.normlist) * y;
+  return RECOG.Form_Rewrite(ri!.rewrite,y);
+end;
+
 # The group with memory for RECOG.FindStdGens_* in ClassicalNatural: on
 # <gens> if they are the generators of <ri> scaled (<changed>), else the
 # generators of ri with memory, with the random elements of ri
@@ -180,38 +304,115 @@ RECOG.ClassicalNaturalGroupWithMemory := function(ri,gens,changed)
   return gm;
 end;
 
+# ClassicalNatural for <ri> containing PSp(d,q), d even and at least 4, q
+# odd, as <classical> of RecogniseClassical says; <type> is "Sp". A group
+# with generators outside Sp Z is mapped onto N(Sp) / (Sp Z) by
+# RECOG.ClassicalNaturalQuotient. Otherwise the generators are scaled into
+# Sp(d,q), which needs similarity factors that are squares.
+RECOG.ClassicalNaturalForm := function(ri,classical,type)
+  local d,f,q,form,gens,changed,i,lambda,std,m,gcd,size;
+  d := ri!.dimension;
+  f := ri!.field;
+  q := Size(f);
+  form := rec( gram := GramMatrix(First(classical.ClassicalForms,
+                                        IsSymplecticForm)),
+               frob := 1, field := f );
+  # Small cases are left to the other methods, which end in a
+  # stabiliser chain.
+  if (q^d-1)/(q-1) <= 1000 then
+      Info(InfoRecog,2,"ClassicalNatural: ",type,"(",d,",",q,") is small.");
+      return TemporaryFailure;
+  fi;
+
+  i := RECOG.ClassicalNaturalQuotient(ri,form,type);
+  if i <> fail then
+      return i;
+  fi;
+
+  gens := ShallowCopy(GeneratorsOfGroup(Grp(ri)));
+  changed := false;
+  for i in [1..Length(gens)] do
+      lambda := RECOG.ClassicalNaturalScalar(type,gens[i],form);
+      if lambda = fail then
+          Info(InfoRecog,2,"ClassicalNatural: no scalar brings a ",
+               "generator into ",type,".");
+          return TemporaryFailure;
+      fi;
+      if not IsOne(lambda) then
+          gens[i] := lambda * gens[i];
+          changed := true;
+      fi;
+  od;
+
+  Info(InfoRecog,2,"ClassicalNatural: this is P",type,"_n!");
+  gens := RECOG.ClassicalNaturalGroupWithMemory(ri,gens,changed);
+  std := RECOG.FindStdGens_Sp(gens);
+  Setslptonice(ri,std.slpstd);
+  ri!.nicebas := std.bas;
+  ri!.nicebasi := std.basi;
+  SetNiceGens(ri,List(RECOG.ClassicalStandardGenerators(type,d,f).all,
+                      x->std.basi*x*std.bas));
+  ri!.classicaltype := type;
+  ri!.form := RECOG.ClassicalForm(type,d,f);
+  ri!.rewrite := RECOG.Form_RewriteSetup(type,d,f);
+  m := QuoInt(d,2);
+  gcd := Gcd(2,q-1);
+  size := q^(m^2) * Product([1..m],i->q^(2*i)-1);
+  ri!.normlist := RECOG.SetupNormalisationListForPSLd(f,gcd);
+  ri!.comment := Concatenation("P",type);
+  SetFilterObj(ri,IsLeaf);
+  SetSize(ri,size / gcd);
+  SetIsRecogInfoForSimpleGroup(ri,true);
+  SetLeafData(ri,RECOG.LeafDataClassical(type,d,q));
+  Setslpforelement(ri,SLPforElementFuncsProjective.ClassicalForm);
+  return Success;
+end;
+
 #! @BeginChunk ClassicalNatural
-#! This method recognises <M>PSL(d,q)</M> in its natural projective
-#! representation constructively; despite its name, it recognises no other
-#! classical group so far. Let <A>G</A> be the group generated by the
-#! matrices that represent the projective group. The method returns
-#! <K>TemporaryFailure</K> unless <Ref Func="RecogniseClassical"/> finds that
-#! <A>G</A> contains <M>SL(d,q)</M>. It then scales each generator by a
-#! <M>d</M>-th root of the inverse of its determinant, so that the generators
-#! lie in <M>SL(d,q)</M>. These roots lie in <M>GF(q)</M>: in
-#! <Ref Var="FindHomDbProjective"/>,
-#! <Ref Subsect="ProjDeterminant" Style="Text"/> has rank 1300 and this method
-#! rank 1050, so the method selection tries ProjDeterminant first (see
-#! Chapter <Ref Chap="methsel"/>). If the determinant of some generator is
-#! not a <M>d</M>-th power, ProjDeterminant succeeds, and this method only
-#! sees its kernel, in which all determinants are <M>d</M>-th powers.
+#! This method recognises <M>SL(d,q)</M>, and for odd <M>q</M> also
+#! <M>Sp(d,q)</M>, constructively in their natural projective representation.
+#! Let <A>G</A> be the group generated by the matrices that represent the
+#! projective group. The method returns <K>TemporaryFailure</K> unless
+#! <Ref Func="RecogniseClassical"/> finds that <A>G</A> contains
+#! <M>SL(d,q)</M>, or <M>Sp(d,q)</M> with <M>d \geq 4</M> and <M>q</M> odd.
 #! <P/>
-#! For <M>d = 2</M> it computes standard generators of <M>SL(2,q)</M>
-#! directly, for <M>q > 5</M> along the lines of
-#! <Cite Key="CLG01" Where="Section 2"/>. For <M>d \ge 3</M> it follows the
-#! GoingDown of <Cite Key="EHN+"/>: it restricts the group to the sum of the
-#! bodies of two stingray elements, which act irreducibly on a subspace of
-#! small dimension, their body, and as the identity on a complement, until it
-#! reaches an <M>SL(4,q)</M>. In this, or in an <M>SL(3,q)</M>, it finds an
-#! <M>SL(2,q)</M> acting on a <M>2</M>-dimensional subspace as in
-#! <Cite Key="KS01" Where="3.6.3"/>, or for small <M>q</M> by a stabiliser
-#! chain. The GoingUp of the same paper then finds the standard generators of
-#! <M>SL(d,q)</M> in one step, from those of the <M>SL(2,q)</M> and one random
-#! element. Elements are written as straight line programs in the standard
+#! For <M>SL(d,q)</M>, it scales each generator by a <M>d</M>-th root of the
+#! inverse of its determinant, so that the generators lie in <M>SL(d,q)</M>.
+#! These roots lie in <M>GF(q)</M>: in <Ref Var="FindHomDbProjective"/>,
+#! <Ref Subsect="ProjDeterminant" Style="Text"/> has rank 1300 and this method
+#! rank 1050, so the method selection tries ProjDeterminant first (see Chapter
+#! <Ref Chap="methsel"/>). If the determinant of some generator is not a
+#! <M>d</M>-th power, ProjDeterminant succeeds, and this method only sees its
+#! kernel, in which all determinants are <M>d</M>-th powers.
+#! <P/>
+#! For <M>Sp(d,q)</M>, if some generator lies outside <M>Sp(d,q)</M> times the
+#! scalars <M>Z</M>, the method maps <A>G</A> onto <M>CSp(d,q)/(Sp(d,q)Z)</M>,
+#! of order 2, by the similarity factor modulo squares, and hands the kernel
+#! to itself as a hint. Otherwise it scales each generator by a square root of
+#! the inverse of its similarity factor on the invariant form.
+#! <P/>
+#! The method follows the algorithm of <Cite Key="EHN+"/>. GoingDown restricts
+#! the group to the sum of the bodies of two stingray elements, which act
+#! irreducibly on a subspace of small dimension, their body, and as the
+#! identity on a complement, until it reaches <M>SL(4,q)</M> or
+#! <M>Sp(8,q)</M>. A final descent leads to a base case: <M>SL(2,q)</M>, found
+#! as in <Cite Key="KS01" Where="3.6.3"/>, or <M>Sp(4,q)</M>, recognised
+#! through an involution centraliser along the lines of
+#! <Cite Key="Bro08" Where="Section 4"/>. For small <M>q</M>, a stabiliser
+#! chain does the final descent. GoingUp then finds the standard generators of
+#! the whole group in one step, from those of the base case and one random
+#! element. Groups of degree below the terminal one skip the steps above their
+#! degree. Elements are written as straight line programs in the standard
 #! generators by elimination, with cached words for the root elements, and the
-#! node becomes a leaf of size <M>|PSL(d,q)|</M>. Whenever the projective
-#! space has at most 1000 points, the method hands the group to
-#! <Ref Subsect="StabilizerChainProj" Style="Text"/> instead.
+#! node becomes a leaf for <M>PSL(d,q)</M> or <M>PSp(d,q)</M>. For
+#! <M>SL(2,q)</M> the method computes standard generators directly, for
+#! <M>q > 5</M> along the lines of <Cite Key="CLG01" Where="Section 2"/>.
+#! <P/>
+#! Whenever the projective space has at most 1000 points, the method hands
+#! <M>SL(d,q)</M> to <Ref Subsect="StabilizerChainProj" Style="Text"/>, and
+#! returns <K>TemporaryFailure</K> for <M>Sp(d,q)</M>, which the methods of
+#! lower rank then handle, ending in a stabiliser chain. Exempt is
+#! <M>SL(2,q)</M>.
 #! @EndChunk
 BindRecogMethod("FindHomMethodsProjective", "ClassicalNatural",
 "check whether it is a classical group in its natural representation",
@@ -225,6 +426,11 @@ function(ri)
 
   # First check whether we are applicable:
   classical := RecogniseClassical(g);
+  # Sp(2,q) = SL(2,q) is left to the code for SL_2 below; Sp(d,q) with q
+  # even is not supported yet
+  if d > 2 and IsOddInt(q) and classical.isSpContained = true then
+      return RECOG.ClassicalNaturalForm(ri,classical,"Sp");
+  fi;
   if classical.isSLContained <> true then
       Info(InfoRecog,2,"ClassicalNatural: Is not PSL.");
       return TemporaryFailure; # FIXME: TemporaryFailure here really correct?

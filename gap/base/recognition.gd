@@ -300,7 +300,8 @@ InstallTrueMethod( IsRecogInfoForAlmostSimpleGroup, IsRecogInfoForSimpleGroup );
 ##         <C>"strong"</C> (a strong generating set of a stabiliser chain),
 ##         <C>"SnAn"</C> (the generators of the presentations of
 ##         <M>S_n</M> and <M>A_n</M> used by <Ref Attr="StdPresentation"/>),
-##         <C>"SL"</C> (the standard generators of <M>SL(d,q)</M> of
+##         <C>"SL"</C> or <C>"Sp"</C> (the standard generators of
+##         <M>SL(d,q)</M> or <M>Sp(d,q)</M> of
 ##         <Ref Subsect="ClassicalNatural" Style="Text"/>, in some basis
 ##         and up to scalars) or
 ##         <C>"SLCR"</C> (the generators found by the black-box

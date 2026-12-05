@@ -314,6 +314,16 @@ RECOG.LeafDataSLQuotient := function(d, q, centre, nicegens)
   return data;
 end;
 
+# LeafData for a leaf representing the simple group PSp(d,q), of type
+# <type> "Sp" of RECOG.ClassicalStandardGenerators, on its standard
+# generators.
+RECOG.LeafDataClassical := function(type, d, q)
+  local series;
+  series := rec( Sp := "S" ).(type);
+  return rec( type := "simple", proven := true, nicegens := type,
+              factors := [ RECOG.SimpleFactor(series, [ d, q ]) ] );
+end;
+
 # LeafData for a leaf representing S_n (<isSn> true) or A_n, n >= 5, on
 # the standard generators.
 RECOG.LeafDataSnAn := function(isSn, n)

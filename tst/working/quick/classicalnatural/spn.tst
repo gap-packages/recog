@@ -38,6 +38,66 @@ gap> List(ResultOfStraightLineProgram(res.slpstd,
 >   = RECOG.ClassicalStandardGenerators("Sp", 10, GF(3)).all;
 true
 
+# RECOG.Form_Rewrite must return an SLP in the standard generators for
+# elements of the standard copy
+gap> CheckForm_Rewrite := function(d, q)
+>     local f, W, std, G, els;
+>     f := GF(q);
+>     W := RECOG.Form_RewriteSetup("Sp", d, f);
+>     std := RECOG.ClassicalStandardGenerators("Sp", d, f);
+>     G := Group(std.all);
+>     els := Concatenation(List([1 .. 4], i -> PseudoRandom(G)), std.all,
+>                          [One(G), std.s^std.v]);
+>     return ForAll(els, g -> ResultOfStraightLineProgram(
+>                                 RECOG.Form_Rewrite(W, g), std.all) = g);
+> end;;
+gap> ForAll([4, 6, 8, 10], d -> ForAll([3, 5, 9, 25],
+>                                     q -> CheckForm_Rewrite(d, q)));
+true
+
+# ClassicalNatural makes natural Sp(d,q) a PSp leaf, also with scalars on
+# the generators, and maps a conformal symplectic group onto C2 above it
+gap> Leaf := function(ri)
+>     if not IsLeaf(ri) then
+>         ri := ImageRecogNode(ri);
+>     fi;
+>     return ri!.fhmethsel.successMethod;
+> end;;
+gap> S := Sp(8, 3);;
+gap> Leaf(RECOG.TestGroup(S^PseudoRandom(GL(8, 3)), false, Size(S)));
+"ClassicalNatural"
+gap> G := Group(List(GeneratorsOfGroup(Sp(6, 5)), x -> Z(5)^Random([0 .. 3]) * x));;
+gap> Leaf(RECOG.TestGroup(G, true, Size(Sp(6, 5)) / 2));
+"ClassicalNatural"
+gap> F := InvariantBilinearForm(S).matrix;;
+gap> simil := First(List(Tuples([1, -1] * Z(3)^0, 8), DiagonalMat),
+>                   x -> x * F * TransposedMat(x) = -F);;
+gap> Leaf(RECOG.TestGroup(Group(Concatenation(GeneratorsOfGroup(S), [simil])),
+>                         false, 2 * Size(S)));
+"ClassicalNatural"
+
+# LeafData of the PSp leaf names PSp(d,q); RECOG.TestGroup checks it
+# against the size
+gap> LeafDataOfClassicalNatural := function(g, proj, size)
+>     local ri, leaf, data;
+>     repeat
+>         ri := RECOG.TestGroup(g, proj, size);
+>         leaf := First(RECOG.Leaves(ri),
+>                       x -> fhmethsel(x).successMethod = "ClassicalNatural");
+>     until leaf <> fail;
+>     data := LeafData(leaf);
+>     return [ leaf!.comment, data.type, data.nicegens,
+>              List(data.factors, f -> f.name) ];
+> end;;
+gap> LeafDataOfClassicalNatural(Sp(8, 3), true, Size(Sp(8, 3)) / 2);
+[ "PSp", "simple", "Sp", [ "S8(3)" ] ]
+gap> LeafDataOfClassicalNatural(Sp(4, 11), false, Size(Sp(4, 11)));
+[ "PSp", "simple", "Sp", [ "S4(11)" ] ]
+gap> LeafDataOfClassicalNatural(
+>        Group(Concatenation(GeneratorsOfGroup(Sp(8, 3)), [simil])), false,
+>        2 * Size(Sp(8, 3)));
+[ "PSp", "simple", "Sp", [ "S8(3)" ] ]
+
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
 gap> STOP_TEST("spn.tst");
