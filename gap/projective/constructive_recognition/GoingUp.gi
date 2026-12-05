@@ -11,9 +11,10 @@
 ##
 ##
 ##  The parts of the GoingUp for classical groups in their natural
-##  representation (see SL/GoingUp.gi) which do not depend on the type,
-##  and which the rewriting of SL/Rewrite.gi uses as well: words for root
-##  elements and their products.
+##  representation (see SL/GoingUp.gi and Sp_OddChar/GoingUp.gi) which
+##  the types share, and which the rewriting of SL/Rewrite.gi uses as
+##  well: words for root elements and their products, the eliminations for
+##  the types with a form, and the isotropic Krylov vectors of the cycles.
 ##
 #############################################################################
 
@@ -194,4 +195,379 @@ RECOG.GoingUpProduct := function(trie, one)
       flush();
       return word;
     end );
+end;
+
+#############################################################################
+##
+##  Root elements and eliminations for the types with a form, so far Sp.
+##
+##  Vectors are rows of coordinates relative to a standard basis
+##  (e_1, f_1, ..., e_m, f_m), so e_i and f_i have the indices 2i-1 and 2i.
+##  beta is the form of RECOG.ClassicalStandardForm, beta(x, y) = x J y^sigma,
+##  with beta(y, x) = eps beta(x, y)^sigma; for Sp, sigma is the identity
+##  and eps = beta(f_i, e_i) = -1. For isotropic w, T(w, lambda) denotes
+##  the transvection x -> x + lambda * beta(x, w) * w, an isometry if
+##  lambda^sigma = -eps * lambda.
+##
+##  [EHNPR] (see GoingDown.gi) obtains words in standard generators Y for
+##  elements of CL(n,q), such as the conjugators and transvections in
+##  'Constructing the enlarged group', by constructive membership testing
+##  (Costi, PhD thesis, Queen Mary, University of London, 2009). Here they
+##  are products of the root elements of RECOG.Sp_RootElements and of a
+##  torus element, found by elimination, which yields each word together
+##  with its matrix.
+##
+##  The record R of root elements of CL(n,q), as words in standard
+##  generators Y, has the following components:
+##   - `f`, `Y`, `one`, and `s`, `t`, `u`, `v`: the field, Y, the identity
+##     and the standard generators of these names
+##   - `eps` and `conj`: eps and sigma
+##   - `longUnit`: a nonzero parameter of T(e_1, .)
+##   - `torus`: an element acting as diag(torusDiag) on the first basis
+##     vectors and fixing the others, and `gamma`: torusDiag[1], a
+##     primitive element of GF(q)
+##   - for each kind of root element below, the component of that name, the
+##     root elements kind(2, lambda) for lambda in the GF(p)-basis
+##     bases.(kind) of their parameters
+##   - `conjugator`: conjugator[j] maps e_2 to e_j and f_2 to f_j, and fixes
+##     e_1, f_1, and `powers`: a cache for RECOG.Form_RootElement
+##   - `trie`, `block`, `trieDegree`: the shared products of
+##     RECOG.Form_Product, made by its first call
+##  The root elements, for 2 <= j <= m = n/2, are
+##   - Lf(lambda) = T(f_1, lambda): e_1 -> e_1 + lambda f_1;
+##   - Le(lambda) = T(e_1, lambda): f_1 -> f_1 + eps lambda e_1;
+##   - See(j, lambda): f_1 -> f_1 + lambda e_j,
+##     f_j -> f_j - eps lambda^sigma e_1;
+##   - Sff(j, lambda): e_1 -> e_1 + lambda f_j,
+##     e_j -> e_j - eps lambda^sigma f_1;
+##   - M1j(j, lambda): e_1 -> e_1 + lambda e_j,
+##     f_j -> f_j - lambda^sigma f_1;
+##   - Mj1(j, lambda): e_j -> e_j + lambda e_1,
+##     f_1 -> f_1 - lambda^sigma f_j.
+##
+#############################################################################
+
+# The root element <kind>(<j>, <lambda>) of <R>, as a word in R.Y, where
+# <kind> is one of "Lf", "Le", "See", "Sff", "M1j", "Mj1", and <j> is
+# ignored for "Lf" and "Le". R.powers.(kind)[j] is the table of
+# RECOG.GoingUpRootTable for the conjugates of R.(kind) by
+# R.conjugator[j], with j = 2 for the kinds without j. Returns the word
+# and the code of RECOG.GoingUpRootWordCode.
+RECOG.Form_RootElementCode := function(R, kind, j, lambda)
+  local powers;
+
+  if kind in ["Lf", "Le"] then
+    j := 2;
+  fi;
+  powers := R.powers.(kind);
+  if not IsBound(powers[j]) then
+    if j = 2 then
+      powers[j] := RECOG.GoingUpRootTable(R.(kind));
+    else
+      powers[j] := RECOG.GoingUpRootTable(
+                       List(R.(kind), y -> y^R.conjugator[j]));
+    fi;
+  fi;
+  return RECOG.GoingUpRootWordCode(powers[j], R.bases.(kind), lambda, R.one);
+end;
+
+# The word of RECOG.Form_RootElementCode
+RECOG.Form_RootElement := {R, kind, j, lambda} ->
+    RECOG.Form_RootElementCode(R, kind, j, lambda)[1];
+
+# The kinds of root elements on the pairs j >= 2, whose products
+# RECOG.Form_Product shares, with their numbers
+RECOG.Form_PairKinds := rec( See := 1, Sff := 2, M1j := 3, Mj1 := 4 );
+
+# A product of root elements of <R>, a record of root elements of CL(n,q),
+# as a word in R.Y, which shares the products of blocks of consecutive
+# pairs with all products on R (see RECOG.GoingUpProduct); R keeps the
+# trie. `apply(kind, j, lambda)` multiplies by the root element
+# kind(j, lambda), the identity for lambda = 0, `mulPlain(y)` by the word
+# y, and `word()` returns the product.
+RECOG.Form_Product := function(R, n)
+  local q, prod;
+
+  q := Size(R.f);
+  if not IsBound(R.trie) then
+    R.trie := rec( next := rec() );
+    R.block := RECOG.GoingUpBlockSize(n, q, 2);
+    R.trieDegree := n;
+  fi;
+  n := R.trieDegree;
+  prod := RECOG.GoingUpProduct(R.trie, R.one);
+  return rec(
+    apply := function(kind, j, lambda)
+      local w;
+      if IsZero(lambda) then
+        return;
+      fi;
+      w := RECOG.Form_RootElementCode(R, kind, j, lambda);
+      if R.block = 0 or not IsBound(RECOG.Form_PairKinds.(kind)) then
+        prod.mulPlain(w[1]);
+      else
+        prod.mul(QuoInt(j - 2, R.block),
+                 (RECOG.Form_PairKinds.(kind) * (n + 1) + j) * q + w[2], w[1]);
+      fi;
+    end,
+    mulPlain := prod.mulPlain,
+    word := prod.word );
+end;
+
+# The matrix of the root element <kind>(<j>, <lambda>) of <R> is the
+# identity plus the entries c at the positions [i, k] of the triples
+# [i, k, c] returned here.
+RECOG.Form_RootElementEntries := function(R, kind, j, lambda)
+  local c;
+
+  c := R.conj(lambda);
+  if kind = "Lf" then
+    return [[1, 2, lambda]];
+  elif kind = "Le" then
+    return [[2, 1, R.eps * lambda]];
+  elif kind = "See" then
+    return [[2, 2 * j - 1, lambda], [2 * j, 1, -R.eps * c]];
+  elif kind = "Sff" then
+    return [[1, 2 * j, lambda], [2 * j - 1, 2, -R.eps * c]];
+  elif kind = "M1j" then
+    return [[1, 2 * j - 1, lambda], [2 * j, 2, -c]];
+  fi;
+  return [[2 * j - 1, 1, lambda], [2, 2 * j, -c]];
+end;
+
+# A record for a product b of root elements of <R>, built by elimination
+# on the vector <y> of length n, for the list <opt>, empty or holding the
+# transpose MT of an n x n matrix M: `y` is y b, `MT` is b^T opt[1], in
+# place, or b^T if opt is empty, `apply(kind, j, lambda)` multiplies b by
+# the root element kind(j, lambda), and `result()` returns a record with
+# the components `word`, b as a word in R.Y built by RECOG.Form_Product,
+# and, if opt is empty, `mat`, the matrix of b. Each entry of a root
+# element costs O(n) field operations on MT.
+RECOG.Form_Elimination := function(R, y, opt)
+  local res, prod;
+
+  res := rec( y := ShallowCopy(y) );
+  prod := RECOG.Form_Product(R, Length(y));
+  if Length(opt) = 0 then
+    res.MT := MutableCopyMat(IdentityMat(Length(y), R.f));
+    ConvertToMatrixRep(res.MT, R.f);
+  else
+    res.MT := opt[1];
+  fi;
+  res.apply := function(kind, j, lambda)
+    local x;
+    prod.apply(kind, j, lambda);
+    # y r adds c y_i to y_k, and r^T M^T adds c times row i to row k
+    for x in RECOG.Form_RootElementEntries(R, kind, j, lambda) do
+      res.y[x[2]] := res.y[x[2]] + x[3] * res.y[x[1]];
+      AddRowVector(res.MT[x[2]], res.MT[x[1]], x[3]);
+    od;
+  end;
+  res.result := function()
+    if Length(opt) = 0 then
+      return rec( word := prod.word(), mat := TransposedMat(res.MT) );
+    fi;
+    return rec( word := prod.word() );
+  end;
+  return res;
+end;
+
+# A z with z z^dagger = <a> in the field K = F[x]/(<f>), or fail, for
+# f = f^dagger irreducible in the polynomial ring <R> over F of odd order,
+# a^dagger = a^sigma(x^-1) with sigma: c -> c^<q0> on F (the identity for
+# q0 = |F|), and a in the fixed field L of dagger. For f = x - 1 or x + 1
+# and sigma the identity, dagger is the identity of K = F, and z is a
+# square root of a. Otherwise dagger is the Frobenius map z -> z^Q of K
+# over L, |K| = Q^2, and the norm z -> z^(Q+1) maps K^* onto L^*: z = w s
+# for a random w such that b = a / N(w) is a square of L, and s in L with
+# s^2 = b, by Tonelli-Shanks with the help of a non-square N(v) of L.
+RECOG.Form_NormPreimage := function(R, f, a, q0)
+  local F, q, k, one, z, Q, ind, random, norm, isSquare, w, b, c, T, S, t,
+        s, i, u, y;
+
+  F := CoefficientsRing(R);
+  q := Size(F);
+  k := DegreeOfLaurentPolynomial(f);
+  one := One(R);
+  if IsZero(a) then
+    return a;
+  elif k = 1 and q0 = q then
+    z := RootFFE(F, Value(a, Zero(F)), 2);
+    if z = fail then
+      return fail;
+    fi;
+    return z * one;
+  fi;
+
+  Q := RootInt(q^k);
+  ind := IndeterminateNumberOfUnivariateRationalFunction(f);
+  random := {} -> UnivariatePolynomial(F, List([1 .. k], i -> Random(F)),
+                                       ind);
+  norm := u -> PowerMod(R, u, Q + 1, f);
+  isSquare := u -> PowerMod(R, u, (Q - 1) / 2, f) = one;
+  repeat
+    w := random();
+    b := norm(w);
+  until not IsZero(b) and isSquare(QuotientMod(R, a, b, f));
+  b := QuotientMod(R, a, b, f);
+  repeat
+    c := norm(random());
+  until not IsZero(c) and not isSquare(c);
+
+  # Q - 1 = 2^S T, T odd: z = c^T generates the Sylow 2-subgroup of L^*,
+  # and s = b^((T+1)/2) has s^2 = b t for t = b^T in that subgroup; each
+  # step makes the order of t smaller and keeps s^2 = b t
+  T := Q - 1;
+  S := 0;
+  while IsEvenInt(T) do
+    T := T / 2;
+    S := S + 1;
+  od;
+  z := PowerMod(R, c, T, f);
+  t := PowerMod(R, b, T, f);
+  s := PowerMod(R, b, (T + 1) / 2, f);
+  while t <> one do
+    # t has order 2^i
+    i := 0;
+    u := t;
+    repeat
+      u := u^2 mod f;
+      i := i + 1;
+    until u = one;
+    y := PowerMod(R, z, 2^(S - i - 1), f);
+    S := i;
+    z := y^2 mod f;
+    t := (t * z) mod f;
+    s := (s * y) mod f;
+  od;
+  return (w * s) mod f;
+end;
+
+# A polynomial p with p p^dagger = c <N> modulo <chi>, or fail, for
+# a^dagger = a^sigma(x^-1) with sigma: c -> c^<q0> on <F> (the identity
+# for q0 = |F|), |F| odd, chi = chi^dagger monic and squarefree,
+# N = N^dagger, and c = 1 or a non-square of F. By the Chinese remainder
+# theorem, p is found modulo each irreducible factor f of chi:
+# - for f <> f^dagger, the monic multiple of x^deg(f) f^sigma(1/x),
+#   p = N modulo f and p = 1 modulo f^dagger;
+# - for f = f^dagger, by RECOG.Form_NormPreimage. If sigma is the
+#   identity, that is a square root modulo x - 1 and x + 1, and c makes
+#   the nonzero values of N at 1 and -1 squares, if possible.
+RECOG.Form_NormRoot := function(F, chi, N, q0)
+  local q, one, ind, R, ends, squares, mods, rems, done, f, co, fs, a, z,
+        p, M, i;
+
+  q := Size(F);
+  one := One(F);
+  ind := IndeterminateNumberOfUnivariateRationalFunction(chi);
+  R := PolynomialRing(F, [ind]);
+
+  if q0 = q then
+    ends := Filtered([one, -one], eps -> IsZero(Value(chi, eps)));
+    squares := Set(Filtered(List(ends, eps -> Value(N, eps)),
+                            y -> not IsZero(y)),
+                   y -> y^((q - 1) / 2));
+    if Length(squares) > 1 then
+      return fail;
+    elif squares = [-one] then
+      N := PrimitiveRoot(F) * N;
+    fi;
+  fi;
+
+  mods := [];
+  rems := [];
+  done := [];
+  for f in Factors(R, chi) do
+    if f in done then
+      continue;
+    fi;
+    co := List(CoefficientsOfUnivariatePolynomial(f), y -> y^q0);
+    fs := UnivariatePolynomial(F, Reversed(co) / co[1], ind);
+    a := N mod f;
+    if fs <> f then
+      Add(done, fs);
+      Append(mods, [f, fs]);
+      Append(rems, [a, One(R)]);
+      continue;
+    fi;
+    z := RECOG.Form_NormPreimage(R, f, a, q0);
+    if z = fail then
+      return fail;
+    fi;
+    Add(mods, f);
+    Add(rems, z);
+  od;
+
+  # p = rems[i] modulo mods[i], and M the product of the mods[j], j <= i
+  p := Zero(R);
+  M := One(R);
+  for i in [1 .. Length(mods)] do
+    p := p + M * QuotientMod(R, rems[i] - p, M, mods[i]);
+    M := M * mods[i];
+  od;
+  return p mod chi;
+end;
+
+# The coefficients of a polynomial p, lowest degree first, such that
+# e = c p(h) has beta(e, e h^j) = 0 for 0 <= j < m and beta(e, e h^m) <> 0,
+# or fail. Here h is an isometry of the alternating form
+# beta(x, y) = x J y^T of type <type>, "Sp", on W = GF(q)^n, n = 2m, over
+# <F>, q odd, with squarefree characteristic polynomial <chi>; c is a
+# cyclic vector of h, and <phi> the list of the beta(c, c h^i),
+# 0 <= i <= n, which gives n. Then e, e h, ..., e h^(m-1) span a totally
+# isotropic space.
+# With phi(a) = beta(c, c a(h)), beta(e, e h^j) = phi(N x^j) for
+# N = p p^dagger, a^dagger = a(x^-1), in A = F[x]/chi. The conditions on
+# the self-adjoint N are linear, with a one-dimensional solution space
+# <N0> in general, and RECOG.Form_NormRoot solves the norm equation
+# p p^dagger = N0, up to a scalar, in the factors of A.
+RECOG.Form_IsotropicKrylovPolynomial := function(phi, F, chi, type)
+  local n, m, ph, M, nu, a, R, x, xinv, N, p;
+
+  if type <> "Sp" or IsEvenInt(Size(F)) then
+    ErrorNoReturn("RECOG.Form_IsotropicKrylovPolynomial: only Sp with q ",
+                  "odd is supported so far");
+  fi;
+  n := Length(phi) - 1;
+  m := n / 2;
+
+  # phi(x^i), where phi(x^-i) = beta(c h^i, c) is -phi(x^i)
+  ph := function(i)
+    if i >= 0 then
+      return phi[i + 1];
+    fi;
+    return -phi[1 - i];
+  end;
+
+  # N = sum_k nu_k (x^k + x^-k), 0 <= k <= m, with phi(N x^j) = 0 for
+  # 0 <= j < m; nu_m = 0, and phi(N) = 0 holds already. Row k of the
+  # system is the list of the phi(x^(k+j)) + phi(x^(j-k)), j = 1, 2, ...
+  M := List([0 .. m - 1], k -> List([1 .. m - 1],
+                                    j -> ph(k + j) + ph(j - k)));
+  nu := NullspaceMat(M);
+  if Length(nu) <> 1 then
+    return fail;
+  fi;
+  nu := Concatenation(nu[1], [Zero(F)]);
+
+  # N <> 0 with phi(N x^m) <> 0, and p with p p^dagger = N
+  a := Sum([0 .. m], k -> nu[k + 1] * (ph(k + m) + ph(m - k)));
+  if IsZero(a) then
+    return fail;
+  fi;
+  R := PolynomialRing(F,
+                      [IndeterminateNumberOfUnivariateRationalFunction(chi)]);
+  x := IndeterminatesOfPolynomialRing(R)[1];
+  xinv := QuotientMod(R, One(R), x, chi);
+  # N = x^-m sum_k nu_k (x^(m+k) + x^(m-k))
+  N := Sum([0 .. m], k -> nu[k + 1] * (x^(m + k) + x^(m - k)));
+  N := (N * PowerMod(R, xinv, m, chi)) mod chi;
+  if IsZero(N) then
+    return fail;
+  fi;
+  p := RECOG.Form_NormRoot(F, chi, N, Size(F));
+  if p = fail then
+    return fail;
+  fi;
+  return CoefficientsOfUnivariatePolynomial(p);
 end;
