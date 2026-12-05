@@ -125,5 +125,38 @@ gap> r := RECOG.LieType(g, 3, Set(List([1 .. 50], i -> Order(PseudoRandom(g)))),
 gap> [r.family, r.n, r.q];
 [ "O^+", 8, 3 ]
 
+# Diagonal outer automorphisms on modules where the determinant does not
+# see them: Sym^3 GL(3,7) and the adjoint module of GL(3,q), projectively
+# L3(q):3.
+gap> ResetRandom(10);
+gap> g := List(GeneratorsOfGroup(GL(3, 7)),
+>              m -> KroneckerProduct(KroneckerProduct(m, m), m));;
+gap> ri := RECOG.TestGroup(Constituent(g, 10), false, Size(GL(3, 7)) / 3);;
+gap> NoStabChain(ri);
+true
+gap> ResetRandom(11);
+gap> ForAll([7, 13], function(q)
+>   local mats, ri;
+>   mats := List(GeneratorsOfGroup(GL(3, q)),
+>                m -> KroneckerProduct(m, TransposedMat(m^-1)));
+>   ri := RECOG.TestGroup(Constituent(mats, 8), false, Size(GL(3, q)) / (q - 1));
+>   return NoStabChain(ri);
+> end);
+true
+
+# A field automorphism is not mistaken for a diagonal one: GL(3,4) on
+# V (x) V^sigma, with the swap of the tensor factors
+gap> ResetRandom(4);
+gap> g := List(GeneratorsOfGroup(GL(3, 4)),
+>              m -> KroneckerProduct(m, List(m, r -> List(r, x -> x^2))));;
+gap> Add(g, PermutationMat(PermList(List([0 .. 8],
+>                i -> 3 * (i mod 3) + QuoInt(i, 3) + 1)), 9, GF(4)));
+gap> g := InBasis(g);;
+gap> ri := RecogNode(g, true);;
+gap> FindHomMethodsProjective.ComputeSimpleSocle(ri) = NeverApplicable;
+true
+gap> SLCR.FindHomOuterDiagonal(ri, g, 3, 4) = TemporaryFailure;
+true
+
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
