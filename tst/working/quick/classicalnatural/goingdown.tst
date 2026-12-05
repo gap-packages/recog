@@ -1,0 +1,106 @@
+gap> START_TEST("goingdown.tst");
+gap> oldInfoLevel := InfoLevel(InfoRecog);;
+gap> SetInfoLevel(InfoRecog, 0);
+gap> Reset(GlobalMersenneTwister, 1);;
+gap> Reset(GlobalRandomSource, 1);;
+
+# RECOG.FindStingrayElement returns m-stingray elements: s fixes a
+# subspace of codimension m and its characteristic polynomial is
+# (x-1)^(d-m) times an irreducible polynomial of degree m.
+gap> IsStingray := function(s, m, F)
+>     local cp;
+>     s := StripMemory(s);
+>     cp := Collected(Factors(PolynomialRing(F),
+>                             CharacteristicPolynomial(F, F, s)));
+>     return Length(RECOG.FixspaceMat(s)) = NrRows(s) - m and Length(cp) = 2
+>            and ForAny(cp, c -> Degree(c[1]) = m and c[2] = 1);
+> end;;
+gap> params := RECOG.GoingDownParameters("SL", 7);;
+gap> D := RECOG.StingrayBodyDimensions(30, params);
+[ 2 .. 10 ]
+gap> G := GroupWithMemory(SL(30, 7));;
+gap> ForAll([1..10], function(i)
+>      local r;
+>      r := RECOG.FindStingrayElement(G, D, 100);
+>      return r <> fail and r.dim in D and IsStingray(r.element, r.dim, GF(7));
+>    end);
+true
+
+# The stingray element is candidate^exponent, and body and tail span
+# im(s-1) and ker(s-1).
+gap> CheckStingrayPower := function(type, G)
+>     local F, D, r, s;
+>     F := DefaultFieldOfMatrixGroup(G);
+>     D := RECOG.StingrayBodyDimensions(DimensionOfMatrixGroup(G),
+>                                       RECOG.GoingDownParameters(type, Size(F)));
+>     G := GroupWithMemory(G);
+>     return ForAll([1..5], function(i)
+>         r := RECOG.FindStingrayElement(G, D, 100);
+>         s := r.element;
+>         return s = StripMemory(r.candidate)^r.exponent
+>                and RankMat(r.body) = r.dim
+>                and RankMat(Concatenation(r.body, s - One(s))) = r.dim
+>                and Length(r.tail) = NrRows(s) - r.dim
+>                and IsZero(r.tail * (s - One(s)));
+>     end);
+> end;;
+gap> ForAll([["SL", SL(20, 3)], ["SL", SL(12, 2^17)]],
+>           c -> CallFuncList(CheckStingrayPower, c));
+true
+
+# RECOG.GoingDown returns SLPs for generators of the terminal group SL(4,q),
+# and a basis in which their lifts are block diagonal with an identity
+# block.
+gap> CheckGoingDown := function(d, q)
+>     local G, F, t, down, x;
+>     G := SL(d, q);
+>     F := DefaultFieldOfMatrixGroup(G);
+>     t := RECOG.GoingDownParameters("SL", Size(F)).terminal;
+>     G := GroupWithMemory(G^PseudoRandom(GL(d, F)));
+>     down := RECOG.GoingDown(G, "SL", RECOG.GoingDownRandomBound);
+>     x := ResultOfStraightLineProgram(down.slp,
+>                                      StripMemory(GeneratorsOfGroup(G)));
+>     return Length(down.gens[1]) = t and
+>            ForAll([1..Length(x)], i -> down.bas * x[i] * down.bas^-1
+>                = DirectSumMat(down.gens[i], IdentityMat(d - t, F)));
+> end;;
+gap> List([[5, 2], [9, 3], [20, 5], [33, 4], [40, 121]],
+>         args -> CallFuncList(CheckGoingDown, args));
+[ true, true, true, true, true ]
+
+# The SLPs of GoingDown and FindStdGens_SL are in the generators of <G>
+# also when they carry words in other memory generators
+gap> m := GeneratorsWithMemory(GeneratorsOfGroup(SL(5, 3)));;
+gap> G := Group([m[1] * m[2], m[2]]);;
+gap> down := RECOG.GoingDown(G, "SL", RECOG.GoingDownRandomBound);;
+gap> u := ResultOfStraightLineProgram(down.slp,
+>                                     StripMemory(GeneratorsOfGroup(G)));;
+gap> ForAll([1 .. Length(u)], i -> down.bas * u[i] * down.bas^-1
+>            = DirectSumMat(down.gens[i], IdentityMat(1, GF(3))));
+true
+gap> sl := RECOG.FindStdGens_SL(G);;
+gap> List(ResultOfStraightLineProgram(sl.slpstd,
+>                                     StripMemory(GeneratorsOfGroup(G))),
+>         x -> sl.bas * x * sl.basi) = RECOG.MakeSL_StdGens(3, 1, 5, 5).all;
+true
+
+# The stingray element for a characteristic polynomial in another
+# indeterminate than the first
+gap> F := GF(5);; x := Indeterminate(F, 2);;
+gap> chi := (x^2 + x + 1) * (x - 1)^3;;
+gap> t := RECOG.StingrayFactor(chi, F, [2]);;
+gap> t.B;
+20
+gap> mat := CompanionMat(chi);;
+gap> RECOG.StingrayElementFromFactor(mat, chi, t, F).element = mat^t.B;
+true
+
+# A step needs at least two random selections; the terminal degree none
+gap> RECOG.GoingDown(GroupWithMemory(SL(5, 3)), "SL", 1);
+Error, RECOG.GoingDown: a step needs <N> >= 2 random selections
+gap> Length(RECOG.GoingDown(GroupWithMemory(SL(4, 3)), "SL", 0).gens[1]);
+4
+
+#
+gap> SetInfoLevel(InfoRecog, oldInfoLevel);
+gap> STOP_TEST("goingdown.tst");
