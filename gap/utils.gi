@@ -158,3 +158,10 @@ RECOG.MutableCopyMatOverField := function(m, f)
     fi;
     return m;
 end;
+
+# The action OnSubspacesByCanonicalBasis for an orbit whose start point was
+# made by RECOG.MutableCopyMatOverField(m, f). The product with a matrix and
+# TriangulizeMat can compress rows over a subfield of f; the image is stored
+# like the start point, so that the hash finds it.
+RECOG.OnSubspacesByCanonicalBasisOverField := f ->
+    {m, g} -> RECOG.MutableCopyMatOverField(OnSubspacesByCanonicalBasis(m, g), f);
