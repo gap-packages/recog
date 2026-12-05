@@ -33,35 +33,59 @@ end;
 # larger bounds make the cache grow with p
 RECOG.GoingUpPowerCacheBound := 1000;
 
-# <powers>[1]^<c> for an integer c > 0, as the product of the
-# powers[1]^(2^k) for the binary digits of c, so that the SLP of a word
-# with memory computes each square once. powers[2] keeps them: twos[k] is
-# powers[1]^(2^(k-1)), and cache[c] the result for
-# c <= RECOG.GoingUpPowerCacheBound.
+# <powers>[1]^<c> for an integer c > 0. powers[2] keeps the results for
+# c <= RECOG.GoingUpPowerCacheBound in `cache`, and a new c which is the
+# sum of two of these exponents costs one product. Otherwise the result
+# is the product of the powers[1]^(2^k) for the binary digits of c, kept
+# in `twos`, so that the SLP of a word with memory computes each square
+# once; the partial products are cached as well.
 RECOG.GoingUpPower := function(powers, c)
-  local store, keep, res, e, k;
+  local store, keep, bound, res, e, k, a, done;
 
   if not IsBound(powers[2]) then
-    powers[2] := rec( twos := [powers[1]], cache := [] );
+    powers[2] := rec( twos := [powers[1]], cache := [powers[1]] );
   fi;
   store := powers[2];
-  keep := c <= RECOG.GoingUpPowerCacheBound;
+  bound := RECOG.GoingUpPowerCacheBound;
+  keep := c <= bound;
   if keep and IsBound(store.cache[c]) then
     return store.cache[c];
+  fi;
+  if keep then
+    for a in [1 .. QuoInt(c, 2)] do
+      if IsBound(store.cache[a]) and IsBound(store.cache[c - a]) then
+        store.cache[c] := store.cache[a] * store.cache[c - a];
+        return store.cache[c];
+      fi;
+    od;
   fi;
 
   res := fail;
   e := c;
   k := 1;
+  done := 0;
   while e > 0 do
     if k > Length(store.twos) then
-      store.twos[k] := store.twos[k - 1]^2;
+      if 2^(k - 1) <= bound and IsBound(store.cache[2^(k - 1)]) then
+        store.twos[k] := store.cache[2^(k - 1)];
+      else
+        store.twos[k] := store.twos[k - 1]^2;
+      fi;
+      if 2^(k - 1) <= bound then
+        store.cache[2^(k - 1)] := store.twos[k];
+      fi;
     fi;
     if IsOddInt(e) then
-      if res = fail then
+      done := done + 2^(k - 1);
+      if done <= bound and IsBound(store.cache[done]) then
+        res := store.cache[done];
+      elif res = fail then
         res := store.twos[k];
       else
         res := res * store.twos[k];
+        if done <= bound then
+          store.cache[done] := res;
+        fi;
       fi;
     fi;
     e := QuoInt(e, 2);
@@ -82,81 +106,150 @@ end;
 RECOG.GoingUpRootTable := words -> rec( powers := List(words, y -> [y]),
                                         words := rec() );
 
+# A code of the nonzero <lambda> in the span of <basis> for the table
+# <table> of RECOG.GoingUpRootTable, an integer in [1 .. q-1]:
+# 1 + LogFFE(lambda, z) for z the primitive root of the field of the
+# basis vectors, or, for fields larger than GAP's internal ones,
+# c_1 + c_2 p + c_3 p^2 + ... for the coefficients c_k of lambda
+RECOG.GoingUpRootCode := function(table, basis, lambda)
+  local coeffs, p, code, k;
+
+  if not IsBound(table.root) then
+    table.root := PrimitiveRoot(DefaultField(BasisVectors(basis)));
+  fi;
+  if IsInternalRep(lambda) then
+    return LogFFE(lambda, table.root) + 1;
+  fi;
+  coeffs := List(Coefficients(basis, lambda), IntFFE);
+  p := Characteristic(lambda);
+  code := 0;
+  for k in [Length(coeffs), Length(coeffs) - 1 .. 1] do
+    code := code * p + coeffs[k];
+  od;
+  return code;
+end;
+
 # The root element for <lambda> in GF(q), as the product of the
 # words[k]^c_k for the coefficients c_k of lambda in <basis>, a basis of
 # GF(q) or a subspace over GF(p), with the words of the table <table> of
 # RECOG.GoingUpRootTable. Root elements in one root group are additive in
-# lambda. Factors with c_k = 0 are left out, and <one> stands for
-# lambda = 0. Returns the word and a code of lambda, an integer in
-# [0 .. q-1] which is 0 for lambda = 0 only: 1 + LogFFE(lambda, z) for z
-# the primitive root of the field of the basis vectors, or, for fields
-# larger than GAP's internal ones, c_1 + c_2 p + c_3 p^2 + ...
+# lambda. A new lambda with several nonzero c_k is the root element for
+# lambda without its last term, times words[k]^c_k, so it costs one
+# product if that one was met before. <one> stands for lambda = 0.
+# Returns the word and the code of RECOG.GoingUpRootCode, or 0 for
+# lambda = 0.
 RECOG.GoingUpRootWordCode := function(table, basis, lambda, one)
-  local coeffs, p, code, res, k, y;
+  local coeffs, code, y, last;
 
   if IsZero(lambda) then
     return [one, 0];
   fi;
-  if not IsBound(table.root) then
-    table.root := PrimitiveRoot(DefaultField(BasisVectors(basis)));
-  fi;
-  coeffs := fail;
-  if IsInternalRep(lambda) then
-    code := LogFFE(lambda, table.root) + 1;
-  else
-    coeffs := List(Coefficients(basis, lambda), IntFFE);
-    p := Characteristic(lambda);
-    code := 0;
-    for k in [Length(coeffs), Length(coeffs) - 1 .. 1] do
-      code := code * p + coeffs[k];
-    od;
-  fi;
-
+  code := RECOG.GoingUpRootCode(table, basis, lambda);
   if not IsBound(table.words.(code)) then
-    if coeffs = fail then
-      coeffs := List(Coefficients(basis, lambda), IntFFE);
+    coeffs := List(Coefficients(basis, lambda), IntFFE);
+    last := Last(PositionsProperty(coeffs, c -> c <> 0));
+    y := RECOG.GoingUpPower(table.powers[last], coeffs[last]);
+    if Number(coeffs, c -> c <> 0) > 1 then
+      y := RECOG.GoingUpRootWordCode(table, basis,
+               lambda - coeffs[last] * BasisVectors(basis)[last], one)[1] * y;
     fi;
-    res := fail;
-    for k in [1 .. Length(coeffs)] do
-      if coeffs[k] = 0 then
-        continue;
-      fi;
-      y := RECOG.GoingUpPower(table.powers[k], coeffs[k]);
-      if res = fail then
-        res := y;
-      else
-        res := res * y;
-      fi;
-    od;
-    table.words.(code) := res;
+    table.words.(code) := y;
   fi;
   return [table.words.(code), code];
 end;
 
-# The number b of consecutive slots per block of RECOG.GoingUpProduct in
-# degree <n> over GF(<q>), with <k> parameters per slot: the q^(b k)
-# products of a block must be few against the about n products on the
-# same root elements. b = 0 turns the sharing off. Measured for q = 3, 9,
-# 121 and n up to 1000.
+# The number b of consecutive slots per block of the `mul` of
+# RECOG.GoingUpProduct in degree <n> over GF(<q>), with <k> parameters per
+# slot: the q^(b k) products of a block must be few against the about n
+# products on the same root elements. b = 0 turns the sharing off.
+# Measured for q = 3, 9, 121 and n up to 1000.
 RECOG.GoingUpBlockSize := {n, q, k} -> LogInt(n, q^k);
+
+# The number b >= 1 of factors per block of the `shift` of
+# RECOG.GoingUpProduct, for about <N> factors with <q> values each: N/b
+# blocks cost one product each, as do the at most min(q^t, N/b) trie
+# nodes of each depth t with 2 <= t <= b.
+RECOG.GoingUpShiftBlockSize := function(N, q)
+  local cost, b;
+  cost := b -> QuoInt(N, b) + Sum([2 .. b], t -> Minimum(q^t, QuoInt(N, b)));
+  b := 1;
+  while cost(b + 1) < cost(b) do
+    b := b + 1;
+  od;
+  return b;
+end;
+
+# The data which the products of RECOG.GoingUpProduct on one record of
+# root elements share: <shift> is the element c whose powers conjugate the
+# root elements of the first position to the others, or fail if there is
+# only one position, and <block> the number of RECOG.GoingUpShiftBlockSize.
+RECOG.GoingUpProductData := function(shift, block)
+  local res;
+  res := rec( block := block, trie := rec( next := rec() ),
+              shiftTrie := rec( next := rec() ), shifted := rec(),
+              single := [] );
+  if shift <> fail then
+    res.powers := [[shift], [shift^-1]];
+    res.known := [[shift], [res.powers[2][1]]];
+  fi;
+  return res;
+end;
+
+# c^<e> for the shift c of the record <D> of RECOG.GoingUpProductData and
+# an integer e <> 0: one product if c^(e-1) or c^(e+1) is known
+RECOG.GoingUpShiftPower := function(D, e)
+  local sign, known;
+  sign := 1;
+  if e < 0 then
+    sign := 2;
+    e := -e;
+  fi;
+  known := D.known[sign];
+  if not IsBound(known[e]) then
+    if IsBound(known[e - 1]) then
+      known[e] := known[e - 1] * D.powers[sign][1];
+    elif IsBound(known[e + 1]) then
+      known[e] := known[e + 1] * D.powers[3 - sign][1];
+    else
+      known[e] := RECOG.GoingUpPower(D.powers[sign], e);
+    fi;
+  fi;
+  return known[e];
+end;
 
 # A product of root words, built factor by factor, which shares the
 # products of blocks of consecutive factors with all products built on
-# the same <trie>, a record rec( next := rec() ) kept by the caller, as
+# the same record <D> of RECOG.GoingUpProductData, kept by the caller, as
 # the four Russians method shares partial sums: the factors of a block
 # follow a path of trie nodes, each holding the product so far, so a
-# block met before costs one multiplication. A factor is given by its
-# block number, an integer key unique for it among the root elements on
-# the trie, and its word; the product starts with <one>, and factors
-# identical to <one> are left out.
-# `mul(block, key, y)` multiplies by y in that block, `mulPlain(y)` by y
-# outside any block, and `word()` returns the product.
-RECOG.GoingUpProduct := function(trie, one)
-  local word, node, block, times, flush;
+# block met before costs one multiplication. The product starts with
+# <one>.
+# `shift(k, key, x)` multiplies by x^(c^k), for the shift c of D and a
+# root element x of the first position with the integer key, unique for
+# it on D. During a run of such factors, with k ascending in steps of at
+# most D.block + 1, the product is kept as w c^k for the last k: then the
+# next factor, at the position k + 1, multiplies w by c^-1 x, a word
+# which does not depend on k, so the trie is shared by all positions; a
+# position left out costs the factor c^-1. A factor on its own is the
+# word c^-k x c^k, which D keeps.
+# `mul(block, key, y)` multiplies by y in that block, for an integer key
+# unique for y among the root elements on D: this shares the products of
+# equal blocks only. `mulPlain(y)` multiplies by y outside any block, and
+# `word()` returns the product. Factors identical to <one> are left out.
+RECOG.GoingUpProduct := function(D, one)
+  local word, node, block, len, pos, pending, inRun, times, flush, settle,
+        symbol, framed, single, endRun;
 
   word := one;
   node := fail;
+  # the block of `mul`, or fail in a block of `shift`
   block := fail;
+  len := 0;
+  # the product is word * node.word * c^pos, times pending, the first
+  # factor [k, key, x] of a possible run
+  pos := 0;
+  pending := fail;
+  inRun := false;
   times := function(y)
     if IsIdenticalObj(y, one) then
       return;
@@ -172,15 +265,107 @@ RECOG.GoingUpProduct := function(trie, one)
       node := fail;
     fi;
   end;
+  settle := function()
+    flush();
+    if pos <> 0 then
+      times(RECOG.GoingUpShiftPower(D, pos));
+      pos := 0;
+    fi;
+    inRun := false;
+  end;
+  # the next factor y of a block of `shift`
+  symbol := function(key, y)
+    if node = fail or block <> fail then
+      flush();
+      node := D.shiftTrie;
+      block := fail;
+      len := 0;
+    fi;
+    if not IsBound(node.next.(key)) then
+      if len = 0 then
+        node.next.(key) := rec( word := y, next := rec() );
+      else
+        node.next.(key) := rec( word := node.word * y, next := rec() );
+      fi;
+    fi;
+    node := node.next.(key);
+    len := len + 1;
+    if len >= D.block then
+      flush();
+    fi;
+  end;
+  # the factor x^(c^k) of a run
+  framed := function(k, key, x)
+    local step, ci, i;
+    step := k - pos;
+    if step < 0 or step > D.block + 1 then
+      flush();
+      times(RECOG.GoingUpShiftPower(D, -step));
+      step := 0;
+    fi;
+    pos := k;
+    inRun := true;
+    if step = 0 then
+      symbol(2 * key + 2, x);
+      return;
+    fi;
+    ci := D.powers[2][1];
+    for i in [2 .. step] do
+      symbol(0, ci);
+    od;
+    if not IsBound(D.shifted.(key)) then
+      D.shifted.(key) := ci * x;
+    fi;
+    symbol(2 * key + 1, D.shifted.(key));
+  end;
+  # the factor x^(c^k) on its own
+  single := function(k, key, x)
+    settle();
+    if k > 0 then
+      if not IsBound(D.single[k]) then
+        D.single[k] := rec();
+      fi;
+      if not IsBound(D.single[k].(key)) then
+        D.single[k].(key) := RECOG.GoingUpShiftPower(D, -k) * x
+                             * RECOG.GoingUpShiftPower(D, k);
+      fi;
+      x := D.single[k].(key);
+    fi;
+    times(x);
+  end;
+  endRun := function()
+    if pending <> fail then
+      single(pending[1], pending[2], pending[3]);
+      pending := fail;
+    fi;
+  end;
   return rec(
+    shift := function(k, key, x)
+      local step;
+      if pending <> fail then
+        step := k - pending[1];
+        if step < 0 or step > D.block + 1 then
+          endRun();
+        else
+          framed(pending[1], pending[2], pending[3]);
+          pending := fail;
+        fi;
+      fi;
+      if inRun and k >= pos and k <= pos + D.block + 1 then
+        framed(k, key, x);
+      else
+        pending := [k, key, x];
+      fi;
+    end,
     mul := function(blk, key, y)
+      endRun();
       if node = fail or blk <> block then
-        flush();
-        node := trie;
+        settle();
+        node := D.trie;
         block := blk;
       fi;
       if not IsBound(node.next.(key)) then
-        if IsIdenticalObj(node, trie) then
+        if IsIdenticalObj(node, D.trie) then
           node.next.(key) := rec( word := y, next := rec() );
         else
           node.next.(key) := rec( word := node.word * y, next := rec() );
@@ -189,11 +374,13 @@ RECOG.GoingUpProduct := function(trie, one)
       node := node.next.(key);
     end,
     mulPlain := function(y)
-      flush();
+      endRun();
+      settle();
       times(y);
     end,
     word := function()
-      flush();
+      endRun();
+      settle();
       return word;
     end );
 end;
@@ -232,9 +419,11 @@ end;
 ##   - for each kind of root element below, the component of that name, the
 ##     root elements kind(2, lambda) for lambda in the GF(p)-basis
 ##     bases.(kind) of their parameters
-##   - `conjugator`: conjugator[j] maps e_2 to e_j and f_2 to f_j, and fixes
-##     e_1, f_1, and `powers`: a cache for RECOG.Form_RootElement
-##   - `trie`, `block`, `trieDegree`: the shared products of
+##   - `shift`: an element fixing e_1, f_1 and mapping e_j to e_(j+1) and
+##     f_j to f_(j+1) for 2 <= j < m, or fail for m < 3, `conjugator`:
+##     conjugator[j] is shift^(j-2), and `powers`: a cache for
+##     RECOG.Form_RootElement
+##   - `product`, `block`, `productDegree`: the shared products of
 ##     RECOG.Form_Product, made by its first call
 ##   - `aniso` (only orthogonal groups of type - or o, see Rewrite.gi, and
 ##     SU of odd degree, see SU/Rewrite.gi): a record with components
@@ -264,21 +453,12 @@ end;
 ##
 #############################################################################
 
-# The root element <kind>(<j>, <lambda>) of <R>, as a word in R.Y, where
-# <kind> is one of "Lf", "Le", "See", "Sff", "M1j", "Mj1", "Fw", "Ew",
-# and <j> is ignored for "Lf", "Le", "Fw" and "Ew". R.powers.(kind)[j]
-# is the table of RECOG.GoingUpRootTable for the conjugates of R.(kind) by
-# R.conjugator[j], with j = 2 for the kinds without j. Returns the word
-# and the code of RECOG.GoingUpRootWordCode.
-RECOG.Form_RootElementCode := function(R, kind, j, lambda)
+# The table of RECOG.GoingUpRootTable for the root elements <kind>(<j>, .)
+# of <R>, kept as R.powers.(kind)[j]: the conjugates of R.(kind) by
+# R.conjugator[j]
+RECOG.Form_RootTable := function(R, kind, j)
   local powers;
 
-  if kind in ["Fw", "Ew"] then
-    lambda := R.aniso.toField(lambda);
-  fi;
-  if kind in ["Lf", "Le", "Fw", "Ew"] then
-    j := 2;
-  fi;
   powers := R.powers.(kind);
   if not IsBound(powers[j]) then
     if j = 2 then
@@ -288,7 +468,22 @@ RECOG.Form_RootElementCode := function(R, kind, j, lambda)
                        List(R.(kind), y -> y^R.conjugator[j]));
     fi;
   fi;
-  return RECOG.GoingUpRootWordCode(powers[j], R.bases.(kind), lambda, R.one);
+  return powers[j];
+end;
+
+# The root element <kind>(<j>, <lambda>) of <R>, as a word in R.Y, where
+# <kind> is one of "Lf", "Le", "See", "Sff", "M1j", "Mj1", "Fw", "Ew",
+# and <j> is ignored for "Lf", "Le", "Fw" and "Ew", whose table is that
+# for j = 2. Returns the word and the code of RECOG.GoingUpRootWordCode.
+RECOG.Form_RootElementCode := function(R, kind, j, lambda)
+  if kind in ["Fw", "Ew"] then
+    lambda := R.aniso.toField(lambda);
+  fi;
+  if kind in ["Lf", "Le", "Fw", "Ew"] then
+    j := 2;
+  fi;
+  return RECOG.GoingUpRootWordCode(RECOG.Form_RootTable(R, kind, j),
+                                   R.bases.(kind), lambda, R.one);
 end;
 
 # The word of RECOG.Form_RootElementCode
@@ -299,33 +494,50 @@ RECOG.Form_RootElement := {R, kind, j, lambda} ->
 # RECOG.Form_Product shares, with their numbers
 RECOG.Form_PairKinds := rec( See := 1, Sff := 2, M1j := 3, Mj1 := 4 );
 
+# The least degree n in which RECOG.Form_Product uses the `shift` of
+# RECOG.GoingUpProduct: with fewer than three pairs j >= 2 the runs are
+# too short for it
+RECOG.Form_ShiftMinDegree := 8;
+
 # A product of root elements of <R>, a record of root elements of CL(n,q),
-# as a word in R.Y, which shares the products of blocks of consecutive
-# pairs with all products on R (see RECOG.GoingUpProduct); R keeps the
-# trie. `apply(kind, j, lambda)` multiplies by the root element
-# kind(j, lambda), the identity for lambda = 0, `mulPlain(y)` by the word
-# y, and `word()` returns the product.
+# as a word in R.Y, which shares the products of consecutive root
+# elements on the pairs j >= 2 with all products on R (see
+# RECOG.GoingUpProduct): for n >= RECOG.Form_ShiftMinDegree whatever the
+# pairs, else those of blocks of consecutive pairs. R keeps the data as
+# `product`, `block` and `productDegree`. `apply(kind, j, lambda)`
+# multiplies by the root element kind(j, lambda), the identity for
+# lambda = 0, `mulPlain(y)` by the word y, and `word()` returns the
+# product.
 RECOG.Form_Product := function(R, n)
   local q, prod;
 
   q := Size(R.f);
-  if not IsBound(R.trie) then
-    R.trie := rec( next := rec() );
+  if not IsBound(R.product) then
+    # an element of CL(n,q) has about n^2 / 2 root elements, of two pairs
+    # of kinds
+    R.product := RECOG.GoingUpProductData(R.shift,
+                     RECOG.GoingUpShiftBlockSize(QuoInt(n^2, 4), q));
     R.block := RECOG.GoingUpBlockSize(n, q, 2);
-    R.trieDegree := n;
+    R.productDegree := n;
   fi;
-  n := R.trieDegree;
-  prod := RECOG.GoingUpProduct(R.trie, R.one);
+  n := R.productDegree;
+  prod := RECOG.GoingUpProduct(R.product, R.one);
   return rec(
     apply := function(kind, j, lambda)
       local w;
       if IsZero(lambda) then
         return;
       fi;
-      w := RECOG.Form_RootElementCode(R, kind, j, lambda);
-      if R.block = 0 or not IsBound(RECOG.Form_PairKinds.(kind)) then
-        prod.mulPlain(w[1]);
+      if not IsBound(RECOG.Form_PairKinds.(kind)) then
+        prod.mulPlain(RECOG.Form_RootElement(R, kind, j, lambda));
+      elif n >= RECOG.Form_ShiftMinDegree then
+        # kind(j, lambda) = kind(2, lambda)^(shift^(j - 2))
+        w := RECOG.Form_RootElementCode(R, kind, 2, lambda);
+        prod.shift(j - 2, RECOG.Form_PairKinds.(kind) * q + w[2], w[1]);
+      elif R.block = 0 then
+        prod.mulPlain(RECOG.Form_RootElement(R, kind, j, lambda));
       else
+        w := RECOG.Form_RootElementCode(R, kind, j, lambda);
         prod.mul(QuoInt(j - 2, R.block),
                  (RECOG.Form_PairKinds.(kind) * (n + 1) + j) * q + w[2], w[1]);
       fi;
