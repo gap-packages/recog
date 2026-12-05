@@ -94,19 +94,33 @@ end;
 RECOG.FormValue := {form, x, y} -> x * form.gram * RECOG.FormConjugate(form, y);
 
 # The constant alpha of [EHNPR] (Definition of the field constants) for SU
-# over <f> = GF(q0^2), q0 odd, with alpha^q0 = -alpha: gamma^((q0+1)/2),
-# gamma = Z(q0^2)
+# over <f> = GF(q0^2), with alpha^q0 = -alpha: gamma^((q0+1)/2) for q0 odd
+# and 1 for q0 even, gamma = Z(q0^2)
 RECOG.UnitaryAlpha := function(f)
   local q0;
   q0 := RootInt(Size(f), 2);
+  if IsEvenInt(q0) then
+    return One(f);
+  fi;
   return Z(Size(f))^((q0 + 1) / 2);
 end;
 
 # An element h with h + h^frob = 1 for <form>, so that c = x h solves
 # c + c^frob = x for x in the fixed field of frob: 1/2 in odd
-# characteristic
+# characteristic, and gamma/(gamma + gamma^q0), gamma = Z(q0^2), for a
+# hermitian form in characteristic 2
 RECOG.FormHalf := function(form)
-  return One(form.field) / 2;
+  local f, gamma;
+
+  f := form.field;
+  if IsOddInt(Size(f)) then
+    return One(f) / 2;
+  elif form.frob = 1 then
+    ErrorNoReturn("RECOG.FormHalf: no such element for a bilinear form in ",
+                  "characteristic 2");
+  fi;
+  gamma := Z(Size(f));
+  return gamma / (gamma + gamma^form.frob);
 end;
 
 # The Gram matrix of the rows of <M>
@@ -223,6 +237,45 @@ RECOG.FormAnisotropicBasis := function(form, vecs, dual)
   return [s * vecs[1]];
 end;
 
+# A standard basis (e_1, f_1, e_2, f_2, ..., w_1, ..., w_d0) of the span of
+# the rows <vecs> for <form>, as for RECOG.FormHyperbolicPairStep and
+# RECOG.FormAnisotropicBasis, or fail if the form is degenerate on that
+# span, or its anisotropic part has no basis with the standard values
+RECOG.FormStandardBasis := function(form, vecs)
+  local dual, res, step, aniso, ce, cf, eps, keep, bf, be, i;
+
+  vecs := ShallowCopy(vecs);
+  dual := List(vecs, v -> v * form.gram);
+  res := [];
+  while vecs <> [] do
+    step := RECOG.FormHyperbolicPairStep(form, vecs, dual);
+    if step = fail then
+      aniso := RECOG.FormAnisotropicBasis(form, vecs, dual);
+      if aniso = fail then
+        return fail;
+      fi;
+      return Concatenation(res, aniso);
+    fi;
+    Append(res, [step.e, step.f]);
+
+    # project the other rows onto the orthogonal complement of <e, f>:
+    # x - beta(x, f) e - eps beta(x, e) f, eps = beta(f, e)
+    ce := RECOG.FormConjugate(form, step.e);
+    cf := RECOG.FormConjugate(form, step.f);
+    eps := step.fJ * ce;
+    keep := Difference([1 .. Length(vecs)], step.drop);
+    vecs := vecs{keep};
+    dual := dual{keep};
+    for i in [1 .. Length(vecs)] do
+      bf := dual[i] * cf;
+      be := eps * (dual[i] * ce);
+      vecs[i] := vecs[i] - bf * step.e - be * step.f;
+      dual[i] := dual[i] - bf * step.eJ - be * step.fJ;
+    od;
+  od;
+  return res;
+end;
+
 # Whether the nonzero <x> in GF(<q>), q odd, is a square
 RECOG.IsSquareFFE := {x, q} -> IsOne(x^((q - 1) / 2));
 
@@ -238,13 +291,14 @@ RECOG.ClassicalInvariantForm := function(type, gens, f)
   fi;
 
   # (F^frob)^T = c*F with c^(frob+1) = 1, so F + (F^frob)^T is hermitian
-  # unless c = -1; then alpha*F is, for alpha^frob = -alpha
+  # unless c = -1; then alpha*F is, for alpha^frob = -alpha, and for q even
+  # F is
   frob := RootInt(Size(f), 2);
   F := MTX.InvariantSesquilinearForm(M);
   Fq := TransposedMat(List(F, r -> List(r, x -> x^frob)));
   if not IsZero(F + Fq) then
     F := F + Fq;
-  else
+  elif IsOddInt(frob) then
     F := PrimitiveRoot(f)^((frob + 1) / 2) * F;
   fi;
   ConvertToMatrixRep(F, f);
@@ -283,7 +337,8 @@ end;
 # Definition of standard generators). For SL, for Sp and for SU with q
 # odd, they are those of Leedham-Green and O'Brien [LGO09], Section 3,
 # Table 1, relative to the basis order of [EHNPR], except u for SL and y,
-# which are the identity there. For SU, q = q0^2,
+# which are the identity there, and for SU with q even the same matrices
+# as for q odd with alpha = 1. For SU, q = q0^2,
 # alpha = RECOG.UnitaryAlpha(f) and gamma0 = gamma^(q0+1).
 # Returns a record with the following components:
 #  - `s`, `t`, `delta`: [[0,1],[-1,0]], [[1,1],[0,1]] and
