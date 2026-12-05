@@ -198,10 +198,31 @@ RECOG.GoingUpProduct := function(trie, one)
     end );
 end;
 
+# A function mapping a vector w in the row space of <M> to a vector c with
+# c * M = w, echelonising M once
+RECOG.GoingUpSolver := function(M)
+  local T;
+  T := SemiEchelonMatTransformation(M);
+  return function(w)
+    local c, col, k;
+    w := ShallowCopy(w);
+    c := ListWithIdenticalEntries(Length(T.vectors), Zero(w[1]));
+    for col in [1 .. Length(w)] do
+      k := T.heads[col];
+      if k > 0 and not IsZero(w[col]) then
+        c[k] := w[col];
+        w := w - w[col] * T.vectors[k];
+      fi;
+    od;
+    Assert(1, IsZero(w));
+    return c * T.coeffs;
+  end;
+end;
+
 #############################################################################
 ##
-##  Root elements and eliminations for the types with a form, so far Sp
-##  and SU.
+##  Root elements and eliminations for the types with a form, Sp, SU and
+##  orthogonal groups (see Omega/GoingUp.gi).
 ##
 ##  Vectors are rows of coordinates relative to a standard basis
 ##  (e_1, f_1, ..., e_m, f_m), so e_i and f_i have the indices 2i-1 and 2i.
@@ -690,14 +711,15 @@ RECOG.Form_NormRoot := function(F, chi, N, q0)
 end;
 
 # The coefficients of a polynomial p, lowest degree first, such that
-# e = c p(h) has beta(e, e h^j) = 0 for 0 <= j < m and beta(e, e h^m) <> 0,
+# e = c p(h) has beta(e, e h^j) = 0 for 0 <= j < k and beta(e, e h^k) <> 0,
 # or fail. Here h is an isometry of the form beta(x, y) = x J y^(sigma T)
-# of type <type>, "Sp" or "SU", on W = GF(q)^n, n = 2m (also n = 2m + 1
-# for "SU"), over <F> (sigma the identity, resp. c -> c^q0 for
-# F = GF(q0^2)), q odd for "Sp", with squarefree characteristic
-# polynomial <chi>; c is a cyclic vector of h, and <phi> the list of the
-# beta(c, c h^i), 0 <= i <= n, which gives n. Then e, e h, ..., e h^(m-1)
-# span a totally isotropic space, and for SU of even degree, where
+# of type <type>, "Sp", "SU", "O+" or "O", on W = GF(q)^n, n = 2m
+# (n = 2m + 1 for "O"; also n = 2m + 1 for "SU"), over <F> (sigma the
+# identity, resp. c -> c^q0 for F = GF(q0^2)), q odd except for "SU",
+# with squarefree characteristic polynomial <chi>; c is a cyclic vector of
+# h, <phi> the list of the beta(c, c h^i), 0 <= i <= n, which gives n,
+# and k = m, resp. k = m - 1 for "O+". Then e, e h, ..., e h^(k-1) span a
+# totally isotropic (singular) space, and for SU of even degree, where
 # det h = 1, beta(e, e h^m) has trace 0.
 # With phi(a) = beta(c, c a(h)), beta(e, e h^j) = phi(N x^j) for
 # N = p p^dagger, a^dagger = a^sigma(x^-1), in A = F[x]/chi. The
@@ -706,16 +728,21 @@ end;
 # RECOG.Form_NormRoot solves the norm equation p p^dagger = N0, up to a
 # scalar of the fixed field, in the factors of A.
 RECOG.Form_IsotropicKrylovPolynomial := function(phi, F, chi, type)
-  local n, m, q, q0, ph, omega, F0, coords, M, k, nu, cands, R, x, xinv,
-        a, N, p;
+  local n, m, q, q0, ph, omega, F0, coords, M, k, nu, cands, top, R, x,
+        xinv, a, N, p;
 
-  if not type in ["Sp", "SU"] or (type = "Sp" and IsEvenInt(Size(F))) then
-    ErrorNoReturn("RECOG.Form_IsotropicKrylovPolynomial: only Sp with q ",
-                  "odd and SU are supported so far");
+  if not type in ["Sp", "SU", "O+", "O"]
+     or (type <> "SU" and IsEvenInt(Size(F))) then
+    ErrorNoReturn("RECOG.Form_IsotropicKrylovPolynomial: only SU and odd q ",
+                  "are supported so far");
   fi;
   n := Length(phi) - 1;
   m := n / 2;
-  if type = "SU" and IsOddInt(n) then
+  if type = "O" then
+    # as "O+" with one more unknown and condition
+    m := (n + 1) / 2;
+    type := "O+";
+  elif type = "SU" and IsOddInt(n) then
     # the solution space has dimension 2 in general
     m := (n - 1) / 2;
   fi;
@@ -725,13 +752,15 @@ RECOG.Form_IsotropicKrylovPolynomial := function(phi, F, chi, type)
     q0 := RootInt(q);
   fi;
 
-  # phi(x^i), where phi(x^-i) = beta(c h^i, c) is -phi(x^i), resp.
-  # phi(x^i)^sigma for SU
+  # phi(x^i), where phi(x^-i) = beta(c h^i, c) is -phi(x^i),
+  # phi(x^i)^sigma resp. phi(x^i)
   ph := function(i)
     if i >= 0 then
       return phi[i + 1];
     elif type = "SU" then
       return phi[1 - i]^q0;
+    elif type = "O+" then
+      return phi[1 - i];
     fi;
     return -phi[1 - i];
   end;
@@ -762,6 +791,15 @@ RECOG.Form_IsotropicKrylovPolynomial := function(phi, F, chi, type)
     if IsOddInt(n) then
       cands := Concatenation(cands, List(Combinations(cands, 2), Sum));
     fi;
+  elif type = "O+" then
+    # phi(N x^j) = 0 for 0 <= j < m - 1; the value at m - 1 is tested below
+    M := List([0 .. m - 1], k -> List([0 .. m - 2],
+                                      j -> ph(k + j) + ph(j - k)));
+    cands := NullspaceMat(M);
+    if Length(cands) <> 1 then
+      return fail;
+    fi;
+    cands := [Concatenation(cands[1], [Zero(F)])];
   else
     M := List([0 .. m - 1], k -> List([1 .. m - 1],
                                       j -> ph(k + j) + ph(j - k)));
@@ -772,14 +810,19 @@ RECOG.Form_IsotropicKrylovPolynomial := function(phi, F, chi, type)
     cands := [Concatenation(cands[1], [Zero(F)])];
   fi;
 
-  # a nu with N <> 0 and phi(N x^m) <> 0, and p with p p^dagger = N
+  # a nu with N <> 0 and phi(N x^top) <> 0, top = m resp. m - 1 for "O+",
+  # and p with p p^dagger = N
+  top := m;
+  if type = "O+" then
+    top := m - 1;
+  fi;
   R := PolynomialRing(F,
                       [IndeterminateNumberOfUnivariateRationalFunction(chi)]);
   x := IndeterminatesOfPolynomialRing(R)[1];
   xinv := QuotientMod(R, One(R), x, chi);
   for nu in cands do
-    a := Sum([0 .. m], k -> nu[k + 1]^q0 * ph(k + m)
-                            + nu[k + 1] * ph(m - k));
+    a := Sum([0 .. m], k -> nu[k + 1]^q0 * ph(k + top)
+                            + nu[k + 1] * ph(top - k));
     if IsZero(a) then
       continue;
     fi;
