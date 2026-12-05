@@ -475,9 +475,10 @@ end;
 
 # ClassicalNatural for <ri> containing PSp(d,q), PSU(d,q0) or
 # POmega(d,q), d even and at least 4 for Sp, at least 3 for SU (4 for
-# q0 = 2) and at least 8 for Omega, q odd for Omega of odd degree, as
-# <classical> of RecogniseClassical says; <type> is "Sp", "SU"
-# or "O", which stands for all orthogonal types here. A group with
+# q0 = 2) and for Omega, q odd for Omega of odd degree, as <classical>
+# of RecogniseClassical says; <type> is "Sp", "SU" or "O", which stands
+# for all orthogonal types here. Omega^+(4,q) is not quasisimple and is
+# left to the other methods. A group with
 # generators outside Omega Z is mapped onto a section of
 # N(Omega) / (Omega Z) by RECOG.ClassicalNaturalQuotient. Otherwise the
 # generators are scaled into Sp(d,q), SU(d,q0) or Omega(d,q). That needs
@@ -512,13 +513,21 @@ RECOG.ClassicalNaturalForm := function(ri,classical,type)
                    frob := 1, field := f );
   fi;
   # Small cases are left to the other methods, which end in a
-  # stabiliser chain; Sp(4,q), q even, is faster without it from q = 4 on.
+  # stabiliser chain; Sp(4,q), q even, is faster without it from q = 4 on,
+  # and so is Omega of degree 3 and 4 for every q; Omega(3,3) is soluble.
   # Not SU(3,q0) either: for q0 <= 5 the stabiliser chain takes 10 times
   # as long and its SLPs pay that back only after ~1500 calls.
   if (q^d-1)/(q-1) <= 1000
      and not (type = "Sp" and d = 4 and IsEvenInt(q) and q > 2)
-     and not (type = "SU" and d = 3) then
+     and not (type = "SU" and d = 3)
+     and (type <> "O" or d > 4 or (d = 3 and q = 3)) then
       Info(InfoRecog,2,"ClassicalNatural: ",type,"(",d,",",q,") is small.");
+      return TemporaryFailure;
+  fi;
+
+  if type = "O" and d = 4 and IsOddInt(q)
+     and RECOG.FormOrthogonalType(form,IdentityMat(d,f)) = "O+" then
+      Info(InfoRecog,2,"ClassicalNatural: O+(4,",q,") is not quasisimple.");
       return TemporaryFailure;
   fi;
 
@@ -541,11 +550,18 @@ RECOG.ClassicalNaturalForm := function(ri,classical,type)
           changed := true;
       fi;
   od;
-  if type = "O" and IsEvenInt(q)
-     and RECOG.InvariantQuadraticForm(gens,form.gram,f) = fail then
-      Info(InfoRecog,2,"ClassicalNatural: the generators preserve no ",
-           "common quadratic form.");
-      return TemporaryFailure;
+  if type = "O" and IsEvenInt(q) then
+      form.quad := RECOG.InvariantQuadraticForm(gens,form.gram,f);
+      if form.quad = fail then
+          Info(InfoRecog,2,"ClassicalNatural: the generators preserve no ",
+               "common quadratic form.");
+          return TemporaryFailure;
+      elif d = 4 and RECOG.FormOrthogonalType(form,IdentityMat(d,f)) = "O+"
+           then
+          Info(InfoRecog,2,"ClassicalNatural: O+(4,",q,") is not ",
+               "quasisimple.");
+          return TemporaryFailure;
+      fi;
   fi;
 
   Info(InfoRecog,2,"ClassicalNatural: this is P",type,"_n!");
@@ -614,7 +630,7 @@ end;
 #! finds that <A>G</A> contains <M>SL(d,q)</M>, <M>Sp(d,q)</M> with
 #! <M>d \geq 4</M>, <M>SU(d,q_0)</M> with <M>d \geq 3</M> other than the
 #! soluble <M>SU(3,2)</M>, or <M>\Omega^\epsilon(d,q)</M> with
-#! <M>d \geq 8</M>, and <M>d</M> even if <M>q</M> is.
+#! <M>d \geq 3</M>, and <M>d</M> even if <M>q</M> is.
 #! <P/>
 #! For <M>SL(d,q)</M>, it scales each generator by a <M>d</M>-th root of the
 #! inverse of its determinant, so that the generators lie in <M>SL(d,q)</M>.
@@ -661,18 +677,25 @@ end;
 #! elements, and the node becomes a leaf for <M>PSL(d,q)</M>, <M>PSp(d,q)</M>,
 #! <M>PSU(d,q_0)</M> or <M>P\Omega^\epsilon(d,q)</M>.
 #! <P/>
-#! Two groups of small degree take other routes. For <M>SL(2,q)</M> the method
-#! computes standard generators directly, for <M>q > 5</M> along the lines of
-#! <Cite Key="CLG01" Where="Section 2"/>. <M>Sp(4,q)</M> with even <M>q</M> is
-#! recognised through a subgroup
-#! <M>\Omega^+(4,q) \cong SL(2,q) \times SL(2,q)</M>.
+#! Some groups of small degree take other routes. For <M>SL(2,q)</M> the
+#! method computes standard generators directly, for <M>q > 5</M> along the
+#! lines of <Cite Key="CLG01" Where="Section 2"/>. <M>Sp(4,q)</M> with even
+#! <M>q</M> is recognised through a subgroup
+#! <M>\Omega^+(4,q) \cong SL(2,q) \times SL(2,q)</M>. <M>\Omega(7,q)</M>
+#! descends to an <M>\Omega^+(6,q)</M> fixing a vector. The Klein
+#! correspondence lifts <M>\Omega(5,q)</M> and <M>\Omega^-(6,q)</M> to
+#! <M>Sp(4,q)</M> and <M>SU(4,q)</M>, and <M>\Omega^-(4,q)</M> and
+#! <M>\Omega(3,q)</M> are lifted to <M>SL(2,q^2)</M> and <M>SL(2,q)</M>.
+#! <M>\Omega^+(4,q)</M>, which is not quasisimple, is left to the other
+#! methods.
 #! <P/>
 #! Whenever the projective space has at most 1000 points, the method hands
 #! <M>SL(d,q)</M> to <Ref Subsect="StabilizerChainProj" Style="Text"/>, and
 #! returns <K>TemporaryFailure</K> for the other types, which the methods of
 #! lower rank then handle, ending in a stabiliser chain. Exempt are
-#! <M>SL(2,q)</M>, <M>SU(3,q_0)</M>, and <M>Sp(4,q)</M> with even
-#! <M>q \geq 4</M>.
+#! <M>SL(2,q)</M>, <M>SU(3,q_0)</M>, <M>Sp(4,q)</M> with even <M>q \geq 4</M>,
+#! and <M>\Omega^\epsilon(d,q)</M> with <M>d \leq 4</M> other than the soluble
+#! <M>\Omega(3,3)</M>.
 #! @EndChunk
 BindRecogMethod("FindHomMethodsProjective", "ClassicalNatural",
 "check whether it is a classical group in its natural representation",
@@ -691,7 +714,7 @@ function(ri)
       return RECOG.ClassicalNaturalForm(ri,classical,"Sp");
   elif classical.isSUContained = true and (d >= 4 or (d = 3 and q <> 4)) then
       return RECOG.ClassicalNaturalForm(ri,classical,"SU");
-  elif classical.isOmegaContained = true and d >= 8
+  elif classical.isOmegaContained = true and d >= 3
        and (IsOddInt(q) or IsEvenInt(d)) then
       return RECOG.ClassicalNaturalForm(ri,classical,"O");
   fi;

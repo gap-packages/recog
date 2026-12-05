@@ -20,11 +20,10 @@ groups, and for matrix and projective groups over finite fields, writes group
 elements as straight line programs in nice generators, and can verify the tree.
 Most Aschbacher reductions are present. Constructive leaves exist for
 alternating and symmetric groups, for SL, Sp, SU and Omega in their natural
-representation, and for PSL in cross characteristic. Orthogonal groups of
-degree less than 8, exceptional groups and groups of Lie type in non-natural
-representations are only named, and then handled by a stabiliser chain, which
-works for small groups only. Composition series and the structural information
-beyond the tree are mostly missing.
+representation, and for PSL in cross characteristic. Exceptional groups and
+groups of Lie type in non-natural representations are only named, and then
+handled by a stabiliser chain, which works for small groups only. Composition
+series and the structural information beyond the tree are mostly missing.
 
 <Section Label="statusinput">
 <Heading>Input types</Heading>
@@ -141,10 +140,12 @@ than scalars are not used.
 <Item>
   <Ref Func="RecogniseClassical"/> names SL, Sp, SU and Omega in every
   dimension <M>d \geq 2</M>. <Ref Subsect="ClassicalNatural" Style="Text"/>
-  makes constructive leaves for SL, Sp, SU and Omega of degree <M>d \geq 8</M>
-  with more than 1000 projective points, and for SL(2,q), SU(3,q) with
-  <M>q > 2</M>, and Sp(4,q) with even <M>q \geq 4</M>. The other groups of
-  these types and Omega of degree less than 8 go to a stabiliser chain.
+  makes constructive leaves for SL, Sp, SU and Omega with more than 1000
+  projective points, and for SL(2,q), SU(3,q) with <M>q > 2</M>, Sp(4,q) with
+  even <M>q \geq 4</M>, and Omega of degree 3 and 4 other than
+  <M>\Omega(3,3)</M>. <M>\Omega^+(4,q)</M>, which is not quasisimple, is left
+  to the other methods; the other groups with at most 1000 points go to a
+  stabiliser chain.
 </Item>
 <Mark>Groups of Lie type in cross characteristic</Mark>
 <Item>
@@ -233,10 +234,6 @@ A tree gives the order of a group and constructive membership. Most of what
 
 In development:
 <List>
-<Item>
-  Constructive recognition in natural representation of Omega of degree less
-  than 8.
-</Item>
 <Item>
   Faster rewriting into the standard generators of classical groups, and
   shorter straight line programs.
