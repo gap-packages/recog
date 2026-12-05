@@ -849,6 +849,10 @@ function(ri)
                 if res = Success then
                     return Success;
                 fi;
+                res := SLCR.FindHomOuterDiagonal(ri, G, r.n, r.q);
+                if res = Success then
+                    return Success;
+                fi;
             fi;
             Info(InfoRecog,2,"LieTypeNonConstr: giving up.");
             return TemporaryFailure;
