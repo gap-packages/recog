@@ -278,7 +278,15 @@ gap> checkWith(leaf, rec(relativeOrders := [2,3,2,3]));
 "relative orders do not multiply to the size"
 gap> checkWith(leaf, rec());
 true
-gap> leaf := RECOG.TestGroup(SymmetricGroup(6), false, 720);;
+gap> recognise := function(g)
+>   local lvl, ri;
+>   lvl := InfoLevel(InfoRecog);
+>   SetInfoLevel(InfoRecog, 0);
+>   ri := RecogniseGroup(g);
+>   SetInfoLevel(InfoRecog, lvl);
+>   return ri;
+> end;;
+gap> leaf := recognise(SymmetricGroup(6));;
 gap> checkWith(leaf, rec(type := "simple"));
 "factors missing"
 gap> leaf := RECOG.TestGroup(GL(1,5), false, 4);;
@@ -288,8 +296,9 @@ gap> checkWith(leaf, rec(factors := [ rec(series := "Z", parameter := [4],
 >                                         order := 4, name := "C4") ]));
 "cyclic factor whose order is not a prime"
 
-# a leaf of unknown type gets its factors on first use
-gap> ri := RECOG.TestGroup(SymmetricGroup(6), false, 720);;
+# a leaf of unknown type gets its factors on first use; RECOG.TestGroup
+# would be that use
+gap> ri := recognise(SymmetricGroup(6));;
 gap> LeafData(ri);
 rec( nicegens := "strong", proven := true, type := "unknown" )
 gap> List(CompositionFactorsOfRecogNode(ri), f -> f.name);
@@ -298,7 +307,7 @@ gap> IsBound(LeafData(ri).factors);
 true
 gap> LeafData(ri).type;
 "unknown"
-gap> ri := RECOG.TestGroup(AlternatingGroup(7), false, 2520);;
+gap> ri := recognise(AlternatingGroup(7));;
 gap> LeafData(ri).type;
 "unknown"
 gap> List(CompositionFactorsOfRecogNode(ri), f -> f.name);
@@ -333,6 +342,11 @@ gap> RECOG.CheckLeafData(ri);
 true
 gap> ri := RecogNode(GL(2,5), true, rec());;
 gap> SetSize(ri, 120); SetFilterObj(ri, IsLeaf); SetFilterObj(ri, IsReady);
+gap> Collected(List(CompositionFactorsOfRecogNode(ri), f -> f.name));
+[ [ "A5", 1 ], [ "C2", 1 ] ]
+gap> ri := RecogNode(GL(3,101), true, rec());;
+gap> SetSize(ri, Size(PGL(3,101))); SetFilterObj(ri, IsLeaf);
+gap> SetFilterObj(ri, IsReady);
 gap> CompositionFactorsOfRecogNode(ri);
 Error, the projective leaf <ri> has neither composition factors in LeafData(<r\
 i>) nor a stabiliser chain
