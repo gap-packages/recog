@@ -443,18 +443,18 @@ end;
 #! <P/>
 #! For <M>d = 2</M> it computes standard generators of <M>SL(2,q)</M>
 #! directly, for <M>q > 5</M> along the lines of
-#! <Cite Key="CLG01" Where="Section 2"/>. For <M>d \ge 4</M> it follows the
+#! <Cite Key="CLG01" Where="Section 2"/>. For <M>d \ge 3</M> it follows the
 #! GoingDown of <Cite Key="EHN+"/>: it restricts the group to the sum of the
 #! bodies of two stingray elements, which act irreducibly on a subspace of
 #! small dimension, their body, and as the identity on a complement, until it
-#! reaches an <M>SL(4,q)</M>. In this it finds an <M>SL(2,q)</M> acting on a
-#! <M>2</M>-dimensional subspace as in <Cite Key="KS01" Where="3.6.3"/>, or
-#! for <M>q \in \{2,3,4,5,9\}</M> by a stabiliser chain. The GoingUp of the
-#! same paper then finds the standard generators of <M>SL(d,q)</M> in one
-#! step, from those of the <M>SL(2,q)</M> and one random element. Elements are
-#! written as straight line programs in the standard generators by row
-#! reduction, and the node becomes a leaf of size <M>|PSL(d,q)|</M>. For
-#! <M>d = 3</M>, and whenever the projective space has at most 1000 points,
+#! reaches an <M>SL(4,q)</M>. In this, or in an <M>SL(3,q)</M>, it finds an
+#! <M>SL(2,q)</M> acting on a <M>2</M>-dimensional subspace as in
+#! <Cite Key="KS01" Where="3.6.3"/>, or for small <M>q</M> by a stabiliser
+#! chain. The GoingUp of the same paper then finds the standard generators of
+#! <M>SL(d,q)</M> in one step, from those of the <M>SL(2,q)</M> and one random
+#! element. Elements are written as straight line programs in the standard
+#! generators by row reduction, and the node becomes a leaf of size
+#! <M>|PSL(d,q)|</M>. Whenever the projective space has at most 1000 points,
 #! the method hands the group to
 #! <Ref Subsect="StabilizerChainProj" Style="Text"/> instead.
 #! @EndChunk
