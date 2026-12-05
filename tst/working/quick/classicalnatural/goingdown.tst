@@ -81,7 +81,8 @@ true
 gap> sl := RECOG.FindStdGens_SL(G);;
 gap> List(ResultOfStraightLineProgram(sl.slpstd,
 >                                     StripMemory(GeneratorsOfGroup(G))),
->         x -> sl.bas * x * sl.basi) = RECOG.MakeSL_StdGens(3, 1, 5, 5).all;
+>         x -> sl.bas * x * sl.basi)
+>   = RECOG.ClassicalStandardGenerators("SL", 5, GF(3)).all;
 true
 
 # The stingray element for a characteristic polynomial in another
