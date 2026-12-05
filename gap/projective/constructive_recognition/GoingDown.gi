@@ -44,7 +44,7 @@ RECOG.GoingDownNaming := "needed";
 # those duos for irreducibility costs more than the restarts it saves.
 # All groups of the chain below an orthogonal group are orthogonal, of
 # either sign ([EHNPR], 'GoingDown algorithm', remark on the types).
-# Sp and the orthogonal types are supported for q odd only so far.
+# Sp is supported for q odd only so far.
 RECOG.GoingDownParameters := function(type, q)
   local q0, m, named;
 
@@ -87,9 +87,6 @@ RECOG.GoingDownParameters := function(type, q)
     # naming test: RecogniseClassical needs the sign, that is, the form,
     # and [EHNPR] ('Implementation and timing') omits the test and
     # restarts GoingDown instead, as RECOG.GoingDown does.
-    if IsEvenInt(q) then
-      ErrorNoReturn("RECOG.GoingDownParameters: orthogonal types need odd q");
-    fi;
     return rec( terminal := 8, minBody := 4, parity := 0,
                 hasExpectedType := ReturnTrue, namedDegree := 0 );
   fi;

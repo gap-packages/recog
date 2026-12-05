@@ -201,11 +201,26 @@ end;
 # in Omega (Taylor, op. cit., Theorem 11.51).
 RECOG.HasTrivialSpinorNorm := {g,form} -> RECOG.SpinorNorm(g,form) = 0;
 
+# Whether the isometry <g> of the quadratic form of <form>, q even, lies
+# in Omega: whether its Dickson invariant, the dimension of the image of
+# g - 1 mod 2, is 0 (Taylor, op. cit., p. 160 and Theorem 11.51)
+RECOG.HasTrivialDicksonInvariant := g -> IsEvenInt(RankMat(g - One(g)));
+
+# Whether the isometry <g> of the polar form of the quadratic form of
+# <form>, q even, preserves the quadratic form: Q o g - Q is then the square
+# of a linear form, which vanishes if it does on the basis vectors
+RECOG.PreservesQuadraticForm := function(g,form)
+  local gA;
+  gA := g * form.quad;
+  return ForAll([1..NrRows(g)], k -> gA[k] * g[k] = form.quad[k,k]);
+end;
+
 # The scalar lambda with lambda <g> in the group of type <type>, "Sp",
 # "SU" or an orthogonal type, of the form record <form>, or fail if there
 # is none. For "Sp" and the orthogonal types, lambda^2 inverts the
-# similarity factor mu, and for the latter lambda g lies in Omega. For
-# "SU", mu lies in GF(q0), lambda^(q0+1) inverts it, and
+# similarity factor mu, and for the latter lambda g lies in Omega. For q
+# even, lambda is unique, and lambda g must preserve the quadratic form if
+# form has one. For "SU", mu lies in GF(q0), lambda^(q0+1) inverts it, and
 # lambda^d det(g) = 1.
 RECOG.ClassicalNaturalScalar := function(type,g,form)
   local f,mu,det,z,q0,lambda,c,t;
@@ -213,6 +228,15 @@ RECOG.ClassicalNaturalScalar := function(type,g,form)
   mu := RECOG.SimilarityFactor(g,form);
   if mu = fail then
       return fail;
+  elif type in RECOG.OrthogonalTypes and IsEvenInt(Size(f)) then
+      lambda := RootFFE(f,mu^-1,2);
+      if IsBound(form.quad)
+         and not RECOG.PreservesQuadraticForm(lambda * g,form) then
+          return fail;
+      elif not RECOG.HasTrivialDicksonInvariant(lambda * g) then
+          return fail;
+      fi;
+      return lambda;
   elif type = "Sp" then
       if IsOne(mu) then
           return One(f);
@@ -258,7 +282,8 @@ end;
 # Orthogonal, layer 1 (d even): mu mod squares and det(g) / mu^(d/2) = +-1,
 # with kernel SO Z. Layer 2: the spinor norm of lambda g, lambda^2 mu = 1,
 # with the sign making the determinant 1 for d odd; for d even it is only
-# used if -1 lies in Omega.
+# used if -1 lies in Omega. Orthogonal, q even: the Dickson invariant of
+# lambda g, which must preserve the quadratic form data.form.quad.
 RECOG.ClassicalNaturalCoset := function(data,g)
   local form,f,q,mu,z,q0,lambda,c,v;
   form := data.form;
@@ -267,6 +292,15 @@ RECOG.ClassicalNaturalCoset := function(data,g)
   mu := RECOG.SimilarityFactor(g,form);
   if mu = fail then
       return fail;
+  fi;
+  if data.type = "O" and IsEvenInt(q) then
+      g := RootFFE(f,mu^-1,2) * g;
+      if not RECOG.PreservesQuadraticForm(g,form) then
+          return fail;
+      elif RECOG.HasTrivialDicksonInvariant(g) then
+          return [0];
+      fi;
+      return [1];
   fi;
   # for SU, mu lies in GF(q0), whose elements are norms; q may be even
   if data.type = "SU" then
@@ -320,12 +354,33 @@ end;
 # return Success; return fail if all generators lie in Omega Z, and
 # NeverApplicable if some generator does not normalise Omega. In even
 # dimension PCO/POmega can be D8 (Kleidman-Liebeck, Propositions 2.7.3 and
-# 2.8.2), hence two layers.
+# 2.8.2), hence two layers. For q even, CO = O Z, as every similarity
+# factor is a square, and O/Omega has order 2.
 RECOG.ClassicalNaturalQuotient := function(ri,form,type)
-  local d,data,imgs,H,hom;
+  local d,f,data,gens,imgs,H,hom;
   d := ri!.dimension;
+  f := form.field;
   data := rec( type := type, form := form, d := d, layer := 1 );
-  if type = "Sp" then
+  if type = "O" and IsEvenInt(Size(f)) then
+      # without a common quadratic form, ClassicalNaturalForm gives up
+      gens := List(GeneratorsOfGroup(Grp(ri)), function(x)
+          local mu;
+          mu := RECOG.SimilarityFactor(x,form);
+          if mu = fail then
+              return fail;
+          fi;
+          return RootFFE(f,mu^-1,2) * x;
+      end);
+      if fail in gens then
+          return NeverApplicable;
+      fi;
+      data.form := ShallowCopy(form);
+      data.form.quad := RECOG.InvariantQuadraticForm(gens,form.gram,f);
+      if data.form.quad = fail then
+          return fail;
+      fi;
+      data.perms := [(1,2)];
+  elif type = "Sp" then
       data.perms := [(1,2)];
   elif type = "SU" then
       data.order := Gcd(d,form.frob+1);
@@ -417,14 +472,16 @@ end;
 
 # ClassicalNatural for <ri> containing PSp(d,q), PSU(d,q0) or
 # POmega(d,q), d even and at least 4 for Sp, at least 3 for SU (4 for
-# q0 = 2) and at least 8 for Omega, q odd for Sp and Omega, as <classical>
-# of RecogniseClassical says; <type> is "Sp", "SU" or "O", which stands
-# for all orthogonal types here. A group with generators outside Omega Z
-# is mapped onto a section of N(Omega) / (Omega Z) by
-# RECOG.ClassicalNaturalQuotient. Otherwise the generators are scaled into
-# Sp(d,q), SU(d,q0) or Omega(d,q). That needs similarity factors that are
-# squares for Sp and Omega, determinants that scalars can bring to 1 for
-# SU, and for Omega determinant 1 and spinor norm 1 up to the sign.
+# q0 = 2) and at least 8 for Omega, q odd for Sp and for Omega of odd
+# degree, as <classical> of RecogniseClassical says; <type> is "Sp", "SU"
+# or "O", which stands for all orthogonal types here. A group with
+# generators outside Omega Z is mapped onto a section of
+# N(Omega) / (Omega Z) by RECOG.ClassicalNaturalQuotient. Otherwise the
+# generators are scaled into Sp(d,q), SU(d,q0) or Omega(d,q). That needs
+# similarity factors that are squares for Sp and Omega, determinants that
+# scalars can bring to 1 for SU, and for Omega determinant 1 and spinor
+# norm 1 up to the sign, resp. for q even a common quadratic form and
+# Dickson invariant 0.
 RECOG.ClassicalNaturalForm := function(ri,classical,type)
   local d,f,q,form,gens,changed,i,lambda,std,m,q0,gcd,size,eps;
   d := ri!.dimension;
@@ -439,6 +496,12 @@ RECOG.ClassicalNaturalForm := function(ri,classical,type)
       form := rec( gram := GramMatrix(First(classical.ClassicalForms,
                           F -> IsSesquilinearForm(F) and IsHermitianForm(F))),
                    frob := q0, field := f );
+  elif IsEvenInt(q) then
+      # the polar form; the quadratic form follows from the scaled
+      # generators
+      form := rec( gram := GramMatrix(First(classical.ClassicalForms,
+                          F -> IsSesquilinearForm(F) and IsSymplecticForm(F))),
+                   frob := 1, field := f );
   else
       form := rec( gram := GramMatrix(First(classical.ClassicalForms,
                           F -> IsSesquilinearForm(F) and (IsHyperbolicForm(F)
@@ -473,6 +536,12 @@ RECOG.ClassicalNaturalForm := function(ri,classical,type)
           changed := true;
       fi;
   od;
+  if type = "O" and IsEvenInt(q)
+     and RECOG.InvariantQuadraticForm(gens,form.gram,f) = fail then
+      Info(InfoRecog,2,"ClassicalNatural: the generators preserve no ",
+           "common quadratic form.");
+      return TemporaryFailure;
+  fi;
 
   Info(InfoRecog,2,"ClassicalNatural: this is P",type,"_n!");
   gens := RECOG.ClassicalNaturalGroupWithMemory(ri,gens,changed);
@@ -533,14 +602,15 @@ end;
 
 #! @BeginChunk ClassicalNatural
 #! This method recognises <M>SL(d,q)</M>, <M>SU(d,q_0)</M> with
-#! <M>q = q_0^2</M>, and for odd <M>q</M> also <M>Sp(d,q)</M> and
-#! <M>\Omega^\epsilon(d,q)</M>, constructively in their natural projective
-#! representation. Let <A>G</A> be the group generated by the matrices that
-#! represent the projective group. The method returns <K>TemporaryFailure</K>
-#! unless <Ref Func="RecogniseClassical"/> finds that <A>G</A> contains
-#! <M>SL(d,q)</M>, <M>SU(d,q_0)</M> with <M>d \geq 3</M> other than the
-#! soluble <M>SU(3,2)</M>, or, for odd <M>q</M>, <M>Sp(d,q)</M> with
-#! <M>d \geq 4</M> or <M>\Omega^\epsilon(d,q)</M> with <M>d \geq 8</M>.
+#! <M>q = q_0^2</M>, <M>\Omega^\epsilon(d,q)</M>, and for odd <M>q</M> also
+#! <M>Sp(d,q)</M>, constructively in their natural projective representation.
+#! Let <A>G</A> be the group generated by the matrices that represent the
+#! projective group. The method returns <K>TemporaryFailure</K> unless
+#! <Ref Func="RecogniseClassical"/> finds that <A>G</A> contains
+#! <M>SL(d,q)</M>, <M>Sp(d,q)</M> with <M>d \geq 4</M> and <M>q</M> odd,
+#! <M>SU(d,q_0)</M> with <M>d \geq 3</M> other than the soluble
+#! <M>SU(3,2)</M>, or <M>\Omega^\epsilon(d,q)</M> with <M>d \geq 8</M>, and
+#! <M>d</M> even if <M>q</M> is.
 #! <P/>
 #! For <M>SL(d,q)</M>, it scales each generator by a <M>d</M>-th root of the
 #! inverse of its determinant, so that the generators lie in <M>SL(d,q)</M>.
@@ -558,12 +628,13 @@ end;
 #! <M>CSp(d,q)/(Sp(d,q)Z)</M>, of order 2, by the similarity factor modulo
 #! squares; for <M>SU(d,q_0)</M> it is cyclic of order <M>\gcd(d,q_0+1)</M>,
 #! by the determinant after scaling into <M>GU(d,q_0)</M>. For
-#! <M>\Omega^\epsilon(d,q)</M> it is given by the spinor norm, for even
-#! <M>d</M> after the similarity factor modulo squares and the determinant
-#! divided by the <M>d/2</M>-th power of the similarity factor. Otherwise the
-#! method scales each generator by a scalar whose square, or for
-#! <M>SU(d,q_0)</M> whose <M>(q_0+1)</M>-th power, inverts its similarity
-#! factor on the invariant form, chosen so that the product lies in the group.
+#! <M>\Omega^\epsilon(d,q)</M> with odd <M>q</M> it is given by the spinor
+#! norm, for even <M>d</M> after the similarity factor modulo squares and the
+#! determinant divided by the <M>d/2</M>-th power of the similarity factor;
+#! for even <M>q</M>, by the Dickson invariant. Otherwise the method scales
+#! each generator by a scalar whose square, or for <M>SU(d,q_0)</M> whose
+#! <M>(q_0+1)</M>-th power, inverts its similarity factor on the invariant
+#! form, chosen so that the product lies in the group.
 #! <P/>
 #! The method follows the algorithm of <Cite Key="EHN+"/>. GoingDown restricts
 #! the group to the sum of the bodies of two stingray elements, which act
@@ -605,13 +676,14 @@ function(ri)
 
   # First check whether we are applicable:
   classical := RecogniseClassical(g);
-  # Sp(2,q) = SL(2,q) is left to the code for SL_2 below; Sp(d,q) and
-  # Omega(d,q) with q even are not supported yet
+  # Sp(2,q) = SL(2,q) is left to the code for SL_2 below; Sp(d,q) with q
+  # even is not supported yet
   if d > 2 and IsOddInt(q) and classical.isSpContained = true then
       return RECOG.ClassicalNaturalForm(ri,classical,"Sp");
   elif classical.isSUContained = true and (d >= 4 or (d = 3 and q <> 4)) then
       return RECOG.ClassicalNaturalForm(ri,classical,"SU");
-  elif classical.isOmegaContained = true and d >= 8 and IsOddInt(q) then
+  elif classical.isOmegaContained = true and d >= 8
+       and (IsOddInt(q) or IsEvenInt(d)) then
       return RECOG.ClassicalNaturalForm(ri,classical,"O");
   fi;
   if classical.isSLContained <> true then
