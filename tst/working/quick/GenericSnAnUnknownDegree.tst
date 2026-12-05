@@ -305,7 +305,9 @@ gap> for d in [11 .. 30] do
 > fi;
 > od;
 
-# Check Slp function
+# Check Slp function, from a fixed random state: the method can fail
+# with a few states, and the state here depends on all earlier test files
+gap> Reset(GlobalMersenneTwister, 1);; Reset(GlobalRandomSource, 1);;
 gap> ri := RecogNode(S11On2Sets);;
 gap> FindHomMethodsGeneric.SnAnUnknownDegree(ri);
 "Success"
