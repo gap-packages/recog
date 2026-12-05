@@ -208,9 +208,9 @@ end;
 #! chain. The GoingUp of the same paper then finds the standard generators of
 #! <M>SL(d,q)</M> in one step, from those of the <M>SL(2,q)</M> and one random
 #! element. Elements are written as straight line programs in the standard
-#! generators by row reduction, and the node becomes a leaf of size
-#! <M>|PSL(d,q)|</M>. Whenever the projective space has at most 1000 points,
-#! the method hands the group to
+#! generators by elimination, with cached words for the root elements, and the
+#! node becomes a leaf of size <M>|PSL(d,q)|</M>. Whenever the projective
+#! space has at most 1000 points, the method hands the group to
 #! <Ref Subsect="StabilizerChainProj" Style="Text"/> instead.
 #! @EndChunk
 BindRecogMethod("FindHomMethodsProjective", "ClassicalNatural",
