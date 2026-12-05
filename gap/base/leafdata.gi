@@ -15,6 +15,10 @@
 ##
 #############################################################################
 
+# Leaves without a stabiliser chain get a permutation image on the points
+# of the projective space, if there are at most this many.
+BindConstant("RECOG_MaxPointsForLeafImage", 10000);
+
 RECOG.LeafDataTypes := Immutable(
     [ "soluble", "simple", "quasisimple", "almostsimple", "unknown" ]);
 
@@ -365,26 +369,42 @@ InstallMethod( LeafData, "for a leaf whose method set no data",
   end );
 
 # A group isomorphic to the one the leaf <ri> represents, on which GAP can
-# compute a composition series, for leaves whose method set no factors.
-RECOG.GroupOfLeafForSeries := function(ri)
-  local P;
-  if IsPermGroup(Grp(ri)) then
-      return Grp(ri);
+# compute a composition series, for leaves whose method set no factors: a
+# record with the components `group` and `image`, a function mapping an
+# element of the leaf to `group`. It is stored in the node.
+RECOG.SeriesRepOfLeaf := function(ri)
+  local G, rep, orb, points;
+  if IsBound(ri!.seriesrep) then
+      return ri!.seriesrep;
   fi;
-  if not IsBound(ri!.stabilizerchain) then
-      if not ri!.projective then
-          return Grp(ri);
+
+  G := Grp(ri);
+  if IsPermGroup(G) or (not ri!.projective
+                        and not IsBound(ri!.stabilizerchain)) then
+      rep := rec( group := G, image := IdFunc );
+  elif IsBound(ri!.stabilizerchain) then
+      orb := ri!.stabilizerchain!.orb;
+      rep := rec( image := x -> ActionOnOrbit(orb, [ x ])[1] );
+      rep.group := Group(ActionOnOrbit(orb, GeneratorsOfGroup(G)));
+      if Size(rep.group) <> Size(ri) then
+          ErrorNoReturn("the first orbit of the stabiliser chain of the ",
+                        "leaf <ri> is not faithful");
       fi;
+  elif (Size(ri!.field)^ri!.dimension - 1) / (Size(ri!.field) - 1)
+       <= RECOG_MaxPointsForLeafImage then
+      points := NormedRowVectors(ri!.field^ri!.dimension);
+      rep := rec( image := x -> Permutation(x, points, OnLines) );
+      rep.group := Group(List(GeneratorsOfGroup(G), rep.image));
+  else
       ErrorNoReturn("the projective leaf <ri> has neither composition ",
                     "factors in LeafData(<ri>) nor a stabiliser chain");
   fi;
-  P := Group(ActionOnOrbit(ri!.stabilizerchain!.orb,
-                           GeneratorsOfGroup(Grp(ri))));
-  if Size(P) <> Size(ri) then
-      ErrorNoReturn("the first orbit of the stabiliser chain of the leaf ",
-                    "<ri> is not faithful");
-  fi;
-  return P;
+  ri!.seriesrep := rep;
+  return rep;
+end;
+
+RECOG.GroupOfLeafForSeries := function(ri)
+  return RECOG.SeriesRepOfLeaf(ri).group;
 end;
 
 # The composition factors of the leaf <ri>, ascending. If the leaf method

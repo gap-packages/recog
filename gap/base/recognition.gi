@@ -1093,6 +1093,10 @@ RECOG.TestGroupOptions := rec(
       # a supergroup to check
       inTests := 30,
 
+      # Number of random elements on which Height, LeafImage and Lift of the
+      # composition series are checked
+      seriesTests := 3,
+
       # if the following is set to true, then we test what happens if  SLPforElement
       # is called with elements outside the group
       tryNonGroupElements := true
@@ -1225,6 +1229,13 @@ RECOG.TestGroup := function(g,proj,size, optionlist...)
           Error("Alarm: LeafData of a leaf is wrong: ", s, "!\n");
       fi;
   od;
+
+  s := RECOG.CheckCompositionSeries(ri, options.seriesTests);
+  if s <> true then
+      Print("group := ", g, ";\n");
+      Print("proj := ", proj, ";\n");
+      Error("Alarm: the composition series is wrong: ", s, "!\n");
+  fi;
 
   if IsPermGroup(g) then
     supergroup := SymmetricGroup(LargestMovedPoint(g) + 2);
