@@ -988,8 +988,8 @@ end;
 #   by RECOG.Form_Char2NormRootAtOne for f = x + 1 and by
 #   RECOG.Form_Char2NormLift otherwise.
 RECOG.Form_NormRoot := function(F, chi, N, q0)
-  local q, one, ind, R, x, ends, squares, mods, rems, done, fe, f, e, co,
-        fs, a, z, p, M, i;
+  local q, one, ind, R, x, ends, squares, mods, rems, done, facs, fe, f, e,
+        co, fs, a, z, p, M, i;
 
   q := Size(F);
   one := One(F);
@@ -1012,7 +1012,13 @@ RECOG.Form_NormRoot := function(F, chi, N, q0)
   mods := [];
   rems := [];
   done := [];
-  for fe in Collected(Factors(R, chi)) do
+  if IsOddInt(q) then
+    # chi is squarefree
+    facs := List(RECOG.PolFactorsSquarefree(F, chi), f -> [f, 1]);
+  else
+    facs := Collected(Factors(R, chi));
+  fi;
+  for fe in facs do
     f := fe[1];
     e := fe[2];
     if f in done then

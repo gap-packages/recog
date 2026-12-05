@@ -529,6 +529,23 @@ gap> ForAll([["Sp", 4, 3], ["Sp", 4, 2], ["SU", 4, 3], ["SU", 5, 3],
 >           c -> CallFuncList(CheckKrylovVector, c));
 true
 
+# RECOG.PolFactorsSquarefree agrees with Factors
+gap> CheckFactors := function(n, q)
+>     local F, R, x, f;
+>     F := GF(q);
+>     R := PolynomialRing(F, [2]);
+>     x := IndeterminatesOfPolynomialRing(R)[1];
+>     repeat
+>       f := x^n + RandomPol(F, n - 1, 2);
+>     until DegreeOfLaurentPolynomial(Gcd(f, Derivative(f))) = 0;
+>     return Set(RECOG.PolFactorsSquarefree(F, f)) = Set(Factors(R, f));
+> end;;
+gap> ForAll([[1, 3], [2, 3], [3, 3], [7, 3], [40, 3], [9, 5], [30, 5],
+>            [25, 7], [20, 9], [12, 25], [30, 121], [8, 243], [10, 257],
+>            [6, 65537]],
+>           c -> ForAll([1 .. 5], i -> CallFuncList(CheckFactors, c)));
+true
+
 # RECOG.Form_NormRoot for N = s s^dagger with s divisible by a factor
 # f = f^dagger of chi, from SU(d,q), so that N is no unit:
 # p p^dagger = N modulo chi. Then RECOG.Form_IsotropicKrylovPolynomial for
