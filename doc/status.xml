@@ -17,13 +17,14 @@ of the issue tracker.<P/>
 
 In short: <Package>recog</Package> builds composition trees for permutation
 groups, and for matrix and projective groups over finite fields, writes group
-elements as straight line programs in nice generators, and can verify the
-tree. Most Aschbacher reductions are present. Constructive leaves exist for
-alternating and symmetric groups, for SL in its natural representation, and
-for PSL in cross characteristic. Other classical groups, exceptional groups and
-groups of Lie type in non-natural representations are only named, and then
-handled by a stabiliser chain, which works for small groups only. Composition
-series and the structural information beyond the tree are mostly missing.
+elements as straight line programs in nice generators, and can verify the tree.
+Most Aschbacher reductions are present. Constructive leaves exist for
+alternating and symmetric groups, for SL, and for odd <M>q</M> also Sp, in
+their natural representation, and for PSL in cross characteristic. Other
+classical groups, exceptional groups and groups of Lie type in non-natural
+representations are only named, and then handled by a stabiliser chain, which
+works for small groups only. Composition series and the structural information
+beyond the tree are mostly missing.
 
 <Section Label="statusinput">
 <Heading>Input types</Heading>
@@ -110,13 +111,15 @@ The reductions of matrix and projective groups follow Aschbacher's classes.
 <Row>
   <Item>C8 classical</Item>
   <Item><C>ProjDeterminant</C>, <C>ClassicalNatural</C></Item>
-  <Item>determinant only</Item>
+  <Item>partial</Item>
 </Row>
 </Table>
 
-For groups between a classical group and its normaliser, only the determinant
-is split off. The action on forms and the spinor norm are missing, so a
-normaliser of Sp, SU or Omega is not reduced to the simple group. Null
+For groups between a classical group and its normaliser,
+<Ref Subsect="ProjDeterminant" Style="Text"/> splits off the determinant, and
+<Ref Subsect="ClassicalNatural" Style="Text"/>, above its leaves for Sp, the
+similarity factor. The normalisers of SU and Omega are not reduced to the
+simple group: the action on forms and the spinor norm are missing there. Null
 subgroups other than scalars are not used.
 
 </Section>
@@ -136,10 +139,10 @@ subgroups other than scalars are not used.
 <Mark>Classical groups in natural representation</Mark>
 <Item>
   <Ref Func="RecogniseClassical"/> names SL, Sp, SU and Omega in every
-  dimension <M>d \geq 2</M>. A constructive leaf exists for SL only
-  (<Ref Subsect="ClassicalNatural" Style="Text"/>): for <M>d = 2</M>, and for
-  <M>d \geq 3</M> with more than 1000 projective points. SL with at most 1000
-  points, and all of Sp, SU and Omega go to a stabiliser chain.
+  dimension <M>d \geq 2</M>. <Ref Subsect="ClassicalNatural" Style="Text"/>
+  makes constructive leaves for SL, and for Sp with odd <M>q</M>, with more
+  than 1000 projective points, and for SL(2,q). The other groups of these
+  types, and Sp with even <M>q</M>, SU and Omega, go to a stabiliser chain.
 </Item>
 <Mark>Groups of Lie type in cross characteristic</Mark>
 <Item>
@@ -229,12 +232,12 @@ A tree gives the order of a group and constructive membership. Most of what
 In development:
 <List>
 <Item>
-  Constructive recognition of Sp, SU and Omega in natural representation, for
-  odd and even <M>q</M>.
+  Constructive recognition in natural representation of Sp for even <M>q</M>,
+  and of SU and Omega.
 </Item>
 <Item>
-  Reduction of the normalisers of classical groups by their action on forms
-  and the spinor norm.
+  Reduction of the normalisers of SU and Omega by their action on forms and the
+  spinor norm.
 </Item>
 <Item>
   Faster rewriting into the standard generators of classical groups, and
