@@ -114,6 +114,7 @@ RECOG.Omega_GoingUpPowers := {d, q} -> QuoInt(d * q^4, 3 * (q^4 - 1))
 #    rho(ep, -a_0) with beta(a, a_0) = tau(a) makes c fix A_2 pointwise.
 #    Then a shear of the dual basis in A_2^perp leaves the remainder
 #    rho(ep, y'), y' in E, so c = k rho(ep, w' - a_0 - y').
+# In characteristic 2, eps = 1, and the dual basis takes Q into account.
 # Returns a string saying why g is of no use, or a record with the
 # following components:
 #  - `u`, `z`: the Siegel transformation rho_1 = rho(u, z), u singular
@@ -122,13 +123,14 @@ RECOG.Omega_GoingUpPowers := {d, q} -> QuoInt(d * q^4, 3 * (q^4 - 1))
 #  - `basis`: a standard basis, as a matrix, whose first vector is ep and
 #    relative to which c = g rho_1 rho_2 is the standard generator v
 RECOG.Omega_GoingUpCycle := function(f, type, g, form, ep)
-  local q, d, r, m, J, Q, beta, X, rhoApply, eps, x, i, E0, K, T, w, res,
+  local q, p, d, r, m, J, Q, beta, X, rhoApply, eps, x, i, E0, K, T, w, res,
         first, lam, u, z, y, c0, D, A1, basis1, phi, t, mu, siegels,
         c1, orb, a, B, solver, f0, dual, fv, s, A, CM, M1, taus, th, sol, A2,
         GA, a0, next, sg, XX, AA, S, delta, half, sv, tau, basis, aniso,
         fvc, ws, Yv, C, Psi, ell, fp, c, fg, eqs, cheap, standard;
 
   q := Size(f);
+  p := Characteristic(f);
   d := NrRows(g);
   r := 0;
   if type = "O-" then
@@ -330,7 +332,11 @@ RECOG.Omega_GoingUpCycle := function(f, type, g, form, ep)
   dual := function(B, f0)
     local Gr;
     Gr := f0 * J * TransposedMat(f0);
-    return List([1 .. Length(f0)], j -> f0[j] - Gr[j] * B / 2);
+    if p > 2 then
+      return List([1 .. Length(f0)], j -> f0[j] - Gr[j] * B / 2);
+    fi;
+    return List([1 .. Length(f0)], j -> f0[j] + Q(f0[j]) * B[j]
+                + Sum([1 .. j - 1], i -> Gr[j][i] * B[i], Zero(f0[j])));
   end;
   fv := dual(B, f0);
   s := lam * fv;
@@ -412,8 +418,12 @@ RECOG.Omega_GoingUpCycle := function(f, type, g, form, ep)
     basis[2 * i - 1] := B[i];
     basis[2 * i] := fv[i];
   od;
-  if r > 0 then
+  if r > 0 and p = 2 then
+    aniso := RECOG.FormQuadAnisotropicBasis(form, A2, A2 * J, List(A2, Q));
+  elif r > 0 then
     aniso := RECOG.FormAnisotropicBasis(form, A2, A2 * J);
+  fi;
+  if r > 0 then
     if aniso = fail then
       return "no standard basis of A_2";
     fi;
@@ -422,6 +432,7 @@ RECOG.Omega_GoingUpCycle := function(f, type, g, form, ep)
   ConvertToMatrixRep(basis, q);
   standard := RECOG.ClassicalForm(type, d, f);
   if basis * J * TransposedMat(basis) <> standard.gram
+     or (p = 2 and List(basis, Q) <> DiagonalOfMat(standard.quad))
      or List(basis, c1)
         <> RECOG.ClassicalStandardGenerators(type, d, f).v * basis then
     return "cycle basis check failed";
@@ -465,7 +476,7 @@ end;
 #    factors
 #  - `aniso`: the parameters of the anisotropic part (types - and o)
 RECOG.Omega_GoingUpData := function(f, d, type, g, B, Bi, N, init...)
-  local q, one, zero, r, m, form, J, Q, beta, form6, J6, Q6, beta6, id,
+  local q, p, one, zero, r, m, form, J, Q, beta, form6, J6, Q6, beta6, id,
         id6, gB, K, i, top, Kinv, a, a0, co, chi, x, o, extend, S, phi,
         args, pc, k, val, vec, ppol, ep, cyc, std6, s1, s1i, rhoApply, toU,
         trans, transInv, P, c, pw, toE, rowOf, phiK, proj, rows, where, D, T,
@@ -474,6 +485,7 @@ RECOG.Omega_GoingUpData := function(f, d, type, g, B, Bi, N, init...)
         frame, findX, rhos, need, L, pr, xinv, back, pairs, fixPow, fixVal;
 
   q := Size(f);
+  p := Characteristic(f);
   one := One(f);
   zero := Zero(f);
   r := 0;
@@ -517,6 +529,8 @@ RECOG.Omega_GoingUpData := function(f, d, type, g, B, Bi, N, init...)
   chi := UnivariatePolynomial(f, co);
   if DegreeOfLaurentPolynomial(Gcd(chi, Derivative(chi))) > 0 then
     return "the characteristic polynomial has a repeated factor";
+  elif p = 2 and IsZero(Value(chi, one)) then
+    return "the characteristic polynomial has the root 1";
   fi;
   x := IndeterminateOfUnivariateRationalFunction(chi);
 
@@ -546,6 +560,9 @@ RECOG.Omega_GoingUpData := function(f, d, type, g, B, Bi, N, init...)
     args := [phi, f, chi, "O"];
   else
     args := [phi, f, chi, "O+"];
+  fi;
+  if p = 2 then
+    Add(args, zero);
   fi;
   pc := CallFuncList(RECOG.Form_IsotropicKrylovPolynomial, args);
   if pc = fail then
@@ -1213,9 +1230,13 @@ RECOG.Omega_GoingUpWords := function(f, d, type, data, F)
     w2 := [Zero(f), One(f)];
     t := rhoA(rfa, -w1);
     s := Wz(w1);
-    gh := Z(q^2);
-    alpha := gh^((q + 1) / 2);
-    zz := (gh + gh^q) / 2 * w1 + (gh - gh^q) / (2 * alpha) * w2;
+    if p = 2 then
+      zz := RECOG.OrthogonalEta(q) * w1 + w2;
+    else
+      gh := Z(q^2);
+      alpha := gh^((q + 1) / 2);
+      zz := (gh + gh^q) / 2 * w1 + (gh - gh^q) / (2 * alpha) * w2;
+    fi;
   else
     w1 := [One(f)];
     t := rhoA(rfa, -2 * w1);
@@ -1227,8 +1248,8 @@ RECOG.Omega_GoingUpWords := function(f, d, type, data, F)
 end;
 
 # The GoingUp for orthogonal groups: as RECOG.Sp_GoingUp,
-# for Omega(d,q) of type <type>, "O+", "O-" or "O", q odd, and a
-# symmetric form, with Omega^+(6,q) in place of Sp(4,q) and init.n = 6.
+# for Omega(d,q) of type <type>, "O+", "O-" or "O", and a symmetric or
+# quadratic form, with Omega^+(6,q) in place of Sp(4,q) and init.n = 6.
 # With init.form the remaining rows of init.bas span U^perp, and init.form
 # gives the form in that basis.
 RECOG.Omega_GoingUp := function(G, type, init)
