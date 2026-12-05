@@ -138,8 +138,8 @@ subgroups other than scalars are not used.
   <Ref Func="RecogniseClassical"/> names SL, Sp, SU and Omega in every
   dimension <M>d \geq 2</M>. A constructive leaf exists for SL only
   (<Ref Subsect="ClassicalNatural" Style="Text"/>): for <M>d = 2</M>, and for
-  <M>d \geq 4</M> with more than 1000 projective points. SL with at most 1000
-  points, SL(3,q), and all of Sp, SU and Omega go to a stabiliser chain.
+  <M>d \geq 3</M> with more than 1000 projective points. SL with at most 1000
+  points, and all of Sp, SU and Omega go to a stabiliser chain.
 </Item>
 <Mark>Groups of Lie type in cross characteristic</Mark>
 <Item>
@@ -230,7 +230,7 @@ In development:
 <List>
 <Item>
   Constructive recognition of Sp, SU and Omega in natural representation, for
-  odd and even <M>q</M>, and of SL(3,q).
+  odd and even <M>q</M>.
 </Item>
 <Item>
   Reduction of the normalisers of classical groups by their action on forms
