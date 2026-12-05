@@ -19,7 +19,7 @@ In short: <Package>recog</Package> builds composition trees for permutation
 groups, and for matrix and projective groups over finite fields, writes group
 elements as straight line programs in nice generators, and can verify the tree.
 Most Aschbacher reductions are present. Constructive leaves exist for
-alternating and symmetric groups, for SL, and for odd <M>q</M> also Sp and SU,
+alternating and symmetric groups, for SL and SU, and for odd <M>q</M> also Sp,
 in their natural representation, and for PSL in cross characteristic. Other
 classical groups, exceptional groups and groups of Lie type in non-natural
 representations are only named, and then handled by a stabiliser chain, which
@@ -141,10 +141,10 @@ than scalars are not used.
 <Item>
   <Ref Func="RecogniseClassical"/> names SL, Sp, SU and Omega in every
   dimension <M>d \geq 2</M>. <Ref Subsect="ClassicalNatural" Style="Text"/>
-  makes constructive leaves for SL, and for Sp and SU with odd <M>q</M>, with
-  more than 1000 projective points, and for SL(2,q) and SU(3,q) with odd
-  <M>q</M>. The other groups of these types, and Sp and SU with even <M>q</M>
-  and Omega, go to a stabiliser chain.
+  makes constructive leaves for SL and SU, and for Sp with odd <M>q</M>, with
+  more than 1000 projective points, and for SL(2,q) and SU(3,q) with
+  <M>q > 2</M>. The other groups of these types, and Sp with even <M>q</M> and
+  Omega, go to a stabiliser chain.
 </Item>
 <Mark>Groups of Lie type in cross characteristic</Mark>
 <Item>
@@ -234,8 +234,8 @@ A tree gives the order of a group and constructive membership. Most of what
 In development:
 <List>
 <Item>
-  Constructive recognition in natural representation of Sp and SU for even
-  <M>q</M>, and of Omega.
+  Constructive recognition in natural representation of Sp for even <M>q</M>,
+  and of Omega.
 </Item>
 <Item>
   Reduction of the normalisers of Omega by their action on forms and the spinor

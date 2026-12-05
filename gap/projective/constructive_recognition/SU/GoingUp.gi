@@ -452,8 +452,11 @@ RECOG.SU_GoingUpData := function(f, d, g, B, Bi, N)
     else
       continue;
     fi;
-    pw[i].L := NullspaceMat(TransposedMat([J4 * conj(P),
-                                          J4 * conj(pw[i].p)]));
+    # plain lists: a vector compressed over GF(2) cannot be divided by an
+    # element of GF(4)
+    pw[i].L := List(NullspaceMat(TransposedMat([J4 * conj(P),
+                                                J4 * conj(pw[i].p)])),
+                    PlainListCopy);
   od;
   toE := function(i, y)
     local c;
@@ -968,8 +971,9 @@ end;
 #############################################################################
 
 # Root elements of SU(<n>,q0), q = q0^2 = Size(<f>), as words in the
-# standard generators, in the record described in ../GoingUp.gi. <Y> are
-# as for RECOG.Sp_RootElements.
+# standard generators, in the record described in ../GoingUp.gi, and
+# `half`, an element of trace 1 (RECOG.FormHalf). <Y> are as for
+# RECOG.Sp_RootElements.
 # With gamma = Z(q), alpha = RECOG.UnitaryAlpha(f) and
 # gamma0 = gamma^(q0+1): conjugating Lf(alpha) = t by delta^-k gives
 # Lf(alpha gamma0^(2k)), and conjugating M1j(2, 1) = x by y^-k gives
@@ -1015,6 +1019,7 @@ RECOG.SU_RootElements := function(Y, n, f)
     torus := y,
     torusDiag := [gamma, gamma^-q0, gamma^-1, gamma^q0],
     gamma := gamma,
+    half := RECOG.FormHalf(rec( field := f, frob := q0 )),
     Lf := List([0 .. ext / 2 - 1], k -> t^(delta^-k)),
     M1j := m1j,
     See := List(m1j, w -> w^s),

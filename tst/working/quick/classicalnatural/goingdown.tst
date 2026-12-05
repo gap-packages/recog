@@ -27,7 +27,7 @@ gap> ForAll([1..10], function(i)
 true
 
 # The stingray element is candidate^exponent, and body and tail span
-# im(s-1) and ker(s-1).
+# im(s-1) and ker(s-1), for every type.
 gap> CheckStingrayPower := function(type, G)
 >     local F, D, r, s;
 >     F := DefaultFieldOfMatrixGroup(G);
@@ -44,13 +44,14 @@ gap> CheckStingrayPower := function(type, G)
 >                and IsZero(r.tail * (s - One(s)));
 >     end);
 > end;;
-gap> ForAll([["SL", SL(20, 3)], ["SL", SL(12, 2^17)], ["Sp", Sp(20, 5)]],
+gap> ForAll([["SL", SL(20, 3)], ["SL", SL(12, 2^17)], ["SU", SU(15, 2)],
+>            ["Sp", Sp(20, 5)]],
 >           c -> CallFuncList(CheckStingrayPower, c));
 true
 
 # RECOG.GoingDown returns SLPs for generators of the terminal group, SL(4,q),
-# Sp(8,q) or SU(6,q), and a basis in which their lifts are block diagonal
-# with an identity block.
+# Sp(8,q), SU(6,q) or SU(10,2), and a basis in which their lifts are block
+# diagonal with an identity block.
 gap> CheckGoingDown := function(type, d, q)
 >     local G, F, t, down, x;
 >     if type = "SL" then
@@ -74,9 +75,10 @@ gap> List([["SL", 5, 2], ["SL", 9, 3], ["SL", 20, 5], ["SL", 33, 4],
 >          ["SL", 40, 121], ["Sp", 10, 3], ["Sp", 20, 5], ["Sp", 30, 9]],
 >         args -> CallFuncList(CheckGoingDown, args));
 [ true, true, true, true, true, true, true, true ]
-gap> List([["SU", 7, 3], ["SU", 15, 5], ["SU", 20, 9]],
+gap> List([["SU", 7, 3], ["SU", 12, 4], ["SU", 15, 5], ["SU", 11, 2],
+>          ["SU", 20, 9]],
 >         args -> CallFuncList(CheckGoingDown, args));
-[ true, true, true ]
+[ true, true, true, true, true ]
 
 # The SLPs of GoingDown and FindStdGens_SL are in the generators of <G>
 # also when they carry words in other memory generators

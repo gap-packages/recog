@@ -24,6 +24,8 @@ gap> CheckFindStdGensSU4 := function(q)
 gap> Filtered([3, 5, 7, 9, 11, 13, 25, 27, 49, 81, 121, 243],
 >             q -> not CheckFindStdGensSU4(q));
 [  ]
+gap> Filtered([4, 8, 16, 32, 64, 256], q -> not CheckFindStdGensSU4(q));
+[  ]
 
 # The same for RECOG.FindStdGens_SU and SU(d,q).
 gap> CheckFindStdGens_SU := function(d, q)
@@ -63,14 +65,26 @@ gap> RECOG.CentralisingElementOfInvolution := bray;;
 
 # A proper subgroup, here a cyclic one, makes the final descent return
 # fail, on which RECOG.FindStdGens_SU restarts GoingDown
-gap> List([3], q -> RECOG.SU_FinalDescent([GeneratorsOfGroup(SU(6, q))[1]],
->                                         GF(q^2), 10));
-[ fail ]
+gap> List([3, 4], q -> RECOG.SU_FinalDescent([GeneratorsOfGroup(SU(6, q))[1]],
+>                                            GF(q^2), 10));
+[ fail, fail ]
 
 # Odd degree: SU(5,q) has no GoingDown, SU(7,q) one step to SU(6,q), and
 # the GoingUp adds the generators x, y of odd degree.
 gap> List([[5,3], [5,5], [5,9], [5,27], [7,3], [7,9], [9,5], [11,3],
 >          [13,7], [21,3]],
+>         args -> CallFuncList(CheckFindStdGens_SU, args));
+[ true, true, true, true, true, true, true, true, true, true ]
+
+# Even q0 > 2: the final descent and the base case need no involutions.
+gap> List([[4,4], [5,4], [6,4], [7,4], [8,8], [9,8], [12,16], [13,4],
+>          [6,64], [5,256]],
+>         args -> CallFuncList(CheckFindStdGens_SU, args));
+[ true, true, true, true, true, true, true, true, true, true ]
+
+# q0 = 2: GoingDown stops in degree 10, the final descent goes to SU(6,2).
+gap> List([[4,2], [5,2], [6,2], [7,2], [8,2], [9,2], [10,2], [11,2],
+>          [12,2], [15,2]],
 >         args -> CallFuncList(CheckFindStdGens_SU, args));
 [ true, true, true, true, true, true, true, true, true, true ]
 
@@ -98,7 +112,7 @@ gap> CheckForm_Rewrite := function(d, q)
 >     return ForAll(els, g -> ResultOfStraightLineProgram(
 >                                 RECOG.Form_Rewrite(W, g), std.all) = g);
 > end;;
-gap> ForAll([4 .. 9], d -> ForAll([3, 5, 9],
+gap> ForAll([4 .. 9], d -> ForAll([2, 3, 4, 5, 8, 9, 16],
 >                                   q -> CheckForm_Rewrite(d, q)));
 true
 
@@ -141,6 +155,33 @@ gap> ForAll([1 .. 5], function(i)
 >                SLPforElement(ri, Z(9)^i * x), NiceGens(ri)), x);
 > end);
 true
+gap> S := SU(6, 4)^PseudoRandom(GL(6, 16));;
+gap> ri := Leaf(RECOG.TestGroup(S, false, Size(S)));;
+gap> ri!.fhmethsel.successMethod;
+"ClassicalNatural"
+gap> ForAll([1 .. 5], function(i)
+>     local x;
+>     x := PseudoRandom(S);
+>     return IsScalarMultiple(ResultOfStraightLineProgram(
+>                SLPforElement(ri, Z(16)^i * x), NiceGens(ri)), x);
+> end);
+true
+gap> S := SU(7, 2)^PseudoRandom(GL(7, 4));;
+gap> ri := Leaf(RECOG.TestGroup(S, false, Size(S)));;
+gap> ri!.fhmethsel.successMethod;
+"ClassicalNatural"
+gap> ForAll([1 .. 5], function(i)
+>     local x;
+>     x := PseudoRandom(S);
+>     return IsScalarMultiple(ResultOfStraightLineProgram(
+>                SLPforElement(ri, Z(4)^i * x), NiceGens(ri)), x);
+> end);
+true
+gap> S := SU(12, 2)^PseudoRandom(GL(12, 4));;
+gap> Leaf(RECOG.TestGroup(S, false, Size(S)))!.fhmethsel.successMethod;
+"ClassicalNatural"
+gap> Leaf(RECOG.TestGroup(SU(4, 2), false, Size(SU(4, 2))))!.fhmethsel.successMethod;
+"StabilizerChainProj"
 gap> G := Group(List(GeneratorsOfGroup(SU(5, 3)), x -> Z(9)^(2 * Random([0 .. 3])) * x));;
 gap> Leaf(RECOG.TestGroup(G, true, Size(SU(5, 3))))!.fhmethsel.successMethod;
 "ClassicalNatural"
@@ -169,6 +210,12 @@ gap> LeafDataOfClassicalNatural(SU(3, 5), true, Size(SU(3, 5)) / 3);
 [ "PSU", "simple", "SU", [ "U3(5)" ] ]
 gap> LeafDataOfClassicalNatural(GU(4, 5), false, Size(GU(4, 5)));
 [ "PSU", "simple", "SU", [ "U4(5)" ] ]
+
+# The same for even q0
+gap> LeafDataOfClassicalNatural(SU(4, 4), true, Size(SU(4, 4)));
+[ "PSU", "simple", "SU", [ "U4(4)" ] ]
+gap> LeafDataOfClassicalNatural(SU(6, 2), true, Size(SU(6, 2)) / 3);
+[ "PSU", "simple", "SU", [ "U6(2)" ] ]
 
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);

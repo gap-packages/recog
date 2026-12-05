@@ -16,10 +16,10 @@
 #############################################################################
 
 # StandardGenerators of [EHNPR] (see ../GoingDown.gi), 'Outline of the
-# algorithm', for SU(d,q0), d >= 3 and q0 odd:
-# RECOG.FindStdGensSUBase for d <= 4, otherwise GoingDown to the terminal
-# degree, SU(6,q0) (none below it), FinalDescent to SU(4,q0), and GoingUp
-# (see GoingUp.gi).
+# algorithm', for SU(d,q0), d >= 3 (d >= 4 for q0 = 2):
+# RECOG.FindStdGensSUBase for d <= 4 and q0 <> 2, otherwise GoingDown to
+# the terminal degree, SU(6,q0) or SU(10,2) (none below it), FinalDescent
+# to SU(4,q0), and GoingUp (see GoingUp.gi).
 # <G> gets fresh memory unless its generators are their own memory slots
 # (see RECOG.GroupWithOwnMemory).
 # Returns a record with the following components:
@@ -33,15 +33,13 @@ RECOG.FindStdGens_SU := function(G)
   f := FieldOfMatrixGroup(G);
   q := Size(f);
   d := DimensionOfMatrixGroup(G);
-  if d < 3 then
-    ErrorNoReturn("RECOG.FindStdGens_SU: the degree must be at least 3");
-  fi;
-  if IsEvenInt(q) then
-    ErrorNoReturn("RECOG.FindStdGens_SU: only odd q0 is supported so far");
+  if d < 3 or (d = 3 and q = 4) then
+    ErrorNoReturn("RECOG.FindStdGens_SU: the degree must be at least 3, ",
+                  "and at least 4 for q0 = 2");
   fi;
   G := RECOG.GroupWithOwnMemory(G);
 
-  if d <= 4 then
+  if d <= 4 and q <> 4 then
     init := RECOG.FindStdGensSUBase(StripMemory(GeneratorsOfGroup(G)), f);
     return rec( slpstd := init.slp, bas := init.bas,
                 basi := init.bas^-1 );
