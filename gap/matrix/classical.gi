@@ -1192,7 +1192,7 @@ BindRecogMethod("FindHomMethodsClassical", "ClassicalForms",
 "Find the invariant forms",
 function(recognise)
     local   field,  z,  d,  i,  qq,  A,  c,  I,  t,  i0,
-            a,  l,  g,  module,  forms,  dmodule,  fmodule,  form;
+            a,  l,  g,  module,  forms,  findForm,  derived;
 
     if recognise.n > 1 then
         recognise.needForms := true;
@@ -1228,11 +1228,21 @@ function(recognise)
     fi;
 
 
-    # now try to find an invariant form
-    if recognise.maybeDual then
-        dmodule := RECOG.GeneratorsWithoutScalarsDual(recognise.grp);
-        if dmodule <> false then
-            form := RECOG.InvariantFormDual(module,dmodule);
+    # a classical group is absolutely irreducible; other groups are given up
+    if not MTX.IsAbsolutelyIrreducible(module) then
+        Info( InfoRecog_ClassicalNaming, 2,
+              "The group is not absolutely irreducible" );
+        return Success;
+    fi;
+
+    # Looks among the forms invariant under the subgroup acting on <sub> for
+    # one that the group preserves up to scalars, and records it. If
+    # <conclusive>, a kind of form without one is ruled out.
+    findForm := function(sub, conclusive)
+        local form;
+
+        if recognise.maybeDual then
+            form := RECOG.InvariantFormDual(module, sub);
             if form <> false then
                 Add( recognise.ClassicalForms,
                 BilinearFormByMatrix(form[2], field));
@@ -1240,38 +1250,51 @@ function(recognise)
                     recognise.QuadraticFormType := form[1];
                     recognise.QuadraticForm := QuadraticFormByMatrix(form[4]);
                 fi;
-                return NeverApplicable;
-            else
+                return true;
+            elif conclusive then
                 recognise.maybeDual := false;
             fi;
         fi;
-    fi;
 
-    if recognise.maybeFrobenius then
-        fmodule := RECOG.GeneratorsWithoutScalarsFrobenius(recognise.grp);
-        if fmodule <> false then
-            form := RECOG.InvariantFormFrobenius(module,fmodule);
+        if recognise.maybeFrobenius then
+            form := RECOG.InvariantFormFrobenius(module, sub);
             if form <> false then
                 Add( recognise.ClassicalForms,
                      HermitianFormByMatrix(form[2], field));
-               return NeverApplicable;
-            else
+                return true;
+            elif conclusive then
                 recognise.maybeFrobenius := false;
             fi;
         fi;
+
+        return false;
+    end;
+
+    # the given generators may leave a form invariant
+    if findForm(module, false) then
+        return NeverApplicable;
     fi;
 
-
-    # if all forms are excluded then we are finished
-    if not recognise.maybeDual and not recognise.maybeFrobenius then
-        if First(recognise.ClassicalForms,IsTrivialForm)=fail then
-            Add(recognise.ClassicalForms,
-            BilinearFormByMatrix(NullMat(d,d,field), field));
-            return NeverApplicable;
-        fi;
+    # The derived subgroup leaves invariant every form that the group
+    # preserves up to scalars. That of a classical group is absolutely
+    # irreducible, except above Omega(3,3) and Omega+(4,2), where every
+    # scalar leaves bilinear forms invariant. Other groups are given up.
+    derived := RECOG.DerivedSubgroupModule(recognise.grp);
+    if derived = false then
+        Info( InfoRecog_ClassicalNaming, 2,
+              "The derived subgroup is not absolutely irreducible" );
+        return Success;
+    fi;
+    if findForm(derived, true) then
+        return NeverApplicable;
     fi;
 
-    return TemporaryFailure;
+    # all forms are excluded
+    if First(recognise.ClassicalForms,IsTrivialForm)=fail then
+        Add(recognise.ClassicalForms,
+        BilinearFormByMatrix(NullMat(d,d,field), field));
+    fi;
+    return NeverApplicable;
 
 end);
 
