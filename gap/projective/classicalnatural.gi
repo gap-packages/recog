@@ -180,88 +180,6 @@ RECOG.DoRowOp_SL := function(m,i,j,lambda,std)
   return newnew;
 end;
 
-RECOG.DoColOp_SL := function(m,i,j,lambda,std)
-  # add lambda times i-th column to j-th column, i<>j
-  # by left-multiplying with an expression in the standard generators:
-  #   a : e_n -> e_{n-1} -> ... -> e_1 -> (-1)^(n+1) e_n
-  #   b : e_n -> e_{n-1} -> ... -> e_2 -> (-1)^n e_n and e_1 -> e_1
-  #   s : e_1 -> e_1+ * e_2, e_i -> e_i   for i > 1
-  #   t : e_2 -> e_1+ * e_2, e_i -> e_i   for i <> 2
-  # s and t are lists of length ext to span over GF(p) all the scalars
-  # in *.
-  # Note that V_i = <e_1,...,e_i>.
-  # So <s,t> is an SL_2 in the upper left corner, a is an n-cycle
-  # b is an n-1 cycle with garbage fixing the first vector
-  # This only modifies the record std collecting a straight line program.
-  local Getai,Getbj,coeffs,k,new,newnew;
-
-  Getai := function(l)
-      local pos;
-      if l < 0 then pos := std.d - l;
-               else pos := l;
-      fi;
-      if not IsBound(std.cache[1][pos]) then
-          std.cache[1][pos] := std.a^l;
-      fi;
-      return std.cache[1][pos];
-  end;
-  Getbj := function(l)
-      local pos;
-      if l < 0 then pos := std.d - l;
-               else pos := l;
-      fi;
-      if not IsBound(std.cache[2][pos]) then
-          std.cache[2][pos] := std.b^l;
-      fi;
-      return std.cache[2][pos];
-  end;
-
-  newnew := std.One;
-  coeffs := RECOG.FindFFCoeffs(std,lambda);
-  for k in [1..std.ext] do
-      if not IsZero(coeffs[k]) then
-          if IsBound(std.cache[4][k][i]) and
-             IsBound(std.cache[4][k][i][j]) then
-              new := std.cache[4][k][i][j];
-          else;
-              new := std.One;
-              if i < j then
-                  # We need to multiply from the right with the element
-                  #    a^(i-1) * b^(j-i-1) * s_k * b^-(j-i-1) * a^-(i-1)
-                  # from the right.
-                  if i > 1 then new := Getai(-(i-1)) * new; fi;
-                  if j > i+1 then new := Getbj(-(j-i-1)) * new; fi;
-                  new := std.s[k] * new;
-                  if j > i+1 then new := Getbj(j-i-1) * new; fi;
-                  if i > 1 then new := Getai(i-1) * new; fi;
-              elif i > j then
-                  # We need to multiply from the right with the element
-                  #    a^(j-1) * b^(i-j-1) * t_k * b^-(i-j-1) * a^-(j-1)
-                  # from the left.
-                  if j > 1 then new := Getai(-(j-1)) * new; fi;
-                  if i > j+1 then new := Getbj(-(i-j-1)) * new; fi;
-                  new := std.t[k] * new;
-                  if i > j+1 then new := Getbj(i-j-1) * new; fi;
-                  if j > 1 then new := Getai(j-1) * new; fi;
-              fi;
-              if not IsBound(std.cache[4][k][i]) then
-                  std.cache[4][k][i] := [];
-              fi;
-              std.cache[4][k][i][j] := new;
-          fi;
-          std.right := std.right * new^coeffs[k];
-          newnew := newnew * new^coeffs[k];
-      fi;
-  od;
-  if m <> false and not IsZero(lambda) then
-      for k in [1..Length(m)] do
-          m[k][j] := m[k][j] + m[k][i] * lambda;
-      od;
-  fi;
-
-  return newnew;
-end;
-
 RECOG.MakeSL_StdGens := function(p,ext,n,d)
   local a,b,f,i,q,s,t,x,res;
   f := GF(p,ext);
@@ -292,6 +210,25 @@ RECOG.MakeSL_StdGens := function(p,ext,n,d)
               d := d );
   res.all := Concatenation( res.s, res.t, [res.a], [res.b] );
   return res;
+end;
+
+# SLP in the standard generators of RECOG.ClassicalStandardGenerators("SL",
+# <d>, <f>) for those of RECOG.MakeSL_StdGens(p,ext,d,d), which are
+# elementary matrices and signed permutation matrices
+RECOG.SL_MakeSLStdGensFromStandard := function(d, f)
+  local ext, recog, Y, R, E, words;
+
+  ext := DegreeOverPrimeField(f);
+  recog := RECOG.MakeSL_StdGens(Characteristic(f), ext, d, d);
+  Y := GeneratorsWithMemory(ListWithIdenticalEntries(5, ()));
+  R := RECOG.SL_RootElements(Y, d, f);
+  E := {i, j, lambda} -> RECOG.SL_ElementaryMatrix(R, i, j, lambda);
+  words := Concatenation(
+      List([0 .. ext - 1], k -> E(1, 2, Z(Size(f))^k)),
+      List([0 .. ext - 1], k -> E(2, 1, Z(Size(f))^k)),
+      List([recog.a, recog.b],
+           M -> RECOG.SL_ExpressByElementary(M, E, R.one)));
+  return SLPOfElms(words);
 end;
 
 RECOG.ExpressInStd_SL2 := function(m,std)
@@ -512,12 +449,14 @@ end;
 #! small dimension, their body, and as the identity on a complement, until it
 #! reaches an <M>SL(4,q)</M>. In this it finds an <M>SL(2,q)</M> acting on a
 #! <M>2</M>-dimensional subspace as in <Cite Key="KS01" Where="3.6.3"/>, or
-#! for <M>q \in \{2,3,4,5,9\}</M> by a stabiliser chain, and then extends it
-#! step by step to standard generators of <M>SL(d,q)</M>. Elements are written
-#! as straight line programs in the standard generators by row reduction, and
-#! the node becomes a leaf of size <M>|PSL(d,q)|</M>. For <M>d = 3</M>, and
-#! whenever the projective space has at most 1000 points, the method hands the
-#! group to <Ref Subsect="StabilizerChainProj" Style="Text"/> instead.
+#! for <M>q \in \{2,3,4,5,9\}</M> by a stabiliser chain. The GoingUp of the
+#! same paper then finds the standard generators of <M>SL(d,q)</M> in one
+#! step, from those of the <M>SL(2,q)</M> and one random element. Elements are
+#! written as straight line programs in the standard generators by row
+#! reduction, and the node becomes a leaf of size <M>|PSL(d,q)|</M>. For
+#! <M>d = 3</M>, and whenever the projective space has at most 1000 points,
+#! the method hands the group to
+#! <Ref Subsect="StabilizerChainProj" Style="Text"/> instead.
 #! @EndChunk
 BindRecogMethod("FindHomMethodsProjective", "ClassicalNatural",
 "check whether it is a classical group in its natural representation",
@@ -578,7 +517,8 @@ function(ri)
       Info(InfoRecog,2,"ClassicalNatural: this is PSL_2!");
       std := RECOG.RecogniseSL2Natural(gm,f);
       ri!.comment := "PSL2";
-      Setslptonice(ri,SLPOfElms(std.all));
+      Setslptonice(ri,CompositionOfStraightLinePrograms(
+                          RECOG.SL_MakeSLStdGensFromStandard(2,f),std.slpstd));
       ri!.nicebas := std.bas;
       ri!.nicebasi := std.basi;
       ri!.fakegens := RECOG.InitSLfake(f,2);
@@ -605,7 +545,9 @@ function(ri)
           fi;
           Info(InfoRecog,2,"ClassicalNatural: this is PSL_n!");
           std := RECOG.FindStdGens_SL(gm);
-          Setslptonice(ri,std.slpstd);
+          Setslptonice(ri,CompositionOfStraightLinePrograms(
+                              RECOG.SL_MakeSLStdGensFromStandard(d,f),
+                              std.slpstd));
           ri!.nicebas := std.bas;
           ri!.nicebasi := std.basi;
           ext := DegreeOverPrimeField(f);
