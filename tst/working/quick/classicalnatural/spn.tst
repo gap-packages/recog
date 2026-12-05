@@ -27,6 +27,13 @@ gap> List([[4,3,1], [4,5,1], [6,3,1], [6,7,1], [6,3,2], [8,3,1], [12,3,1],
 >         args -> CallFuncList(CheckFindStdGens_Sp, args));
 [ true, true, true, true, true, true, true, true, true, true, true ]
 
+# For q even, d = 4 by RECOG.FindStdGensSp4Even, and the others through
+# Omega^+(6,q)
+gap> List([[4,2,1], [4,2,4], [6,2,2], [6,2,3], [8,2,1], [8,2,2], [10,2,1],
+>          [10,2,2], [12,2,1], [14,2,3], [18,2,1], [20,2,2]],
+>         args -> CallFuncList(CheckFindStdGens_Sp, args));
+[ true, true, true, true, true, true, true, true, true, true, true, true ]
+
 # The SLPs are in the generators of <G> also when they carry words in
 # other memory generators
 gap> m := GeneratorsWithMemory(GeneratorsOfGroup(Sp(10, 3)));;
@@ -51,7 +58,7 @@ gap> CheckForm_Rewrite := function(d, q)
 >     return ForAll(els, g -> ResultOfStraightLineProgram(
 >                                 RECOG.Form_Rewrite(W, g), std.all) = g);
 > end;;
-gap> ForAll([4, 6, 8, 10], d -> ForAll([3, 5, 9, 25],
+gap> ForAll([4, 6, 8, 10], d -> ForAll([3, 5, 9, 25, 2, 4, 8],
 >                                     q -> CheckForm_Rewrite(d, q)));
 true
 
@@ -75,6 +82,60 @@ gap> simil := First(List(Tuples([1, -1] * Z(3)^0, 8), DiagonalMat),
 gap> Leaf(RECOG.TestGroup(Group(Concatenation(GeneratorsOfGroup(S), [simil])),
 >                         false, 2 * Size(S)));
 "ClassicalNatural"
+
+# The same for q even
+gap> S := Sp(8, 4);;
+gap> Leaf(RECOG.TestGroup(S^PseudoRandom(GL(8, 4)), false, Size(S)));
+"ClassicalNatural"
+gap> G := Group(List(GeneratorsOfGroup(Sp(6, 4)), x -> Z(4)^Random([0 .. 2]) * x));;
+gap> Leaf(RECOG.TestGroup(G, true, Size(Sp(6, 4))));
+"ClassicalNatural"
+gap> # the naming test says "unknown" for about 1 in 150 random states
+gap> Reset(GlobalMersenneTwister, 1);; Reset(GlobalRandomSource, 1);;
+gap> S := Sp(10, 2);;
+gap> Leaf(RECOG.TestGroup(S^PseudoRandom(GL(10, 2)), false, Size(S)));
+"ClassicalNatural"
+gap> S := Sp(4, 16);;
+gap> Leaf(RECOG.TestGroup(S^PseudoRandom(GL(4, 16)), false, Size(S)));
+"ClassicalNatural"
+gap> S := Sp(4, 8);;
+gap> Leaf(RECOG.TestGroup(S^PseudoRandom(GL(4, 8)), false, Size(S)));
+"ClassicalNatural"
+gap> G := Group(List(GeneratorsOfGroup(Sp(4, 64)),
+>                     x -> Z(64)^Random([0 .. 62]) * x));;
+gap> Leaf(RECOG.TestGroup(G, true, Size(Sp(4, 64))));
+"ClassicalNatural"
+
+# The numbers of calls made by <find> on <G> of RECOG.ClassicalInvariantForm
+# in the degree of G, each a MeatAxe run, and of
+# RECOG.ClassicalInvariantFormKrylov
+gap> NrInvariantFormCalls := function(find, G)
+>     local orig, origKrylov, n;
+>     orig := RECOG.ClassicalInvariantForm;
+>     origKrylov := RECOG.ClassicalInvariantFormKrylov;
+>     n := [0, 0];
+>     RECOG.ClassicalInvariantForm := function(args...)
+>         if NrRows(args[2][1]) = DimensionOfMatrixGroup(G) then
+>             n[1] := n[1] + 1;
+>         fi;
+>         return CallFuncList(orig, args);
+>     end;
+>     RECOG.ClassicalInvariantFormKrylov := function(args...)
+>         n[2] := n[2] + 1;
+>         return CallFuncList(origKrylov, args);
+>     end;
+>     find(G);
+>     RECOG.ClassicalInvariantForm := orig;
+>     RECOG.ClassicalInvariantFormKrylov := origKrylov;
+>     return n;
+> end;;
+
+# RECOG.FindStdGens_Sp computes no form of <G> for d > 8 or q odd: the
+# GoingUp reads it off its Krylov basis, and for q even the final
+# descent needs it only on the terminal space of GoingDown
+gap> List([[10, 3], [10, 2], [6, 4]], c -> NrInvariantFormCalls(
+>         RECOG.FindStdGens_Sp, Sp(c[1], c[2])^PseudoRandom(GL(c[1], c[2]))));
+[ [ 0, 0 ], [ 0, 0 ], [ 1, 0 ] ]
 
 # LeafData of the PSp leaf names PSp(d,q); RECOG.TestGroup checks it
 # against the size
@@ -129,11 +190,29 @@ gap> KrylovCheck := function(type, G)
 >     return [IsMultiple(good), bad = fail or IsMultiple(bad)];
 > end;;
 gap> Reset(GlobalMersenneTwister, 1);; Reset(GlobalRandomSource, 1);;
-gap> List([["SU", SU(11, 3)], ["O-", Omega(-1, 20, 2)],
->          ["O", Omega(0, 21, 5)]],
+gap> List([["Sp", Sp(20, 3)], ["Sp", Sp(20, 4)], ["SU", SU(11, 3)],
+>          ["O-", Omega(-1, 20, 2)], ["O", Omega(0, 21, 5)]],
 >         c -> KrylovCheck(c[1], c[2]^PseudoRandom(GL(
 >                  DimensionOfMatrixGroup(c[2]), FieldOfMatrixGroup(c[2])))));
-[ [ true, true ], [ true, true ], [ true, true ] ]
+[ [ true, true ], [ true, true ], [ true, true ], [ true, true ], 
+  [ true, true ] ]
+
+# The same for even q
+gap> LeafDataOfClassicalNatural(Sp(4, 4), true, Size(Sp(4, 4)));
+[ "PSp", "simple", "Sp", [ "S4(4)" ] ]
+gap> LeafDataOfClassicalNatural(Sp(10, 2), true, Size(Sp(10, 2)));
+[ "PSp", "simple", "Sp", [ "S10(2)" ] ]
+
+# For q even, too, the SLPs are in the generators of <G> when these carry
+# words in other memory generators
+gap> m := GeneratorsWithMemory(GeneratorsOfGroup(Sp(10, 2)));;
+gap> G := Group([m[1] * m[2], m[2]]);;
+gap> res := RECOG.FindStdGens_Sp(G);;
+gap> List(ResultOfStraightLineProgram(res.slpstd,
+>                                     StripMemory(GeneratorsOfGroup(G))),
+>         x -> res.bas * x * res.basi)
+>   = RECOG.ClassicalStandardGenerators("Sp", 10, GF(2)).all;
+true
 
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);

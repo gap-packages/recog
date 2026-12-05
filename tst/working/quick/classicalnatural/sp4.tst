@@ -33,10 +33,48 @@ gap> Filtered([[6, 3], [6, 5], [6, 9], [8, 3], [8, 7], [8, 27]],
 [  ]
 
 # A proper subgroup, here a cyclic one, makes it return fail, on which
-# the caller restarts GoingDown
+# RECOG.FindStdGens_Sp restarts GoingDown
 gap> List([3, 5], q -> RECOG.Sp_FinalDescent([GeneratorsOfGroup(Sp(8, q))[1]],
 >                                            GF(q), 10));
 [ fail, fail ]
+
+# RECOG.FindStdGensSp4Even, for q even, with the same result; q = 2 by a
+# stabiliser chain
+gap> CheckSp4Even := function(q)
+>     local f, G, gens, res, std;
+>     f := GF(q);
+>     G := Sp(4, q)^PseudoRandom(GL(4, q));
+>     gens := GeneratorsOfGroup(G);
+>     res := RECOG.FindStdGensSp4Even(gens, f);
+>     std := RECOG.ClassicalStandardGenerators("Sp", 4, f).all;
+>     return List(ResultOfStraightLineProgram(res.slp, gens),
+>                 g -> res.bas * g * res.bas^-1) = std;
+> end;;
+gap> Filtered([2, 4, 4, 8, 8, 16, 16, 32, 64, 256, 1024],
+>             q -> not CheckSp4Even(q));
+[  ]
+
+# Omega^+(4,q) = SL(2,q) x SL(2,q): RECOG.Sp4Even_TensorFactors inverts
+# RECOG.Sp4Even_TensorImage, and fails outside Omega
+gap> f := GF(16);;
+gap> A := PseudoRandom(SL(2, 16));; B := PseudoRandom(SL(2, 16));;
+gap> RECOG.Sp4Even_TensorFactors(RECOG.Sp4Even_TensorImage(A, B, f), f)
+>    = [A, B];
+true
+gap> RECOG.Sp4Even_TensorFactors(PermutationMat((3, 4), 4, f), f);
+fail
+gap> RECOG.Sp4Even_TensorFactors(NullMat(4, 4, f), f);
+fail
+gap> RECOG.Sp4Even_TensorFactors(IdentityMat(4, f){[1, 2, 3, 1]}, f);
+fail
+
+# Invalid input
+gap> RECOG.FindStdGensSp4Even(GeneratorsOfGroup(Sp(6, 4)), GF(4));
+Error, RECOG.FindStdGensSp4Even: <gens> must be 4x4 matrices
+gap> RECOG.FindStdGensSp4Even(GeneratorsOfGroup(Sp(4, 5)), GF(5));
+Error, RECOG.FindStdGensSp4Even: <f> must have even order
+gap> RECOG.FindStdGens_SpEven(GroupWithMemory(Sp(2, 4)));
+Error, RECOG.FindStdGens_SpEven: needs d >= 4, and q > 2 for d = 6
 
 #
 gap> SetInfoLevel(InfoOrb, oldInfoLevel);
