@@ -25,21 +25,26 @@ gap> Filtered([3, 5, 7, 9, 11, 13, 25, 27, 49, 81, 121, 243],
 >             q -> not CheckFindStdGensSU4(q));
 [  ]
 
-# RECOG.SU_FinalDescent returns the standard generators of an SU(4,q) on
-# the first four rows of its basis, and the identity on the others
-gap> CheckFinalDescent := function(d, q)
->     local F, G, res, gens, std;
+# The same for RECOG.FindStdGens_SU and SU(d,q).
+gap> CheckFindStdGens_SU := function(d, q)
+>     local F, G, res, gens, std, i;
 >     F := GF(q^2);
 >     G := SU(d, q)^PseudoRandom(GL(d, F));
->     res := RECOG.SU_FinalDescent(GeneratorsOfGroup(G), F, 100);
->     gens := ResultOfStraightLineProgram(res.slp, GeneratorsOfGroup(G));
->     std := List(RECOG.ClassicalStandardGenerators("SU", 4, F).all,
->                 x -> DirectSumMat(x, IdentityMat(d - 4, F)));
->     return List(gens, g -> res.bas * g * res.bas^-1) = std;
+>     res := RECOG.FindStdGens_SU(G);
+>     gens := ResultOfStraightLineProgram(res.slpstd, GeneratorsOfGroup(G));
+>     std := RECOG.ClassicalStandardGenerators("SU", d, F).all;
+>     for i in [1..Length(std)] do
+>         if gens[i]^res.basi <> std[i] then
+>             return Concatenation("SU(", String(d), ",", String(q),
+>                                  "): generator ", String(i), " is wrong");
+>         fi;
+>     od;
+>     return true;
 > end;;
-gap> Filtered([[5, 3], [6, 3], [5, 5], [6, 7], [6, 9]],
->             c -> not CallFuncList(CheckFinalDescent, c));
-[  ]
+gap> List([[6,3], [8,3], [12,3], [6,5], [8,7], [6,9], [6,13], [10,11],
+>          [6,25], [6,27], [24,3], [4,5]],
+>         args -> CallFuncList(CheckFindStdGens_SU, args));
+[ true, true, true, true, true, true, true, true, true, true, true, true ]
 
 # The first centraliser elements may generate too small a group, here
 # that of the involution; the final descent must then take new ones
@@ -57,9 +62,28 @@ true
 gap> RECOG.CentralisingElementOfInvolution := bray;;
 
 # A proper subgroup, here a cyclic one, makes the final descent return
-# fail, on which the caller restarts GoingDown
-gap> RECOG.SU_FinalDescent([GeneratorsOfGroup(SU(6, 3))[1]], GF(9), 10);
-fail
+# fail, on which RECOG.FindStdGens_SU restarts GoingDown
+gap> List([3], q -> RECOG.SU_FinalDescent([GeneratorsOfGroup(SU(6, q))[1]],
+>                                         GF(q^2), 10));
+[ fail ]
+
+# Odd degree: SU(5,q) has no GoingDown, SU(7,q) one step to SU(6,q), and
+# the GoingUp adds the generators x, y of odd degree.
+gap> List([[5,3], [5,5], [5,9], [5,27], [7,3], [7,9], [9,5], [11,3],
+>          [13,7], [21,3]],
+>         args -> CallFuncList(CheckFindStdGens_SU, args));
+[ true, true, true, true, true, true, true, true, true, true ]
+
+# The SLPs are in the generators of <G> also when they carry words in
+# other memory generators
+gap> m := GeneratorsWithMemory(GeneratorsOfGroup(SU(7, 3)));;
+gap> G := Group([m[1] * m[2], m[2]]);;
+gap> res := RECOG.FindStdGens_SU(G);;
+gap> List(ResultOfStraightLineProgram(res.slpstd,
+>                                     StripMemory(GeneratorsOfGroup(G))),
+>         x -> res.bas * x * res.basi)
+>   = RECOG.ClassicalStandardGenerators("SU", 7, GF(9)).all;
+true
 
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
