@@ -116,6 +116,23 @@ gap> ForAll([4 .. 9], d -> ForAll([2, 3, 4, 5, 8, 9, 16],
 >                                   q -> CheckForm_Rewrite(d, q)));
 true
 
+# and for a dense matrix that SLP has at most two lines per entry, whatever q
+gap> RewriteLines := function(d, q)
+>     local f, std, G, g, slp;
+>     f := GF(q^2);
+>     std := RECOG.ClassicalStandardGenerators("SU", d, f).all;
+>     G := Group(std);
+>     g := Product([1 .. 6], i -> PseudoRandom(G));
+>     slp := RECOG.Form_Rewrite(RECOG.Form_RewriteSetup("SU", d, f), g);
+>     if ResultOfStraightLineProgram(slp, std) <> g then
+>         return infinity;
+>     fi;
+>     return Length(LinesOfStraightLineProgram(slp));
+> end;;
+gap> ForAll([[30, 2], [30, 3], [30, 16], [31, 4], [31, 13]],
+>           c -> RewriteLines(c[1], c[2]) < 2 * c[1]^2);
+true
+
 # ClassicalNatural makes natural SU(d,q) a PSU leaf, also with scalars of
 # GU(d,q) on the generators, and its SLPs accept any scalar. Generators
 # with other scalars are left out: with them, RecogniseClassical often

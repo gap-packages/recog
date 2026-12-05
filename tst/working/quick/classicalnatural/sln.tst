@@ -55,6 +55,23 @@ gap> CheckSL_Rewrite := function(d, q)
 gap> ForAll([2 .. 8], d -> ForAll([2, 3, 4, 5, 9], q -> CheckSL_Rewrite(d, q)));
 true
 
+# and for a dense matrix that SLP has about two lines per entry, whatever q
+gap> RewriteLines := function(d, q)
+>     local f, std, G, g, slp;
+>     f := GF(q);
+>     std := RECOG.ClassicalStandardGenerators("SL", d, f).all;
+>     G := Group(std);
+>     g := Product([1 .. 6], i -> PseudoRandom(G));
+>     slp := RECOG.SL_Rewrite(RECOG.SL_RewriteSetup(d, f), g);
+>     if ResultOfStraightLineProgram(slp, std) <> g then
+>         return infinity;
+>     fi;
+>     return Length(LinesOfStraightLineProgram(slp));
+> end;;
+gap> ForAll([[30, 2], [30, 3], [30, 16], [30, 121], [30, 251], [30, 256],
+>            [31, 251]], c -> RewriteLines(c[1], c[2]) < 5/2 * c[1]^2);
+true
+
 # ClassicalNatural makes SL(3,q) with more than 1000 projective points a
 # PSLd leaf: for SL(3,q) and GL(3,q) as matrix and as projective groups,
 # with scalars on the generators, and with the scalars as a subgroup

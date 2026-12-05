@@ -1398,9 +1398,13 @@ RECOG.Omega_RootElements := function(Y, n, f)
     powers := rec( See := [], Sff := [], M1j := [], Mj1 := [] ),
   );
 
+  res.shift := fail;
   res.conjugator[2] := res.one;
-  for j in [3 .. n / 2] do
-    res.conjugator[j] := res.conjugator[j - 1] * v * sp^-1;
-  od;
+  if n >= 6 then
+    res.shift := v * sp^-1;
+    for j in [3 .. n / 2] do
+      res.conjugator[j] := res.conjugator[j - 1] * res.shift;
+    od;
+  fi;
   return res;
 end;

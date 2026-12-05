@@ -235,10 +235,6 @@ A tree gives the order of a group and constructive membership. Most of what
 In development:
 <List>
 <Item>
-  Faster rewriting into the standard generators of classical groups, and
-  shorter straight line programs.
-</Item>
-<Item>
   A composition series read off the tree: its subgroups, and maps to the
   factors.
 </Item>
