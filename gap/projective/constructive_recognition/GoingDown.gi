@@ -35,17 +35,25 @@ RECOG.GoingDownNaming := "needed";
 #              naming test of GoingDownStep
 #   namedDegree: GoingDownStep names the duos spanning at most this degree
 #              (see RECOG.GoingDownNaming)
-# A proper subgroup above namedDegree costs a restart of GoingDown. The
-# final descent of SL does not return fail on one, so SL names its
-# terminal duos; for q = 2 about 70% of them generate a proper subgroup of
-# SL(4,2). Above the terminal degree, of 30290 unnamed duos 29 generated a
-# proper subgroup, all for SL(n,2) and of degree 6; testing those duos for
-# irreducibility costs more than the restarts it saves.
+# A proper subgroup above namedDegree costs a restart of GoingDown: the
+# final descent of Sp returns fail on it. That of SL does not, so SL
+# names its terminal duos; for q = 2 about 70% of them generate a proper
+# subgroup of SL(4,2). The Sp final descent names the duos of its last
+# step, of degree 4. Above the terminal degree, of 30290 unnamed duos 29
+# generated a proper subgroup, all for SL(n,2) and of degree 6; testing
+# those duos for irreducibility costs more than the restarts it saves.
+# Only SL and Sp with q odd are supported so far.
 RECOG.GoingDownParameters := function(type, q)
   if type = "SL" then
     return rec( terminal := 4, minBody := 2, parity := fail,
                 hasExpectedType := H -> RecogniseClassical(H,
                                     rec(case := "linear")).isSLContained = true,
+                namedDegree := 4 );
+  fi;
+  if type = "Sp" and IsOddInt(q) then
+    return rec( terminal := 8, minBody := 4, parity := 0,
+                hasExpectedType := H -> RecogniseClassical(H,
+                                    rec(case := "symplectic")).isSpContained = true,
                 namedDegree := 4 );
   fi;
   ErrorNoReturn("RECOG.GoingDownParameters: unsupported type ", type);
