@@ -15,22 +15,38 @@
 ##  embeddings'. A standard basis is ordered
 ##  (e_1, f_1, e_2, f_2, ..., e_m, f_m, w_1, ..., w_d0), with hyperbolic
 ##  pairs (e_i, f_i) and an anisotropic part <w_1, ..., w_d0> orthogonal to
-##  them, of dimension d0 = 0, except for "SU" of odd degree (d0 = 1).
+##  them, of dimension d0 = 0, except for the orthogonal types "O-"
+##  (d0 = 2) and "O" (odd degree, d0 = 1), and "SU" of odd degree (d0 = 1);
+##  "O+" has d0 = 0.
+##
+##  For orthogonal groups, the classical group is Omega. In odd
+##  characteristic the quadratic form Q is determined by its polar form
+##  beta, Q(x) = beta(x, x)/2, and the code works with beta alone. Only
+##  odd characteristic is supported so far.
 ##
 #############################################################################
 
+# The types of orthogonal groups, by the sign of the form
+RECOG.OrthogonalTypes := ["O+", "O-", "O"];
+
 # The Gram matrix, relative to a standard basis, of the standard form of
-# type <type>, "Sp" or "SU", on GF(q)^<d>, q = Size(<f>): diag(J, ..., J,
-# J0) with J = [[0,1],[-1,0]] for "Sp" and J = [[0,1],[1,0]] otherwise,
-# and J0 the Gram matrix on the anisotropic part: [1] for "SU" of odd
-# degree.
+# type <type> on GF(q)^<d>, q = Size(<f>): diag(J, ..., J, J0) with
+# J = [[0,1],[-1,0]] for "Sp" and J = [[0,1],[1,0]] otherwise, and J0 the
+# Gram matrix on the anisotropic part: [-1/2] for "O", that is,
+# Q(w_1) = -1/4, diag(-2, 2 gamma), gamma = Z(q), for "O-", that is,
+# Q(w_1) = -1 and Q(w_2) = gamma, and [1] for "SU" of odd degree.
 RECOG.ClassicalStandardForm := function(type, d, f)
   local eps, J, m, i;
 
-  if not type in ["Sp", "SU"] then
+  if not type in Concatenation(["Sp", "SU"], RECOG.OrthogonalTypes) then
     ErrorNoReturn("RECOG.ClassicalStandardForm: unsupported type ", type);
   fi;
-  if type <> "SU" and IsOddInt(d) then
+  if type in RECOG.OrthogonalTypes and IsEvenInt(Size(f)) then
+    ErrorNoReturn("RECOG.ClassicalStandardForm: orthogonal types need odd q");
+  fi;
+  if type = "O" and IsEvenInt(d) then
+    ErrorNoReturn("RECOG.ClassicalStandardForm: <d> must be odd");
+  elif not type in ["O", "SU"] and IsOddInt(d) then
     ErrorNoReturn("RECOG.ClassicalStandardForm: <d> must be even");
   fi;
 
@@ -41,13 +57,21 @@ RECOG.ClassicalStandardForm := function(type, d, f)
     eps := One(f);
   fi;
   m := QuoInt(d, 2);
+  if type = "O-" then
+    m := m - 1;
+  fi;
   J := NullMat(d, d, f);
   for i in [1, 3 .. 2 * m - 1] do
     J[i, i + 1] := One(f);
     J[i + 1, i] := eps;
   od;
-  if type = "SU" and IsOddInt(d) then
+  if type = "O" then
+    J[d, d] := -One(f) / 2;
+  elif type = "SU" and IsOddInt(d) then
     J[d, d] := One(f);
+  elif type = "O-" then
+    J[d - 1, d - 1] := -2 * One(f);
+    J[d, d] := 2 * Z(Size(f));
   fi;
   ConvertToMatrixRep(J, f);
   return J;
@@ -59,10 +83,10 @@ end;
 # frob: frob = 1 for a bilinear form, and frob = q0 for a sesquilinear form
 # over GF(q0^2).
 # All forms here are reflexive, beta(y, x) = eps * beta(x, y)^frob with
-# eps = 1 or -1, as alternating and hermitian forms are.
+# eps = 1 or -1, as alternating, hermitian and symmetric forms are.
 
-# The standard form of type <type>, "Sp" or "SU", on GF(q)^<d>,
-# q = Size(<f>), as a form record
+# The standard form of type <type>, "Sp", "SU" or an orthogonal type, on
+# GF(q)^<d>, q = Size(<f>), as a form record
 RECOG.ClassicalForm := function(type, d, f)
   local frob;
 
@@ -72,6 +96,13 @@ RECOG.ClassicalForm := function(type, d, f)
   fi;
   return rec( gram := RECOG.ClassicalStandardForm(type, d, f),
               frob := frob, field := f );
+end;
+
+# The restriction of <form> to the span of the rows of <M>, relative to
+# them, as a form record
+RECOG.FormRestriction := function(form, M)
+  return rec( gram := RECOG.FormGram(form, M), frob := form.frob,
+              field := form.field );
 end;
 
 # The vector or matrix <v> with its entries raised to the power form.frob,
@@ -129,16 +160,17 @@ RECOG.FormGram := {form, M} ->
 
 # A hyperbolic pair [e, f], beta(e, e) = beta(f, f) = 0 and
 # beta(e, f) = 1, in the span of the rows <vecs> for <form>, an
-# alternating form, or a hermitian form in odd characteristic, where
-# dual[i] = vecs[i] * form.gram. Returns a record
+# alternating form, or a hermitian or symmetric form in odd
+# characteristic, where dual[i] = vecs[i] * form.gram. Returns a record
 # with components `e`, `f`, `eJ` = e * form.gram, `fJ` and `drop`, two
 # positions in <vecs> whose rows together with e and f span the span of
 # <vecs>, or fail if
 # the step finds no pair; it finds one if the span is non-degenerate of
-# dimension at least 2.
+# dimension at least 2, except for a symmetric form on an anisotropic
+# span, of dimension at most 2.
 RECOG.FormHyperbolicPairStep := function(form, vecs, dual)
-  local conj, x, cx, a, lam, y, yJ, cy, b, c, e, eJ, j, ce, i, drop, bJ, f,
-        fJ;
+  local conj, x, cx, a, lam, y, yJ, cy, b, c, e, eJ, j, z, zJ, s, t, k, ce,
+        i, drop, bJ, f, fJ;
 
   if Length(vecs) < 2 then
     return fail;
@@ -161,15 +193,41 @@ RECOG.FormHyperbolicPairStep := function(form, vecs, dual)
     yJ := dual[2] - lam * dual[1];
     cy := conj(y);
     b := yJ * cy;
+    c := fail;
+    if not IsZero(b) then
+      c := RootFFE(form.field, -a / b, form.frob + 1);
+    fi;
     if IsZero(b) then
       e := y;
       eJ := yJ;
       j := 2;
-    else
-      c := RootFFE(form.field, -a / b, form.frob + 1);
+    elif c <> fail then
       e := x + c * y;
       eJ := dual[1] + c * yJ;
       j := 2;
+    elif Length(vecs) < 3 then
+      return fail;
+    else
+      # <x, y> is an anisotropic plane of a symmetric form, as the norm
+      # c -> c^(frob+1) is onto for frob > 1. For z in <vecs[1], ...,
+      # vecs[3]> orthogonal to x and y, the norm of z + s x + t y is
+      # beta(z, z) + a s^2 + b t^2, and one of the s in GF(q) makes it 0
+      # for some t ([DR], Remark 8.17)
+      z := vecs[3] - (dual[3] * cx / a) * x - (dual[3] * cy / b) * y;
+      zJ := dual[3] - (dual[3] * cx / a) * dual[1] - (dual[3] * cy / b) * yJ;
+      c := zJ * conj(z);
+      s := Zero(form.field);
+      k := 0;
+      repeat
+        t := RootFFE(form.field, -(c + a * s^2) / b, 2);
+        if t = fail then
+          s := PrimitiveRoot(form.field)^k;
+          k := k + 1;
+        fi;
+      until t <> fail;
+      e := z + s * x + t * y;
+      eJ := zJ + s * dual[1] + t * yJ;
+      j := 3;
     fi;
   fi;
   ce := conj(e);
@@ -202,7 +260,8 @@ end;
 
 # A hyperbolic pair [e, f] in the span of the rows <vecs> for <form>, as
 # for RECOG.FormHyperbolicPairStep. Returns fail if the span contains none,
-# that is, if the Gram matrix of <vecs> has rank less than 2.
+# that is, if the Gram matrix of <vecs> has rank less than 2, or the span
+# modulo its radical is anisotropic.
 RECOG.FormHyperbolicPair := function(form, vecs)
   local G, heads, step;
 
@@ -219,22 +278,69 @@ RECOG.FormHyperbolicPair := function(form, vecs)
   return [step.e, step.f];
 end;
 
-# A basis (w_1) of the anisotropic span of the rows <vecs>, a line, for
-# the hermitian <form>, with beta(w_1, w_1) = 1, where
-# dual[i] = vecs[i] * form.gram; or fail if there is none. Some multiple
-# of any nonzero vector has that value, as the norm GF(q0^2) -> GF(q0) is
-# onto.
+# A basis (w_1) or (w_1, w_2) of the anisotropic span of the rows <vecs>,
+# of dimension 1 or 2, for the symmetric or hermitian <form>, with the values of
+# the standard form on the anisotropic part (see
+# RECOG.ClassicalStandardForm), where dual[i] = vecs[i] * form.gram; or
+# fail if there is none. In dimension 1 that needs -2 beta(w, w) to be a
+# square for w in <vecs>, which holds for one of the forms beta and
+# gamma*beta; in dimension 2 any anisotropic plane has such a basis.
+# For a hermitian form the anisotropic span is a line, and w_1 has
+# beta(w_1, w_1) = 1, which some multiple of any nonzero vector has, as the
+# norm GF(q0^2) -> GF(q0) is onto.
 RECOG.FormAnisotropicBasis := function(form, vecs, dual)
-  local F, s;
+  local F, x, a, y, b, s, k, t, w1, w2;
 
   F := form.field;
-  if Length(vecs) <> 1 or IsZero(dual[1] * RECOG.FormConjugate(form, vecs[1]))
-     then
+  if form.frob <> 1 then
+    if Length(vecs) <> 1 or IsZero(dual[1] * RECOG.FormConjugate(form, vecs[1]))
+       then
+      return fail;
+    fi;
+    s := RootFFE(F, 1 / (dual[1] * RECOG.FormConjugate(form, vecs[1])),
+                 form.frob + 1);
+    return [s * vecs[1]];
+  fi;
+  if not Length(vecs) in [1, 2] then
     return fail;
   fi;
-  s := RootFFE(F, 1 / (dual[1] * RECOG.FormConjugate(form, vecs[1])),
-               form.frob + 1);
-  return [s * vecs[1]];
+  x := vecs[1];
+  a := dual[1] * x;
+  if IsZero(a) then
+    return fail;
+  elif Length(vecs) = 1 then
+    s := RootFFE(F, -1 / (2 * a), 2);
+    if s = fail then
+      return fail;
+    fi;
+    return [s * x];
+  fi;
+
+  # y orthogonal to x; w_1 = s x + t y of norm a s^2 + b t^2 = -2, which
+  # one of the s in GF(q) admits, and w_2 a multiple of b t x - a s y
+  y := vecs[2] - (dual[2] * x / a) * x;
+  b := (dual[2] - (dual[2] * x / a) * dual[1]) * y;
+  if IsZero(b) then
+    return fail;
+  fi;
+  s := Zero(F);
+  k := 0;
+  repeat
+    t := RootFFE(F, (-2 - a * s^2) / b, 2);
+    if t = fail then
+      s := PrimitiveRoot(F)^k;
+      k := k + 1;
+    fi;
+  until t <> fail;
+  w1 := s * x + t * y;
+  # w_2 has norm -2 a b, and -a b is a non-square as the plane is
+  # anisotropic
+  w2 := RootFFE(F, -Z(Size(F)) / (a * b), 2);
+  if w2 = fail then
+    return fail;
+  fi;
+  w2 := w2 * (b * t * x - a * s * y);
+  return [w1, w2];
 end;
 
 # A standard basis (e_1, f_1, e_2, f_2, ..., w_1, ..., w_d0) of the span of
@@ -279,13 +385,38 @@ end;
 # Whether the nonzero <x> in GF(<q>), q odd, is a square
 RECOG.IsSquareFFE := {x, q} -> IsOne(x^((q - 1) / 2));
 
-# The form, as a form record, of type <type>, "SU", which the matrices
-# <gens> over <f> preserve, and which is unique up to a scalar:
-# g * gram * (g^frob)^T = gram for g in gens. It is hermitian.
+# The type, an element of RECOG.OrthogonalTypes, of the restriction of the
+# symmetric form <form> to the span of the rows <vecs>, which must be
+# non-degenerate: of dimension n even, it is "O+" if and only if
+# (-1)^(n/2) times the determinant of its Gram matrix is a square
+# ([LGO09], Lemma 2.3, see [EHNPR], 'GoingDown algorithm')
+RECOG.FormOrthogonalType := function(form, vecs)
+  local n, det;
+
+  n := Length(vecs);
+  if IsOddInt(n) then
+    return "O";
+  fi;
+  det := (-1)^(n / 2) * DeterminantMat(RECOG.FormGram(form, vecs));
+  if RECOG.IsSquareFFE(det, Size(form.field)) then
+    return "O+";
+  fi;
+  return "O-";
+end;
+
+# The form, as a form record, of type <type>, "SU" or an orthogonal type,
+# which the matrices <gens> over <f> preserve, and which is unique up to a
+# scalar: g * gram * (g^frob)^T = gram for g in gens. For "SU" it is
+# hermitian, and for "O" (odd degree) it is the multiple for which a
+# standard basis exists: [EHNPR], 'Classical forms and classical groups',
+# Lemma on standard bases. For even degree every multiple has one.
 RECOG.ClassicalInvariantForm := function(type, gens, f)
   local M, frob, F, Fq;
 
   M := GModuleByMats(gens, f);
+  if type in RECOG.OrthogonalTypes then
+    return RECOG.OrthogonalFormRecord(type, MTX.InvariantBilinearForm(M), f);
+  fi;
   if type <> "SU" then
     ErrorNoReturn("RECOG.ClassicalInvariantForm: unsupported type ", type);
   fi;
@@ -303,6 +434,23 @@ RECOG.ClassicalInvariantForm := function(type, gens, f)
   fi;
   ConvertToMatrixRep(F, f);
   return rec( gram := F, frob := frob, field := f );
+end;
+
+# The form record of RECOG.ClassicalInvariantForm for the orthogonal type
+# <type>, from a symmetric Gram matrix <F>
+RECOG.OrthogonalFormRecord := function(type, F, f)
+  local d, std;
+
+  ConvertToMatrixRep(F, f);
+  d := NrRows(F);
+  std := RECOG.ClassicalStandardForm(type, d, f);
+  # for d odd, det(c F) = c^d det(F) lies in the square class of c det(F)
+  if IsOddInt(d) and not RECOG.IsSquareFFE(
+         DeterminantMat(F) / DeterminantMat(std), Size(f)) then
+    F := PrimitiveRoot(f) * F;
+    ConvertToMatrixRep(F, f);
+  fi;
+  return rec( gram := F, frob := 1, field := f );
 end;
 
 # The matrix which acts as <M> on the basis vectors with indices <idx> and
@@ -332,15 +480,100 @@ RECOG.SignedCycle := function(d, f, idx, sign)
   return g;
 end;
 
+# The standard generators of Omega(<d>, q) of the orthogonal type <type>,
+# q = Size(<f>), for RECOG.ClassicalStandardGenerators, as a record
+# with the components named by RECOG.ClassicalStandardGeneratorNames. With
+# gamma = Z(q), m the number of hyperbolic pairs and sign = (-1)^(m+1):
+#  - "O+": on (e_1, f_1, e_2, f_2), s = [[0,0,0,-1],[0,0,-1,0],[0,1,0,0],
+#    [1,0,0,0]], t = [[1,0,0,-1],[0,1,0,0],[0,1,1,0],[0,0,0,1]],
+#    delta = diag(gamma, gamma^-1, gamma, gamma^-1), s' = (e_1, e_2)^-
+#    (f_1, f_2)^-, t' = [[1,0,1,0],[0,1,0,0],[0,0,1,0],[0,-1,0,1]] and
+#    delta' = diag(gamma, gamma^-1, gamma^-1, gamma)
+#  - "O-": on (e_1, f_1, w_1, w_2), s = [[0,1,0,0],[1,0,0,0],[0,0,-1,0],
+#    [0,0,0,1]], t = [[1,1,1,0],[0,1,0,0],[0,2,1,0],[0,0,0,1]] and delta =
+#    [[gamma,0,0,0],[0,gamma^-1,0,0],[0,0,A,B],[0,0,C,A]], where for a
+#    primitive element g of GF(q^2) with g^(q+1) = gamma and
+#    a = g^((q+1)/2), A = (g^(q-1) + g^(1-q))/2,
+#    B = (g^(q-1) - g^(1-q))/(2a) and C = gamma B. [LGO09], Section 3,
+#    has B and C interchanged, a misprint ([EHNPR], Definition of the
+#    field constants)
+#  - "O": on (e_1, f_1, w_1), s = [[0,1,0],[1,0,0],[0,0,-1]],
+#    t = [[1,1,2],[0,1,0],[0,1,1]] and delta = diag(gamma^2, gamma^-2, 1)
+#  - u ("O-", "O"): (e_1, e_2)^-(f_1, f_2)^-, the identity for m = 1
+#  - v: (e_1, ..., e_m)^sign (f_1, ..., f_m)^sign
+RECOG.OrthogonalStandardGenerators := function(type, d, f)
+  local q, gamma, m, sign, res, g, a, A, B, idx;
+
+  q := Size(f);
+  gamma := Z(q);
+  m := QuoInt(d, 2);
+  if type = "O-" then
+    m := m - 1;
+  fi;
+  sign := (-1)^(m + 1);
+  res := rec( v := RECOG.SignedCycle(d, f, [1, 3 .. 2 * m - 1], sign)
+                   * RECOG.SignedCycle(d, f, [2, 4 .. 2 * m], sign) );
+
+  if type = "O+" then
+    if m < 2 then
+      ErrorNoReturn("RECOG.OrthogonalStandardGenerators: \"O+\" needs ",
+                    "<d> >= 4");
+    fi;
+    res.s := RECOG.EmbedBlock(d, f, [1 .. 4],
+                 [[0, 0, 0, -1], [0, 0, -1, 0], [0, 1, 0, 0], [1, 0, 0, 0]]);
+    res.t := RECOG.EmbedBlock(d, f, [1 .. 4],
+                 [[1, 0, 0, -1], [0, 1, 0, 0], [0, 1, 1, 0], [0, 0, 0, 1]]);
+    res.delta := RECOG.EmbedBlock(d, f, [1 .. 4],
+                     DiagonalMat([gamma, gamma^-1, gamma, gamma^-1]));
+    res.("s'") := RECOG.SignedCycle(d, f, [1, 3], -1)
+                  * RECOG.SignedCycle(d, f, [2, 4], -1);
+    res.("t'") := RECOG.EmbedBlock(d, f, [1 .. 4],
+                      [[1, 0, 1, 0], [0, 1, 0, 0], [0, 0, 1, 0],
+                       [0, -1, 0, 1]]);
+    res.("delta'") := RECOG.EmbedBlock(d, f, [1 .. 4],
+                          DiagonalMat([gamma, gamma^-1, gamma^-1, gamma]));
+    return res;
+  fi;
+
+  res.u := One(res.v);
+  if m >= 2 then
+    res.u := RECOG.SignedCycle(d, f, [1, 3], -1)
+             * RECOG.SignedCycle(d, f, [2, 4], -1);
+  fi;
+  if type = "O-" then
+    idx := [1, 2, d - 1, d];
+    g := Z(q^2);
+    a := g^((q + 1) / 2);
+    A := (g^(q - 1) + g^(1 - q)) / 2;
+    B := (g^(q - 1) - g^(1 - q)) / (2 * a);
+    res.s := RECOG.EmbedBlock(d, f, idx,
+                 [[0, 1, 0, 0], [1, 0, 0, 0], [0, 0, -1, 0], [0, 0, 0, 1]]);
+    res.t := RECOG.EmbedBlock(d, f, idx,
+                 [[1, 1, 1, 0], [0, 1, 0, 0], [0, 2, 1, 0], [0, 0, 0, 1]]);
+    res.delta := RECOG.EmbedBlock(d, f, idx,
+                     [[gamma, 0, 0, 0], [0, gamma^-1, 0, 0],
+                      [0, 0, A, B], [0, 0, gamma * B, A]]);
+  else
+    idx := [1, 2, d];
+    res.s := RECOG.EmbedBlock(d, f, idx, [[0, 1, 0], [1, 0, 0], [0, 0, -1]]);
+    res.t := RECOG.EmbedBlock(d, f, idx, [[1, 1, 2], [0, 1, 0], [0, 1, 1]]);
+    res.delta := RECOG.EmbedBlock(d, f, idx,
+                     DiagonalMat([gamma^2, gamma^-2, One(f)]));
+  fi;
+  return res;
+end;
+
 # The standard generators of CL(<d>, q) of type <type> relative to the
 # standard basis of GF(q)^<d>, q = Size(<f>), with gamma = Z(q) ([EHNPR],
-# Definition of standard generators). For SL, for Sp and for SU with q
-# odd, they are those of Leedham-Green and O'Brien [LGO09], Section 3,
-# Table 1, relative to the basis order of [EHNPR], except u for SL and y,
-# which are the identity there, and for SU with q even the same matrices
-# as for q odd with alpha = 1. For SU, q = q0^2,
-# alpha = RECOG.UnitaryAlpha(f) and gamma0 = gamma^(q0+1).
-# Returns a record with the following components:
+# Definition of standard generators). For SL, for Sp, for SU with q odd,
+# and for the orthogonal types with q odd, they are those of Leedham-Green
+# and O'Brien [LGO09], Section 3, Table 1, relative to the basis order of
+# [EHNPR], except u for SL and y, which are the identity there, and for SU
+# with q even the same matrices as for q odd with alpha = 1. For SU,
+# q = q0^2, alpha = RECOG.UnitaryAlpha(f) and gamma0 = gamma^(q0+1). For
+# the orthogonal types the components are those of
+# RECOG.OrthogonalStandardGenerators and `all`; otherwise it returns a
+# record with the following components:
 #  - `s`, `t`, `delta`: [[0,1],[-1,0]], [[1,1],[0,1]] and
 #    diag(gamma, gamma^-1) on (e_1, f_1); for "SU", [[0,alpha],
 #    [alpha^-q0,0]], [[1,alpha],[0,1]] and diag(gamma0, gamma0^-1)
@@ -361,12 +594,18 @@ end;
 RECOG.ClassicalStandardGenerators := function(type, d, f)
   local gamma, m, odd, e, q0, alpha, gamma0, res, i;
 
-  if not type in ["SL", "Sp", "SU"] then
+  if not type in Concatenation(["SL", "Sp", "SU"], RECOG.OrthogonalTypes)
+     then
     ErrorNoReturn("RECOG.ClassicalStandardGenerators: unsupported type ",
                   type);
   fi;
-  if type = "Sp" and IsOddInt(d) then
+  if type in ["Sp", "O+", "O-"] and IsOddInt(d) then
     ErrorNoReturn("RECOG.ClassicalStandardGenerators: <d> must be even");
+  elif type = "O" and IsEvenInt(d) then
+    ErrorNoReturn("RECOG.ClassicalStandardGenerators: <d> must be odd");
+  elif type in RECOG.OrthogonalTypes and IsEvenInt(Size(f)) then
+    ErrorNoReturn("RECOG.ClassicalStandardGenerators: orthogonal types ",
+                  "need odd q");
   fi;
 
   gamma := Z(Size(f));
@@ -374,7 +613,9 @@ RECOG.ClassicalStandardGenerators := function(type, d, f)
   odd := [1, 3 .. 2 * m - 1];
   e := [2, 4 .. 2 * m];
 
-  if type = "SU" then
+  if type in RECOG.OrthogonalTypes then
+    res := RECOG.OrthogonalStandardGenerators(type, d, f);
+  elif type = "SU" then
     q0 := RootInt(Size(f), 2);
     alpha := RECOG.UnitaryAlpha(f);
     gamma0 := gamma^(q0 + 1);
@@ -447,6 +688,10 @@ RECOG.ClassicalStandardGeneratorNames := function(type)
     return ["s", "t", "delta", "u", "x", "v"];
   elif type = "SU" then
     return ["s", "t", "delta", "u", "v", "x", "y"];
+  elif type = "O+" then
+    return ["s", "t", "delta", "s'", "t'", "delta'", "v"];
+  elif type in ["O-", "O"] then
+    return ["s", "t", "delta", "u", "v"];
   fi;
   ErrorNoReturn("RECOG.ClassicalStandardGeneratorNames: unsupported type ",
                 type);
