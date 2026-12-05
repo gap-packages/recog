@@ -33,7 +33,8 @@ RECOG.IndexMaxSub := function( hm, grp, d )
     lastorb := fail;
     repeat
         TriangulizeMat(sub); # Find Hermite Normal Form
-        orb := Orb(grp,sub,OnSubspacesByCanonicalBasis,
+        orb := Orb(grp,sub,
+                   RECOG.OnSubspacesByCanonicalBasisOverField(hm.field),
                    rec(storenumbers := true, hashlen := NextPrimeInt(8*d)));
         Enumerate(orb,4*d);
         if not IsClosed(orb) then
