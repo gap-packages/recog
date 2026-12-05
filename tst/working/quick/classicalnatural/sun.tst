@@ -85,6 +85,91 @@ gap> List(ResultOfStraightLineProgram(res.slpstd,
 >   = RECOG.ClassicalStandardGenerators("SU", 7, GF(9)).all;
 true
 
+# RECOG.Form_Rewrite must return an SLP in the standard generators for
+# elements of the standard copy
+gap> CheckForm_Rewrite := function(d, q)
+>     local f, W, std, G, els;
+>     f := GF(q^2);
+>     W := RECOG.Form_RewriteSetup("SU", d, f);
+>     std := RECOG.ClassicalStandardGenerators("SU", d, f);
+>     G := Group(std.all);
+>     els := Concatenation(List([1 .. 4], i -> PseudoRandom(G)), std.all,
+>                          [One(G), std.delta^std.u, std.y^std.v]);
+>     return ForAll(els, g -> ResultOfStraightLineProgram(
+>                                 RECOG.Form_Rewrite(W, g), std.all) = g);
+> end;;
+gap> ForAll([4 .. 9], d -> ForAll([3, 5, 9],
+>                                   q -> CheckForm_Rewrite(d, q)));
+true
+
+# ClassicalNatural makes natural SU(d,q) a PSU leaf, also with scalars of
+# GU(d,q) on the generators, and its SLPs accept any scalar. Generators
+# with other scalars are left out: with them, RecogniseClassical often
+# misses the form, as ClassicalForms_ScalarMultipleFrobenius of Forms
+# 1.3.0 returns a wrong scalar. GU(4,5) is no leaf: scalars cannot bring
+# its determinants of order 6 to 1, so it maps onto C2 above a PSU leaf.
+gap> Leaf := function(ri)
+>     if not IsLeaf(ri) then
+>         ri := ImageRecogNode(ri);
+>     fi;
+>     return ri;
+> end;;
+gap> IsScalarMultiple := function(x, y)
+>     local pos;
+>     pos := PositionNonZero(y[1]);
+>     return x = x[1, pos] / y[1, pos] * y;
+> end;;
+gap> S := SU(6, 3)^PseudoRandom(GL(6, 9));;
+gap> ri := Leaf(RECOG.TestGroup(S, false, Size(S)));;
+gap> ri!.fhmethsel.successMethod;
+"ClassicalNatural"
+gap> ForAll([1 .. 5], function(i)
+>     local x;
+>     x := PseudoRandom(S);
+>     return IsScalarMultiple(ResultOfStraightLineProgram(
+>                SLPforElement(ri, Z(9)^i * x), NiceGens(ri)), x);
+> end);
+true
+gap> S := SU(7, 3)^PseudoRandom(GL(7, 9));;
+gap> ri := Leaf(RECOG.TestGroup(S, false, Size(S)));;
+gap> ri!.fhmethsel.successMethod;
+"ClassicalNatural"
+gap> ForAll([1 .. 5], function(i)
+>     local x;
+>     x := PseudoRandom(S);
+>     return IsScalarMultiple(ResultOfStraightLineProgram(
+>                SLPforElement(ri, Z(9)^i * x), NiceGens(ri)), x);
+> end);
+true
+gap> G := Group(List(GeneratorsOfGroup(SU(5, 3)), x -> Z(9)^(2 * Random([0 .. 3])) * x));;
+gap> Leaf(RECOG.TestGroup(G, true, Size(SU(5, 3))))!.fhmethsel.successMethod;
+"ClassicalNatural"
+gap> G := Group(List(GeneratorsOfGroup(SU(4, 5)), x -> Z(25)^(4 * Random([0 .. 5])) * x));;
+gap> Leaf(RECOG.TestGroup(G, true, Size(SU(4, 5)) / 2))!.fhmethsel.successMethod;
+"ClassicalNatural"
+gap> Leaf(RECOG.TestGroup(GU(4, 5), false, Size(GU(4, 5))))!.fhmethsel.successMethod;
+"ClassicalNatural"
+
+# LeafData of the PSU leaf names PSU(d,q); RECOG.TestGroup checks it
+# against the size
+gap> LeafDataOfClassicalNatural := function(g, proj, size)
+>     local ri, leaf, data;
+>     repeat
+>         ri := RECOG.TestGroup(g, proj, size);
+>         leaf := First(RECOG.Leaves(ri),
+>                       x -> fhmethsel(x).successMethod = "ClassicalNatural");
+>     until leaf <> fail;
+>     data := LeafData(leaf);
+>     return [ leaf!.comment, data.type, data.nicegens,
+>              List(data.factors, f -> f.name) ];
+> end;;
+gap> LeafDataOfClassicalNatural(SU(6, 3), true, Size(SU(6, 3)) / 2);
+[ "PSU", "simple", "SU", [ "U6(3)" ] ]
+gap> LeafDataOfClassicalNatural(SU(3, 5), true, Size(SU(3, 5)) / 3);
+[ "PSU", "simple", "SU", [ "U3(5)" ] ]
+gap> LeafDataOfClassicalNatural(GU(4, 5), false, Size(GU(4, 5)));
+[ "PSU", "simple", "SU", [ "U4(5)" ] ]
+
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
 gap> SetInfoLevel(InfoOrb, oldOrbInfoLevel);
