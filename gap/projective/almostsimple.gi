@@ -727,9 +727,10 @@ function(ri)
   fi;
   ri!.simplesocle := Group(soclegens);
   ri!.simplesoclepr := ProductReplacer(ri!.simplesocle);
-  # The cache of random elements starts empty: the generators from
-  # FastNormalClosure are conjugates of few elements, so their orders are
-  # no sample of the element orders that findchar needs.
+  # The cache of random elements, from which findchar takes element orders,
+  # does not start with the socle generators: they come from
+  # FastNormalClosure and are conjugates of few elements, so their orders are
+  # no sample of the element orders of the socle.
   ri!.simplesoclerand := EmptyPlist(100);
   ri!.simplesoclerando := EmptyPlist(100);
   ri!.simplesoclerandp := 0;
