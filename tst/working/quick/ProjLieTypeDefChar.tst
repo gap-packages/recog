@@ -1,6 +1,6 @@
 #@local ExteriorSquare, Constituent, InBasis, ResetRandom, MethodsInTree, ExtSq
 #@local NoStabChain
-#@local g, ri, oldInfoLevel
+#@local g, r, ri, oldInfoLevel
 gap> oldInfoLevel := InfoLevel(InfoRecog);;
 gap> SetInfoLevel(InfoRecog, 0);
 gap> ResetRandom := function(n)
@@ -117,6 +117,13 @@ gap> ForAll([5, 13], function(q)
 >   return NoStabChain(ri);
 > end);
 true
+
+# Naming returns a record for every type, O^+_8(3) included
+gap> ResetRandom(9);
+gap> g := Omega(1, 8, 3);;
+gap> r := RECOG.LieType(g, 3, Set(List([1 .. 50], i -> Order(PseudoRandom(g)))), 100);;
+gap> [r.family, r.n, r.q];
+[ "O^+", 8, 3 ]
 
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);

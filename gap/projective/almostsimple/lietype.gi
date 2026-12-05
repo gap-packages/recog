@@ -437,7 +437,7 @@ RECOG.OPlus83vsO73vsSP63 := function (G, orders, SampleSize)
     orders := temp[2];
     prob := prob[1];
     if AbsoluteValue (3/20 - prob) < AbsoluteValue (1/20 - prob) then
-        return "O^+_8(3)";
+        return RECOG.VerifyOrders("O^+", 8, 3, orders);
     else
         return RECOG.DistinguishSpO (G, 3, 3, 1, orders);
     fi;
