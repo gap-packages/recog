@@ -26,20 +26,6 @@ gap> CheckSLRoots := function(n, q)
 gap> ForAll([[2, 3], [3, 4], [4, 9], [5, 2], [6, 25], [7, 27]],
 >           c -> CheckSLRoots(c[1], c[2]) = true);
 true
-gap> CheckExpress := function(n, q)
->     local f, R, E;
->     f := GF(q);
->     R := RECOG.SL_RootElements(GeneratorsWithMemory(
->              RECOG.ClassicalStandardGenerators("SL", n, f).all), n, f);
->     E := {i, j, lambda} -> RECOG.SL_ElementaryMatrix(R, i, j, lambda);
->     return ForAll([1 .. 5], function(k)
->         local M;
->         M := PseudoRandom(SL(n, q));
->         return StripMemory(RECOG.SL_ExpressByElementary(M, E, R.one)) = M;
->     end);
-> end;;
-gap> ForAll([[2, 5], [3, 2], [5, 9]], c -> CheckExpress(c[1], c[2]));
-true
 
 # RECOG.SL_GoingUp, started from the standard generators of an
 # embedded SL(2,q), returns words for the standard generators of SL(d,q)

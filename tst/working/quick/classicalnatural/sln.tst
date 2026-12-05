@@ -37,6 +37,24 @@ gap> ForAll(Concatenation(Filtered([2 .. 32], IsPrimePowerInt),
 >           q -> CheckFindStdGens_SL(3, FactorsInt(q)[1], Length(FactorsInt(q))) = true);
 true
 
+# RECOG.SL_Rewrite must return an SLP in the standard generators for
+# elements of the standard copy, including those that fix v_1 up to a
+# scalar, which need the helper index next
+gap> CheckSL_Rewrite := function(d, q)
+>     local f, W, std, G, els;
+>     f := GF(q);
+>     W := RECOG.SL_RewriteSetup(d, f);
+>     std := RECOG.ClassicalStandardGenerators("SL", d, f).all;
+>     G := Group(std);
+>     els := Concatenation(List([1 .. 5], i -> PseudoRandom(G)), std,
+>                [One(G), DiagonalMat(Concatenation([Z(q), Z(q)^-1],
+>                                                   List([3 .. d], i -> One(f))))]);
+>     return ForAll(els,
+>                   g -> ResultOfStraightLineProgram(RECOG.SL_Rewrite(W, g), std) = g);
+> end;;
+gap> ForAll([2 .. 8], d -> ForAll([2, 3, 4, 5, 9], q -> CheckSL_Rewrite(d, q)));
+true
+
 # ClassicalNatural makes SL(3,q) with more than 1000 projective points a
 # PSLd leaf: for SL(3,q) and GL(3,q) as matrix and as projective groups,
 # with scalars on the generators, and with the scalars as a subgroup
@@ -70,6 +88,29 @@ gap> CheckLeaf_SL3 := function(q)
 gap> List([31, 32, 37, 101, 2^10, 3^7, 10007], CheckLeaf_SL3);
 [ [ "SL(3,31)_StabilizerChain" ], [ "PSLd" ], [ "PSLd" ], [ "PSLd" ], 
   [ "PSLd" ], [ "PSLd" ], [ "PSLd" ] ]
+
+# LeafData of the leaf of ClassicalNatural names PSL(d,q), also for the
+# stabiliser chain of the small case. RECOG.TestGroup checks it against the
+# size.
+gap> LeafDataOfClassicalNatural := function(g, proj, size)
+>     local ri, leaf, data;
+>     repeat
+>         ri := RECOG.TestGroup(g, proj, size);
+>         leaf := First(RECOG.Leaves(ri),
+>                       x -> fhmethsel(x).successMethod = "ClassicalNatural");
+>     until leaf <> fail;
+>     data := LeafData(leaf);
+>     return [ leaf!.comment, data.type, data.nicegens,
+>              List(data.factors, f -> f.name) ];
+> end;;
+gap> List([[2, 9], [2, 2^7], [3, 31], [3, 32], [4, 11]],
+>         c -> LeafDataOfClassicalNatural(SL(c[1], c[2]), true,
+>                  Size(SL(c[1], c[2])) / Gcd(c[1], c[2] - 1)));
+[ [ "PSL2", "simple", "SL", [ "A6" ] ], 
+  [ "PSL2", "simple", "SL", [ "L2(128)" ] ], 
+  [ "SL(3,31)_StabilizerChain", "simple", "strong", [ "L3(31)" ] ], 
+  [ "PSLd", "simple", "SL", [ "L3(32)" ] ], 
+  [ "PSLd", "simple", "SL", [ "L4(11)" ] ] ]
 
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
