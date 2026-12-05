@@ -1,0 +1,325 @@
+#############################################################################
+##
+##  This file is part of recog, a package for the GAP computer algebra system
+##  which provides a collection of methods for the constructive recognition
+##  of groups.
+##
+##  Copyright of recog belongs to its developers whose names are too numerous
+##  to list here. Please refer to the COPYRIGHT file for details.
+##
+##  SPDX-License-Identifier: GPL-3.0-or-later
+##
+##
+##  GoingDown for classical groups in their natural representation, as in
+##  Eisenbrand, Horn, Niemeyer, Praeger, Rademacher, "Constructive
+##  recognition of finite classical groups using stingray elements" (in
+##  preparation), cited as [EHNPR] below.
+##
+#############################################################################
+
+# Random selections a GoingDown step may make before GoingDown restarts
+RECOG.GoingDownRandomBound := 100;
+
+# Which duos RECOG.GoingDownStep tests by params.hasExpectedType: "all",
+# "needed" (only those spanning at most params.namedDegree), or "none"
+RECOG.GoingDownNaming := "needed";
+
+# The parameters of GoingDown for the classical type <type> over GF(<q>)
+# ([EHNPR], Section 'Outline of the algorithm', table of terminal and
+# initial degrees):
+#   terminal : degree at which GoingDown stops
+#   minBody  : smallest admissible stingray body dimension
+#   parity   : parity of all body dimensions, or fail if there is none
+#   hasExpectedType: whether a group of the active degree is the full
+#              classical group, by RecogniseClassical [NP98]; this is the
+#              naming test of GoingDownStep
+#   namedDegree: GoingDownStep names the duos spanning at most this degree
+#              (see RECOG.GoingDownNaming)
+# A proper subgroup above namedDegree costs a restart of GoingDown. The
+# final descent of SL does not return fail on one, so SL names its
+# terminal duos; for q = 2 about 70% of them generate a proper subgroup of
+# SL(4,2). Above the terminal degree, of 30290 unnamed duos 29 generated a
+# proper subgroup, all for SL(n,2) and of degree 6; testing those duos for
+# irreducibility costs more than the restarts it saves.
+RECOG.GoingDownParameters := function(type, q)
+  if type = "SL" then
+    return rec( terminal := 4, minBody := 2, parity := fail,
+                hasExpectedType := H -> RecogniseClassical(H,
+                                    rec(case := "linear")).isSLContained = true,
+                namedDegree := 4 );
+  fi;
+  ErrorNoReturn("RECOG.GoingDownParameters: unsupported type ", type);
+end;
+
+# The admissible stingray body dimensions in degree <n>:
+# minBody <= m <= min(2*ceil(log2(n)), ceil(n/2)-1), of the prescribed
+# parity ([EHNPR], Section 'GoingDown algorithm', degree window). Two such
+# bodies span a space of degree at least the terminal degree and less than
+# <n>.
+RECOG.StingrayBodyDimensions := function(n, params)
+  local D;
+  # Log2Int(2*n-1) = ceil(log2(n))
+  D := [params.minBody .. Minimum(2 * Log2Int(2 * n - 1), QuoInt(n + 1, 2) - 1)];
+  if params.parity <> fail then
+    D := Filtered(D, m -> m mod 2 = params.parity);
+  fi;
+  return D;
+end;
+
+# The test of Algorithm FindStingrayElement of [EHNPR], Section 'Stingray
+# elements', on the characteristic polynomial <chi> of h over the field
+# <F>: an irreducible factor P of <chi> of multiplicity 1 with deg(P) = m in
+# <D>, where m divides the degree of no other factor, and x^B generates
+# GF(q)[x]/<P> over GF(q) for B = p^a * lcm(q^deg(P_j)-1 : P_j <> P),
+# with p^a at least every other multiplicity. Then h^B is an
+# m-stingray element.
+# Returns fail, or a record with components `P` (monic), `B` and
+# `gamma` = x^B mod P, for the smallest m.
+RECOG.StingrayFactor := function(chi, F, D)
+  local q, p, x, factors, degrees, m, i, others, c, a, B, P, gamma;
+
+  q := Size(F);
+  p := Characteristic(F);
+  x := Indeterminate(F, IndeterminateNumberOfUnivariateRationalFunction(chi));
+  factors := Collected(Factors(PolynomialRing(F), chi));
+  degrees := List(factors, f -> Degree(f[1]));
+
+  for m in Set(D) do
+    # a second factor of degree m fails the divisibility test
+    i := Position(degrees, m);
+    if i = fail or factors[i][2] <> 1 or
+       ForAny([1 .. Length(factors)], j -> j <> i and degrees[j] mod m = 0) then
+      continue;
+    fi;
+
+    others := factors{Difference([1 .. Length(factors)], [i])};
+    c := Maximum(Concatenation([1], List(others, f -> f[2])));
+    # the least a with p^a >= c
+    a := LogInt(p * c - 1, p);
+    B := p^a * Lcm(Concatenation([1], List(others, f -> q^Degree(f[1]) - 1)));
+
+    # x^B generates GF(q^m) if it lies in no maximal subfield GF(q^(m/r));
+    # x^(q^m-1) = 1 modulo P, as P is irreducible of degree m and not x
+    P := factors[i][1] / LeadingCoefficient(factors[i][1]);
+    gamma := PowerMod(x, B mod (q^m - 1), P);
+    if ForAll(PrimeDivisors(m), r -> PowerMod(gamma, q^(m/r), P) <> gamma) then
+      return rec( P := P, B := B, gamma := gamma );
+    fi;
+  od;
+  return fail;
+end;
+
+# The stingray element s = h^B for the matrix <mat> of h, its
+# characteristic polynomial <chi> over <F>, and the result <t> of
+# RECOG.StingrayFactor, with factor P of degree m and gamma = x^B mod P.
+# s is the identity on the tail E = im P(h) and h^B = gamma(h) on the
+# body U = ker P(h) ([EHNPR], Remark 4.12). With A the matrix of h on U, in
+# the basis C = [U, E] s = diag(gamma(A), 1), so
+# s - 1 = K * (gamma(A) - 1) * U with K the first m columns of C^-1.
+# Returns a record with components `element`, and `body` and `tail`, bases
+# of im(s-1) and ker(s-1).
+RECOG.StingrayElementFromFactor := function(mat, chi, t, F)
+  local P, m, T, U, E, A, C, K;
+
+  P := t.P;
+  m := Degree(P);
+
+  T := SemiEchelonMatTransformation(Value(P, mat));
+  U := T.relations;
+  E := T.vectors;
+  ConvertToMatrixRep(U, F);
+  ConvertToMatrixRep(E, F);
+  A := List(U * mat, v -> SolutionMat(U, v));
+  ConvertToMatrixRep(A, F);
+  C := Concatenation(U, E);
+  ConvertToMatrixRep(C, F);
+  K := (C^-1){[1 .. NrRows(C)]}{[1 .. m]};
+  ConvertToMatrixRep(K, F);
+  return rec( element := One(mat) + K * ((Value(t.gamma, A) - One(A)) * U),
+              body := U, tail := E );
+end;
+
+# Algorithm FindStingrayElement of [EHNPR], Section 'Stingray elements':
+# search at most <N> random elements h of <G> for one that passes
+# RECOG.StingrayFactor, with factor P of degree m and exponent B, so that
+# s = h^B is an m-stingray element.
+# Returns either fail, or else a record with the following components:
+#  - `element`: the stingray element s, without memory
+#  - `dim`: deg(P), the dimension of its body
+#  - `remaining`: the number of random selections left
+#  - `body`, `tail`: bases of the body im(s-1) and the tail ker(s-1)
+#  - `candidate`, `exponent`: h, with memory, and B, so that s = h^B
+RECOG.FindStingrayElement := function(G, D, N)
+  local F, h, mat, chi, t, s;
+
+  F := DefaultFieldOfMatrixGroup(G);
+
+  while N > 0 do
+    h := PseudoRandom(G);
+    N := N - 1;
+    mat := StripMemory(h);
+    chi := CharacteristicPolynomial(F, F, mat);
+    t := RECOG.StingrayFactor(chi, F, D);
+    if t = fail then
+      Info(InfoRecog_ClassicalNatural, 3,
+           "    GoingDown: random element is no pre-stingray candidate");
+      continue;
+    fi;
+
+    s := RECOG.StingrayElementFromFactor(mat, chi, t, F);
+    return rec( element := s.element, dim := Degree(t.P), remaining := N,
+                body := s.body, tail := s.tail, candidate := h,
+                exponent := t.B );
+  od;
+
+  return fail;
+end;
+
+# Algorithm GoingDownStep of [EHNPR], Section 'GoingDown algorithm': find
+# stingray elements s1, s2 of <G> whose bodies W_i = im(s_i-1) and tails
+# E_i = ker(s_i-1) satisfy W1 \cap W2 = 0 and V = (W1+W2) + (E1 \cap E2)
+# (a stingray duo), such that the restrictions of s1, s2 to W1+W2
+# generate the classical group there, as far as RECOG.GoingDownNaming
+# tests it. Uses at most <N> random selections.
+# As in [EHNPR], s2 is a random conjugate s1^g, which saves the search for
+# a second stingray element. It neither restricts nor returns a form, as
+# RecogniseClassical computes the form itself, and it does not return the
+# remaining bound, as GoingDown gives every step <N>.
+# Returns either fail, or else a record with the following components:
+#  - `gens`: the restrictions of s1, s2 to W1+W2
+#  - `slp`: SLP of [s1,s2] in the generators of <G>
+#  - `basis`: a basis of W1+W2 followed by one of E1 \cap E2, as a matrix
+RECOG.GoingDownStep := function(G, params, N)
+  local n, F, D, r, g, gm, s1, s2, W, E, sum, nn, tail, C, gens;
+
+  n := DimensionOfMatrixGroup(G);
+  F := DefaultFieldOfMatrixGroup(G);
+  D := RECOG.StingrayBodyDimensions(n, params);
+
+  while N > 0 do
+    r := RECOG.FindStingrayElement(G, D, N);
+    if r = fail or r.remaining = 0 then
+      return fail;
+    fi;
+    g := PseudoRandom(G);
+    N := r.remaining - 1;
+
+    # body and tail of s1^g are those of s1 times g
+    gm := StripMemory(g);
+    s1 := r.element;
+    s2 := gm^-1 * s1 * gm;
+    W := [r.body, r.body * gm];
+    E := [r.tail, r.tail * gm];
+    sum := SumIntersectionMat(W[1], W[2])[1];
+    nn := 2 * r.dim;
+    tail := SumIntersectionMat(E[1], E[2])[2];
+    C := Concatenation(sum, tail);
+    # the dimensions do not make W1+W2 and E1 \cap E2 complementary
+    if Length(sum) <> nn or Length(tail) <> n - nn or RankMat(C) <> n then
+      Info(InfoRecog_ClassicalNatural, 3,
+           "    GoingDown: stingray elements are no stingray duo");
+      continue;
+    fi;
+
+    # W1+W2 is s_i-invariant, so its basis times s_i is a combination of it
+    gens := List([s1, s2], s -> List(sum * s, v -> SolutionMat(sum, v)));
+    Perform(gens, function(g) ConvertToMatrixRep(g, F); end);
+    if FieldOfMatrixList(gens) <> F or
+       ((RECOG.GoingDownNaming = "all" or
+         (RECOG.GoingDownNaming = "needed" and nn <= params.namedDegree))
+        and not params.hasExpectedType(Group(gens))) then
+      Info(InfoRecog_ClassicalNatural, 3,
+           "    GoingDown: naming test failed in degree ", nn);
+      continue;
+    fi;
+
+    ConvertToMatrixRep(C, F);
+    # [s1, s2] = [h^B, g^-1 * h^B * g] in [h, g]
+    return rec( gens := gens,
+                slp := CompositionOfStraightLinePrograms(
+                           StraightLineProgram([[1, r.exponent], [2, -1, 3, 1, 2, 1],
+                                                [[3, 1], [4, 1]]], 2),
+                           SLPOfElms([r.candidate, g])),
+                basis := C );
+  od;
+
+  return fail;
+end;
+
+# <G> if its generators are memory generators that are their own memory
+# slots, else a group with fresh memory on the same matrices. The SLP of an
+# element of the result is then an SLP in the generators of <G>; generators
+# that carry words in other memory generators would give SLPs in those.
+RECOG.GroupWithOwnMemory := function(G)
+  local gens, k, slp;
+
+  gens := GeneratorsOfGroup(G);
+  k := Length(gens);
+  if IsObjWithMemory(gens[1]) then
+    slp := SLPOfElms(gens);
+    if NrInputsOfStraightLineProgram(slp) = k and
+       LinesOfStraightLineProgram(slp) = [List([1 .. k], i -> [i, 1])] then
+      return G;
+    fi;
+  fi;
+  return GroupWithMemory(StripMemory(gens));
+end;
+
+# GoingDown of [EHNPR], Section 'GoingDown algorithm': apply
+# GoingDownStep to <G>, a classical group of type <type> in its natural
+# representation with generators with memory, and then to the group
+# returned, until the terminal degree is reached; restart from <G> if a
+# step uses <N> random selections without success. [EHNPR] instead shares
+# one bound among all steps and returns fail when it is used up; the
+# restart is one of the variants in its Section 'Implementation and
+# timing', and spares the callers a fail case.
+# Returns a record with the following components:
+#  - `gens`: generators of the terminal group, as matrices of the terminal
+#    degree
+#  - `slp`: SLP for them in the generators of <G>
+#  - `bas`: a matrix whose first rows span the space on which the terminal
+#    group acts, and whose other rows span its fixed space, such that
+#    bas * x * bas^-1 = DiagonalJoin(y, 1) for the elements x of the
+#    terminal group, y the corresponding matrix of the terminal degree;
+#    bas is L^-1 for the matrix L of [EHNPR]
+RECOG.GoingDown := function(G, type, N)
+  local d, F, params, H, n, bas, slp, step;
+
+  G := RECOG.GroupWithOwnMemory(G);
+  d := DimensionOfMatrixGroup(G);
+  F := DefaultFieldOfMatrixGroup(G);
+  params := RECOG.GoingDownParameters(type, Size(F));
+  if d < params.terminal then
+    ErrorNoReturn("RECOG.GoingDown: degree ", d,
+                  " is below the terminal degree ", params.terminal);
+  fi;
+  # a step draws a candidate and a conjugator; with fewer, every step fails
+  # and GoingDown restarts forever
+  if d > params.terminal and N < 2 then
+    ErrorNoReturn("RECOG.GoingDown: a step needs <N> >= 2 random selections");
+  fi;
+
+  repeat
+    H := G;
+    n := d;
+    bas := IdentityMat(d, F);
+    slp := SLPOfElms(GeneratorsOfGroup(G));
+    while n > params.terminal do
+      step := RECOG.GoingDownStep(H, params, N);
+      if step = fail then
+        Info(InfoRecog_ClassicalNatural, 2,
+             "  GoingDown: no step from degree ", n, ", restart");
+        break;
+      fi;
+      Info(InfoRecog_ClassicalNatural, 2, "  GoingDown: degree ", n, " -> ",
+           Length(step.gens[1]));
+      slp := CompositionOfStraightLinePrograms(step.slp, slp);
+      bas := Concatenation(step.basis * bas{[1..n]}, bas{[n+1..d]});
+      n := Length(step.gens[1]);
+      H := GroupWithMemory(step.gens);
+    od;
+  until n = params.terminal;
+
+  ConvertToMatrixRep(bas, F);
+  return rec( gens := StripMemory(GeneratorsOfGroup(H)), slp := slp, bas := bas );
+end;
