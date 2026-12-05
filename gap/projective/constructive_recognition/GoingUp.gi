@@ -11,7 +11,8 @@
 ##
 ##
 ##  The parts of the GoingUp for classical groups in their natural
-##  representation (see SL/GoingUp.gi and Sp_OddChar/GoingUp.gi) which
+##  representation (see SL/GoingUp.gi and the files of that name for
+##  the other types) which
 ##  the types share, and which the rewriting of SL/Rewrite.gi and
 ##  Rewrite.gi uses as well: words for root elements and their products, the eliminations for
 ##  the types with a form, and the isotropic Krylov vectors of the cycles.
@@ -199,23 +200,25 @@ end;
 
 #############################################################################
 ##
-##  Root elements and eliminations for the types with a form, so far Sp.
+##  Root elements and eliminations for the types with a form, so far Sp
+##  and SU.
 ##
 ##  Vectors are rows of coordinates relative to a standard basis
 ##  (e_1, f_1, ..., e_m, f_m), so e_i and f_i have the indices 2i-1 and 2i.
-##  beta is the form of RECOG.ClassicalStandardForm, beta(x, y) = x J y^sigma,
-##  with beta(y, x) = eps beta(x, y)^sigma; for Sp, sigma is the identity
-##  and eps = beta(f_i, e_i) = -1. For isotropic w, T(w, lambda) denotes
-##  the transvection x -> x + lambda * beta(x, w) * w, an isometry if
-##  lambda^sigma = -eps * lambda.
+##  beta is the form of RECOG.ClassicalForm, beta(x, y) = x J y^sigma, with
+##  sigma the identity for Sp and the involution c -> c^q0 of GF(q0^2) for
+##  SU, and eps = beta(f_i, e_i) is -1 for Sp and 1 for SU. For isotropic
+##  w, T(w, lambda) denotes the transvection
+##  x -> x + lambda * beta(x, w) * w, an isometry if
+##  lambda^sigma = -eps * lambda, that is, for SU if lambda has trace 0.
 ##
 ##  [EHNPR] (see GoingDown.gi) obtains words in standard generators Y for
 ##  elements of CL(n,q), such as the conjugators and transvections in
 ##  'Constructing the enlarged group', by constructive membership testing
 ##  (Costi, PhD thesis, Queen Mary, University of London, 2009). Here they
-##  are products of the root elements of RECOG.Sp_RootElements and of a
-##  torus element, found by elimination, which yields each word together
-##  with its matrix.
+##  are products of the root elements of RECOG.Sp_RootElements resp.
+##  RECOG.SU_RootElements and of a torus element, found by elimination,
+##  which yields each word together with its matrix.
 ##
 ##  The record R of root elements of CL(n,q), as words in standard
 ##  generators Y, has the following components:
@@ -613,64 +616,112 @@ end;
 
 # The coefficients of a polynomial p, lowest degree first, such that
 # e = c p(h) has beta(e, e h^j) = 0 for 0 <= j < m and beta(e, e h^m) <> 0,
-# or fail. Here h is an isometry of the alternating form
-# beta(x, y) = x J y^T of type <type>, "Sp", on W = GF(q)^n, n = 2m, over
-# <F>, q odd, with squarefree characteristic polynomial <chi>; c is a
-# cyclic vector of h, and <phi> the list of the beta(c, c h^i),
+# or fail. Here h is an isometry of the form beta(x, y) = x J y^(sigma T)
+# of type <type>, "Sp" or "SU", on W = GF(q)^n, n = 2m (also n = 2m + 1
+# for "SU"), over <F> (sigma the identity, resp. c -> c^q0 for
+# F = GF(q0^2)), q odd, with squarefree characteristic polynomial <chi>;
+# c is a cyclic vector of h, and <phi> the list of the beta(c, c h^i),
 # 0 <= i <= n, which gives n. Then e, e h, ..., e h^(m-1) span a totally
-# isotropic space.
+# isotropic space, and for SU of even degree, where det h = 1,
+# beta(e, e h^m) has trace 0.
 # With phi(a) = beta(c, c a(h)), beta(e, e h^j) = phi(N x^j) for
-# N = p p^dagger, a^dagger = a(x^-1), in A = F[x]/chi. The conditions on
-# the self-adjoint N are linear, with a one-dimensional solution space
-# <N0> in general, and RECOG.Form_NormRoot solves the norm equation
-# p p^dagger = N0, up to a scalar, in the factors of A.
+# N = p p^dagger, a^dagger = a^sigma(x^-1), in A = F[x]/chi. The
+# conditions on the self-adjoint N are linear over the fixed field of
+# sigma, with a one-dimensional solution space <N0> in general, and
+# RECOG.Form_NormRoot solves the norm equation p p^dagger = N0, up to a
+# scalar of the fixed field, in the factors of A.
 RECOG.Form_IsotropicKrylovPolynomial := function(phi, F, chi, type)
-  local n, m, ph, M, nu, a, R, x, xinv, N, p;
+  local n, m, q, q0, ph, omega, F0, coords, M, k, nu, cands, R, x, xinv,
+        a, N, p;
 
-  if type <> "Sp" or IsEvenInt(Size(F)) then
-    ErrorNoReturn("RECOG.Form_IsotropicKrylovPolynomial: only Sp with q ",
-                  "odd is supported so far");
+  if not type in ["Sp", "SU"] or IsEvenInt(Size(F)) then
+    ErrorNoReturn("RECOG.Form_IsotropicKrylovPolynomial: only Sp and SU ",
+                  "with q odd are supported so far");
   fi;
   n := Length(phi) - 1;
   m := n / 2;
+  if type = "SU" and IsOddInt(n) then
+    # the solution space has dimension 2 in general
+    m := (n - 1) / 2;
+  fi;
+  q := Size(F);
+  q0 := q;
+  if type = "SU" then
+    q0 := RootInt(q);
+  fi;
 
-  # phi(x^i), where phi(x^-i) = beta(c h^i, c) is -phi(x^i)
+  # phi(x^i), where phi(x^-i) = beta(c h^i, c) is -phi(x^i), resp.
+  # phi(x^i)^sigma for SU
   ph := function(i)
     if i >= 0 then
       return phi[i + 1];
+    elif type = "SU" then
+      return phi[1 - i]^q0;
     fi;
     return -phi[1 - i];
   end;
 
-  # N = sum_k nu_k (x^k + x^-k), 0 <= k <= m, with phi(N x^j) = 0 for
-  # 0 <= j < m; nu_m = 0, and phi(N) = 0 holds already. Row k of the
-  # system is the list of the phi(x^(k+j)) + phi(x^(j-k)), j = 1, 2, ...
-  M := List([0 .. m - 1], k -> List([1 .. m - 1],
-                                    j -> ph(k + j) + ph(j - k)));
-  nu := NullspaceMat(M);
-  if Length(nu) <> 1 then
-    return fail;
+  # N = sum_k (nu_k x^k + nu_k^sigma x^-k), 0 <= k <= m, with
+  # phi(N x^j) = 0 for 0 <= j < m, as GF(q0)-linear equations in the
+  # coordinates of the nu_k in the basis 1, omega of F over GF(q0); for Sp
+  # omega = 0, nu_m = 0, and phi(N) = 0 holds already. Row k of the system
+  # is the list of the phi(x^(k+j)) + phi(x^(j-k)), j = 0, 1, ...
+  if type = "SU" then
+    # z = a + b omega with b = (z - z^sigma) / (omega - omega^sigma)
+    omega := PrimitiveRoot(F);
+    F0 := (omega - omega^q0)^-1;
+    coords := function(z)
+      local b;
+      b := (z - z^q0) * F0;
+      return [z - b * omega, b];
+    end;
+    M := [];
+    for k in [0 .. m] do
+      for nu in [One(F), omega] do
+        Add(M, Concatenation(List([0 .. m - 1],
+                    j -> coords(nu^q0 * ph(k + j) + nu * ph(j - k)))));
+      od;
+    od;
+    cands := List(NullspaceMat(M), v -> List([0 .. m],
+                  k -> v[2 * k + 1] * One(F) + v[2 * k + 2] * omega));
+    if IsOddInt(n) then
+      cands := Concatenation(cands, List(Combinations(cands, 2), Sum));
+    fi;
+  else
+    M := List([0 .. m - 1], k -> List([1 .. m - 1],
+                                      j -> ph(k + j) + ph(j - k)));
+    cands := NullspaceMat(M);
+    if Length(cands) <> 1 then
+      return fail;
+    fi;
+    cands := [Concatenation(cands[1], [Zero(F)])];
   fi;
-  nu := Concatenation(nu[1], [Zero(F)]);
 
-  # N <> 0 with phi(N x^m) <> 0, and p with p p^dagger = N
-  a := Sum([0 .. m], k -> nu[k + 1] * (ph(k + m) + ph(m - k)));
-  if IsZero(a) then
-    return fail;
-  fi;
+  # a nu with N <> 0 and phi(N x^m) <> 0, and p with p p^dagger = N
   R := PolynomialRing(F,
                       [IndeterminateNumberOfUnivariateRationalFunction(chi)]);
   x := IndeterminatesOfPolynomialRing(R)[1];
   xinv := QuotientMod(R, One(R), x, chi);
-  # N = x^-m sum_k nu_k (x^(m+k) + x^(m-k))
-  N := Sum([0 .. m], k -> nu[k + 1] * (x^(m + k) + x^(m - k)));
-  N := (N * PowerMod(R, xinv, m, chi)) mod chi;
-  if IsZero(N) then
-    return fail;
-  fi;
-  p := RECOG.Form_NormRoot(F, chi, N, Size(F));
-  if p = fail then
-    return fail;
-  fi;
-  return CoefficientsOfUnivariatePolynomial(p);
+  for nu in cands do
+    a := Sum([0 .. m], k -> nu[k + 1]^q0 * ph(k + m)
+                            + nu[k + 1] * ph(m - k));
+    if IsZero(a) then
+      continue;
+    fi;
+
+    # N = x^-m sum_k (nu_k x^(m+k) + nu_k^sigma x^(m-k))
+    N := Sum([0 .. m], k -> nu[k + 1] * x^(m + k) + nu[k + 1]^q0 * x^(m - k));
+    N := (N * PowerMod(R, xinv, m, chi)) mod chi;
+    # for odd n, the solution space gives no unit by itself
+    if IsZero(N) or (IsOddInt(n) and type = "SU"
+                     and DegreeOfLaurentPolynomial(Gcd(R, N, chi)) > 0) then
+      continue;
+    fi;
+    p := RECOG.Form_NormRoot(F, chi, N, q0);
+    if p = fail then
+      return fail;
+    fi;
+    return CoefficientsOfUnivariatePolynomial(p);
+  od;
+  return fail;
 end;
