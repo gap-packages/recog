@@ -16,7 +16,8 @@ gap> Check := function(e, d, q)
 >     return Size(RECOG.TestGroup(G, false, Size(G))) = Size(G)
 >            and Size(RECOG.TestGroup(H, true, Size(G))) = Size(G);
 > end;;
-gap> Filtered([[1, 8, 4], [-1, 8, 8], [1, 8, 16], [-1, 8, 32],
+gap> Filtered([[-1, 4, 8], [1, 4, 16], [1, 6, 4], [-1, 6, 8], [1, 6, 32],
+>              [-1, 6, 32], [1, 8, 4], [-1, 8, 8], [1, 8, 16], [-1, 8, 32],
 >              [1, 10, 2], [-1, 10, 4], [1, 10, 32]],
 >             c -> not CallFuncList(Check, c));
 [  ]
