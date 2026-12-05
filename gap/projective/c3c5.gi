@@ -513,17 +513,13 @@ RECOG.ForceToOtherField := function(m,field)
 end;
 
 RECOG.HomDoBaseAndFieldChange := function(data,el)
-  local m;
-  m := data.t * el * data.ti;
-  return RECOG.ForceToOtherField(m,data.field);
-end;
-
-RECOG.HomDoBaseAndFieldChangeWithScalarFinding := function(data,el)
   local m,p;
   m := data.t * el * data.ti;
   p := PositionNonZeroInRow(m, 1);
-  m := (m[1,p]^-1) * m;     # this gets rid of any possible scalar
-                             # from some bigger field
+  if not m[1,p] in data.field then
+      m := (m[1,p]^-1) * m;     # this gets rid of any possible scalar
+                                 # from some bigger field
+  fi;
   return RECOG.ForceToOtherField(m,data.field);
 end;
 
@@ -745,7 +741,7 @@ function(ri)
                   # Set up an isomorphism:
                   H := GroupWithGenerators(newgens);
                   hom := GroupHomByFuncWithData(G,H,
-                           RECOG.HomDoBaseAndFieldChangeWithScalarFinding,b);
+                           RECOG.HomDoBaseAndFieldChange,b);
                   # Now report back, it is an isomorphism, because this is a
                   # projective method:
                   SetHomom(ri,hom);
