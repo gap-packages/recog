@@ -966,7 +966,11 @@ SLCR.SLSLPbb := function(data, x, d)
     fi;
     # now W acts trivially on Q
     W2 := W^(-q);
-    if not IsOne(W2) then
+    # In a projective node the group may contain scalars outside the socle;
+    # these are trivial there and need no program.
+    if IsBound(data.isone) and data.isone(W2) then
+        W := W * W2;
+    elif not IsOne(W2) then
         gcd := Gcd(q-1, d);
         i := First([1..gcd-1], n -> W2 = data.centre^n);
         if i = fail then
@@ -1829,6 +1833,7 @@ SLCR.FindHom := function(ri, G, d, q)
         genlist := List(data.gens, x -> x[1]);
         # the projective order in a projective node
         data.centreOrder := OrderFunc(ri)(StripMemory(data.centre));
+        data.isone := isone(ri);
         for y in gens do
             slp := SLCR.SLSLPbb(data, y, d);
             if slp = fail or

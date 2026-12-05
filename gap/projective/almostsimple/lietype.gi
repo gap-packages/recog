@@ -32,6 +32,8 @@ RECOG.OMppdset := function(p, o)
     return Set(primes, l->OrderMod(p,l));
 end;
 
+# On success, return rec(family := type, n := n, q := q, name := "L5(7)");
+# on failure a string starting with "RO_".
 RECOG.VerifyOrders := function (type, n, q, orders)
     local   p,  allowed,  maxprime,  r,  rq,  ii, LargestPrimeOccurs;
     LargestPrimeOccurs := function(r, orders)
@@ -183,7 +185,8 @@ RECOG.VerifyOrders := function (type, n, q, orders)
       orders := Filtered( orders, o-> ii mod o <> 0 );
   od;
   if orders = [] then
-      return Concatenation(type,String(n), "(", String(q), ")");
+      return rec(family := type, n := n, q := q,
+                 name := Concatenation(type, String(n), "(", String(q), ")"));
   else
       return  "RO_CONTRADICTION";
   fi;
@@ -434,7 +437,7 @@ RECOG.OPlus83vsO73vsSP63 := function (G, orders, SampleSize)
     orders := temp[2];
     prob := prob[1];
     if AbsoluteValue (3/20 - prob) < AbsoluteValue (1/20 - prob) then
-        return "O^+_8(3)";
+        return RECOG.VerifyOrders("O^+", 8, 3, orders);
     else
         return RECOG.DistinguishSpO (G, 3, 3, 1, orders);
     fi;
@@ -529,6 +532,7 @@ RECOG.ArtinInvariants := function (G, p, Nmr)
 end; # ArtinInvariants
 
 
+# Returns a record as RECOG.VerifyOrders does, or a string starting with "RO_".
 RECOG.LieType := function (G, p, orders, Nmr)
     local   temp,  invar,  combs,  orders2,  v1,  v2,  w,  v3,  e,  m,
             bound,  combs2;
@@ -835,12 +839,19 @@ function(ri)
     ords := Set(ri!.simplesoclerando);
     while true do   # will be left by return
         r := RECOG.LieType(ri!.simplesocle,p,ords,30+10*dim);
-        if not IsString(r) or r{[1..3]} <> "RO_" then
-            # We found something:
-            Info(InfoRecog,2,"LieTypeNonConstr: found ",r,
+        if IsRecord(r) then
+            Info(InfoRecog,2,"LieTypeNonConstr: found ",r.name,
                  ", lookup up hints...");
-            ri!.comment := r;
-            res := LookupHintForSimple(ri,G,r);
+            ri!.comment := r.name;
+            ri!.lieType := r;
+            # the black-box recognition of SL works in any representation
+            if r.family = "L" then
+                res := SLCR.FindHom(ri, G, r.n, r.q);
+                if res = Success then
+                    return Success;
+                fi;
+            fi;
+            res := LookupHintForSimple(ri,G,r.name);
             # FIXME: LookupHintForSimple is for sporadics... So why do we use it here?
             if res = Success then
                 return Success;
