@@ -512,12 +512,14 @@ RECOG.ForceToOtherField := function(m,field)
   return n;
 end;
 
-RECOG.HomDoBaseAndFieldChangeWithScalarFinding := function(data,el)
+RECOG.HomDoBaseAndFieldChange := function(data,el)
   local m,p;
   m := data.t * el * data.ti;
   p := PositionNonZeroInRow(m, 1);
-  m := (m[1,p]^-1) * m;     # this gets rid of any possible scalar
-                             # from some bigger field
+  if not m[1,p] in data.field then
+      m := (m[1,p]^-1) * m;     # this gets rid of any possible scalar
+                                 # from some bigger field
+  fi;
   return RECOG.ForceToOtherField(m,data.field);
 end;
 
@@ -559,10 +561,7 @@ function(ri)
              dim, f, dim, b.field));
         # Do base change isomorphism:
         H := GroupWithGenerators(b.newgens);
-        # An element of a projective node may carry a scalar from the
-        # larger field.
-        hom := GroupHomByFuncWithData(G,H,
-                   RECOG.HomDoBaseAndFieldChangeWithScalarFinding,b);
+        hom := GroupHomByFuncWithData(G,H,RECOG.HomDoBaseAndFieldChange,b);
         SetIsInjective(hom,true);
         SetIsSurjective(hom,true);
         # Now report back, it is an isomorphism:
@@ -742,7 +741,7 @@ function(ri)
                   # Set up an isomorphism:
                   H := GroupWithGenerators(newgens);
                   hom := GroupHomByFuncWithData(G,H,
-                           RECOG.HomDoBaseAndFieldChangeWithScalarFinding,b);
+                           RECOG.HomDoBaseAndFieldChange,b);
                   # Now report back, it is an isomorphism, because this is a
                   # projective method:
                   SetHomom(ri,hom);
