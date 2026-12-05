@@ -840,8 +840,7 @@ function(ri)
     while true do   # will be left by return
         r := RECOG.LieType(ri!.simplesocle,p,ords,30+10*dim);
         if IsRecord(r) then
-            Info(InfoRecog,2,"LieTypeNonConstr: found ",r.name,
-                 ", lookup up hints...");
+            Info(InfoRecog,2,"LieTypeNonConstr: found ",r.name);
             ri!.comment := r.name;
             ri!.lieType := r;
             # the black-box recognition of SL works in any representation
@@ -850,11 +849,6 @@ function(ri)
                 if res = Success then
                     return Success;
                 fi;
-            fi;
-            res := LookupHintForSimple(ri,G,r.name);
-            # FIXME: LookupHintForSimple is for sporadics... So why do we use it here?
-            if res = Success then
-                return Success;
             fi;
             Info(InfoRecog,2,"LieTypeNonConstr: giving up.");
             return TemporaryFailure;
