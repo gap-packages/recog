@@ -110,4 +110,32 @@ gap> ForAll([1..5], function(seed)
 > end);
 true
 gap> SLCR.SLConstructBasisQ := origConstructBasisQ;;
+
+# Sym^2 of Sp(4,5) in degree 10. Its element orders 30 and 20 name S4(5);
+# without an element of order 30 findchar sees [20, 13], which also fits
+# L4(3), and the black-box recognition of SL(4,3) takes long to fail. The
+# sample must consist of random elements of the socle, not of its
+# generators from FastNormalClosure, which are conjugates of few elements.
+gap> SymmetricSquare := function(m)
+>   local basis;
+>   basis := Filtered(Cartesian([1..Length(m)], [1..Length(m)]),
+>                     p -> p[1] <= p[2]);
+>   return List(basis, p -> List(basis, function(b)
+>     if b[1] = b[2] then
+>       return m[p[1], b[1]] * m[p[2], b[1]];
+>     fi;
+>     return m[p[1], b[1]] * m[p[2], b[2]] + m[p[1], b[2]] * m[p[2], b[1]];
+>   end));
+> end;;
+gap> G := Group(List(GeneratorsOfGroup(Sp(4,5)), SymmetricSquare));;
+gap> misses := Number([1..100], function(seed)
+>   local ri;
+>   ResetRandom(seed);
+>   ri := RecogNode(G, true);
+>   CallRecogMethod(FindHomMethodsProjective.ComputeSimpleSocle, ri);
+>   return RECOG.findchar(ri, ri!.simplesocle,
+>                         RECOG.RandElFuncSimpleSocle) <> 5;
+> end);;
+gap> misses <= 2;
+true
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
