@@ -147,6 +147,145 @@ gap> List([[1, 8, 3], [-1, 8, 3], [1, 8, 5], [1, 8, 7], [-1, 8, 9],
 [ true, true, true, true, true, true, true, true, true, true, true, true, 
   true, true, true, true, true ]
 
+# RECOG.Form_Rewrite must return an SLP in the standard generators for
+# elements of the standard copy
+gap> CheckForm_Rewrite := function(type, d, q)
+>     local f, W, std, G, els;
+>     f := GF(q);
+>     W := RECOG.Form_RewriteSetup(type, d, f);
+>     std := RECOG.ClassicalStandardGenerators(type, d, f);
+>     G := Group(std.all);
+>     els := Concatenation(List([1 .. 4], i -> PseudoRandom(G)), std.all,
+>                          [One(G), std.s^std.v, std.delta^std.all[4]]);
+>     return ForAll(els, g -> ResultOfStraightLineProgram(
+>                                 RECOG.Form_Rewrite(W, g), std.all) = g);
+> end;;
+gap> ForAll([["O+", 8, 3], ["O+", 10, 5], ["O+", 8, 9], ["O-", 8, 3],
+>            ["O-", 10, 5], ["O-", 8, 9], ["O", 9, 3], ["O", 11, 5],
+>            ["O", 9, 9]],
+>           c -> CallFuncList(CheckForm_Rewrite, c));
+true
+
+# The spinor norm is trivial on Omega, multiplicative, and trivial on -1
+# exactly if q^m = eps mod 4
+gap> FormOf := G -> rec( gram := InvariantBilinearForm(G).matrix, frob := 1,
+>                        field := FieldOfMatrixGroup(G) );;
+gap> form := FormOf(SO(1, 8, 5));;
+gap> xs := List([1 .. 10], i -> PseudoRandom(SO(1, 8, 5)));;
+gap> ForAll(GeneratorsOfGroup(Omega(1, 8, 5)), g -> RECOG.HasTrivialSpinorNorm(
+>        g, FormOf(Omega(1, 8, 5))));
+true
+gap> ForAll([1 .. 9], i -> RECOG.HasTrivialSpinorNorm(xs[i] * xs[i + 1], form)
+>        = (RECOG.HasTrivialSpinorNorm(xs[i], form)
+>           = RECOG.HasTrivialSpinorNorm(xs[i + 1], form)));
+true
+gap> List([[1, 8, 3], [-1, 8, 3], [1, 10, 3], [-1, 10, 3]], c ->
+>        RECOG.HasTrivialSpinorNorm(-IdentityMat(c[2], GF(c[3])),
+>            FormOf(Omega(c[1], c[2], c[3]))));
+[ true, false, false, true ]
+
+# Squares are those of the field of the form: -1 on a hyperbolic pair has
+# spinor norm -1, a square in GF(9), also as a matrix over GF(3)
+gap> RECOG.HasTrivialSpinorNorm(DiagonalMat([-1, -1, 1, 1, 1, 1, 1, 1] * Z(3)^0),
+>        RECOG.ClassicalForm("O+", 8, GF(9)));
+true
+
+# On all of GO the spinor norm is a homomorphism, and on the reflection in
+# v it is beta(v,v)/2 mod squares
+gap> form := FormOf(GO(9, 3));;
+gap> Refl := v -> One(form.gram)
+>        - (2 / (v * form.gram * v)) * TransposedMat([form.gram * v]) * [v];;
+gap> vs := Filtered(List([1 .. 20], i -> Random(GF(3)^9)),
+>        v -> not IsZero(v * form.gram * v));;
+gap> ForAll(vs, v -> (RECOG.SpinorNorm(Refl(v), form) = 0)
+>        = RECOG.IsSquareFFE(v * form.gram * v / 2, 3));
+true
+gap> xs := List([1 .. 10], i -> PseudoRandom(GO(9, 3)));;
+gap> ForAll([1 .. 9], i -> RECOG.SpinorNorm(xs[i] * xs[i + 1], form)
+>        = (RECOG.SpinorNorm(xs[i], form)
+>           + RECOG.SpinorNorm(xs[i + 1], form)) mod 2);
+true
+
+# ClassicalNatural makes natural Omega(d,q) a POmega leaf, also with
+# scalars on the generators, and its SLPs accept any scalar, also from a
+# larger field, and matrices over GF(9) with entries in GF(3), but no
+# element of Omega(9,9). SO(9,3) is no leaf: it is Omega(9,3) extended by
+# an element of spinor norm -1.
+gap> Leaf := function(ri)
+>     if not IsLeaf(ri) then
+>         ri := ImageRecogNode(ri);
+>     fi;
+>     return ri;
+> end;;
+gap> IsScalarMultiple := function(x, y)
+>     local pos;
+>     pos := PositionNonZero(y[1]);
+>     return x = x[1, pos] / y[1, pos] * y;
+> end;;
+gap> g := PseudoRandom(GL(9, 3));;
+gap> S := Omega(9, 3)^g;;
+gap> ri := Leaf(RECOG.TestGroup(S, false, Size(S)));;
+gap> ri!.fhmethsel.successMethod;
+"ClassicalNatural"
+gap> ForAll([1 .. 5], function(i)
+>     local x;
+>     x := PseudoRandom(S);
+>     return IsScalarMultiple(ResultOfStraightLineProgram(
+>                SLPforElement(ri, Z(9)^i * x), NiceGens(ri)), x);
+> end);
+true
+gap> SLPforElement(ri, PseudoRandom(Omega(9, 9))^g);
+fail
+gap> x := PseudoRandom(S);;
+gap> IsScalarMultiple(ResultOfStraightLineProgram(
+>        SLPforElement(ri, ImmutableMatrix(GF(9), x)), NiceGens(ri)), x);
+true
+gap> S := Omega(1, 10, 3)^PseudoRandom(GL(10, 3));;
+gap> Leaf(RECOG.TestGroup(S, false, Size(S)))!.fhmethsel.successMethod;
+"ClassicalNatural"
+gap> G := Group(List(GeneratorsOfGroup(Omega(-1, 8, 5)),
+>                    x -> Z(5)^Random([0 .. 3]) * x));;
+gap> Leaf(RECOG.TestGroup(G, true, Size(Omega(-1, 8, 5))))!.fhmethsel.successMethod;
+"ClassicalNatural"
+gap> ri := Leaf(RECOG.TestGroup(SO(9, 3), false, Size(SO(9, 3))));;
+gap> [ri!.fhmethsel.successMethod, Size(ImageRecogNode(ri)),
+>    KernelRecogNode(ri)!.fhmethsel.successMethod];
+[ "ClassicalNatural", 2, "ClassicalNatural" ]
+gap> [SLPforElement(ri, PseudoRandom(GL(9, 3))),
+>     SLPforElement(ri, PseudoRandom(GL(9, 9)))];
+[ fail, fail ]
+
+# Like the leaf, the quotient node above it accepts scalars from a larger
+# field and matrices over GF(9) with entries in GF(3)
+gap> x := PseudoRandom(SO(9, 3));;
+gap> ForAll([Z(9) * x, ImmutableMatrix(GF(9), x)], y -> IsScalarMultiple(
+>        ResultOfStraightLineProgram(SLPforElement(ri, y), NiceGens(ri)), x));
+true
+
+# In even dimension the first quotient is mu mod squares and det / mu^(d/2),
+# with kernel PSO: GO-(10,5) has elements of determinant -1, a 10th power
+# in GF(5), which ProjDeterminant misses. The spinor norm follows if -1
+# lies in Omega, as in GO+(10,5) and SO+(8,3). GO(9,3) needs the sign that
+# makes the determinant 1. RecogniseClassical is inconclusive in about one
+# run in 500, which sends the group to StabilizerChainProj; resetting the
+# random sources gives each group the same seed in every GAP version.
+gap> Split := function(ri)
+>     if IsLeaf(ri) then
+>         return ri!.fhmethsel.successMethod;
+>     fi;
+>     return [ri!.fhmethsel.successMethod, Size(ImageRecogNode(ri)),
+>             Split(KernelRecogNode(ri))];
+> end;;
+gap> for G in [GO(9, 3), GO(-1, 10, 5), GO(1, 10, 5), SO(1, 8, 3)] do
+>     Reset(GlobalMersenneTwister, 1);
+>     Reset(GlobalRandomSource, 1);
+>     Print(Split(Leaf(RECOG.TestGroup(G, false, Size(G)))), "\n");
+> od;
+[ "ClassicalNatural", 2, "ClassicalNatural" ]
+[ "ClassicalNatural", 2, "ClassicalNatural" ]
+[ "ClassicalNatural", 2, [ "ClassicalNatural", 2, "ClassicalNatural" ] ]
+[ "ClassicalNatural", 2, "ClassicalNatural" ]
+
 # The numbers of calls made by <find> on <G> of RECOG.ClassicalInvariantForm
 # in the degree of G, each a MeatAxe run, and of
 # RECOG.ClassicalInvariantFormKrylov
@@ -188,6 +327,29 @@ gap> List(ResultOfStraightLineProgram(res.slpstd,
 >         x -> res.bas * x * res.basi)
 >   = RECOG.ClassicalStandardGenerators("O+", 10, GF(3)).all;
 true
+
+# LeafData of the POmega leaf names POmega^eps(d,q); RECOG.TestGroup checks
+# it against the size
+gap> LeafDataOfClassicalNatural := function(g, proj, size)
+>     local ri, leaf, data;
+>     repeat
+>         ri := RECOG.TestGroup(g, proj, size);
+>         leaf := First(RECOG.Leaves(ri),
+>                       x -> fhmethsel(x).successMethod = "ClassicalNatural");
+>     until leaf <> fail;
+>     data := LeafData(leaf);
+>     return [ leaf!.comment, data.type, data.nicegens,
+>              List(data.factors, f -> f.name) ];
+> end;;
+gap> LeafDataOfClassicalNatural(Omega(1, 10, 3), true, Size(Omega(1, 10, 3)));
+[ "POmega+", "simple", "O+", [ "O10+(3)" ] ]
+gap> LeafDataOfClassicalNatural(Omega(-1, 8, 5), true,
+>                               Size(Omega(-1, 8, 5)));
+[ "POmega-", "simple", "O-", [ "O8-(5)" ] ]
+gap> LeafDataOfClassicalNatural(Omega(9, 3), false, Size(Omega(9, 3)));
+[ "POmega", "simple", "O", [ "O9(3)" ] ]
+gap> LeafDataOfClassicalNatural(GO(-1, 10, 5), false, Size(GO(-1, 10, 5)));
+[ "POmega-", "simple", "O-", [ "O10-(5)" ] ]
 
 #
 gap> STOP_TEST("on.tst");

@@ -173,10 +173,40 @@ RECOG.SimilarityFactor := function(g,form)
   return c;
 end;
 
-# The scalar lambda with lambda <g> in the group of type <type>, "Sp" or
-# "SU", of the form record <form>, or fail if there is none. For "Sp",
-# lambda^2 inverts the similarity factor mu. For "SU", mu lies in GF(q0),
-# lambda^(q0+1) inverts it, and lambda^d det(g) = 1.
+# The spinor norm of the isometry <g> of the symmetric bilinear form beta
+# of the form record <form>, q odd, as 0 (a square in form.field, which may
+# be larger than the field of the entries of g) or 1. It is the
+# discriminant of the Wall form chi(w(1-g), v) = beta(w, v) on the image of
+# g - 1 (D. E. Taylor, The geometry of the classical groups, 1992, (11.31)),
+# a homomorphism on the whole isometry group (op. cit., Theorem 11.50).
+# For a basis x_i(g-1) of the image, of dimension k, chi has matrix -M^T
+# with M = beta(x_i(g-1), x_j). Scaling the Gram matrix by c multiplies the
+# discriminant by c^k; on SO, k is even.
+RECOG.SpinorNorm := function(g,form)
+  local sem,k,det;
+  sem := SemiEchelonMatTransformation(g - One(g));
+  k := Length(sem.vectors);
+  if k = 0 then
+      return 0;
+  fi;
+  det := (-1)^k * DeterminantMat(sem.vectors * form.gram
+                                 * TransposedMat(sem.coeffs));
+  if RECOG.IsSquareFFE(det,Size(form.field)) then
+      return 0;
+  fi;
+  return 1;
+end;
+
+# Whether the isometry <g> of determinant 1 of the form record <form> lies
+# in Omega (Taylor, op. cit., Theorem 11.51).
+RECOG.HasTrivialSpinorNorm := {g,form} -> RECOG.SpinorNorm(g,form) = 0;
+
+# The scalar lambda with lambda <g> in the group of type <type>, "Sp",
+# "SU" or an orthogonal type, of the form record <form>, or fail if there
+# is none. For "Sp" and the orthogonal types, lambda^2 inverts the
+# similarity factor mu, and for the latter lambda g lies in Omega. For
+# "SU", mu lies in GF(q0), lambda^(q0+1) inverts it, and
+# lambda^d det(g) = 1.
 RECOG.ClassicalNaturalScalar := function(type,g,form)
   local f,mu,det,z,q0,lambda,c,t;
   f := form.field;
@@ -188,6 +218,22 @@ RECOG.ClassicalNaturalScalar := function(type,g,form)
           return One(f);
       fi;
       return RootFFE(f,mu^-1,2);
+  elif type in RECOG.OrthogonalTypes then
+      lambda := One(f);
+      if not IsOne(mu) then
+          lambda := RootFFE(f,mu^-1,2);
+          if lambda = fail then
+              return fail;
+          fi;
+      fi;
+      # det(-g) = -det(g) for d odd; -1 has spinor norm 1 or not
+      for c in [lambda,-lambda] do
+          if IsOne(DeterminantMat(c * g))
+             and RECOG.HasTrivialSpinorNorm(c * g,form) then
+              return c;
+          fi;
+      od;
+      return fail;
   fi;
   det := DeterminantMat(g);
   if IsOne(mu) and IsOne(det) then
@@ -205,11 +251,14 @@ RECOG.ClassicalNaturalScalar := function(type,g,form)
   return lambda * z^((q0-1) * t);
 end;
 
-# The image of <g> in N(Omega) / (Omega Z), Omega = Sp or SU, as an
-# exponent vector, or fail if g does not normalise Omega; <data> has
-# type, form, d. Sp: the similarity factor mu mod squares. SU:
-# det(lambda g) with lambda^(q0+1) mu = 1, modulo d-th powers of the
-# scalars of GU.
+# The image of <g> in an abelian section of N(Omega) / (Omega Z), as an
+# exponent vector, or fail if g does not normalise Omega; <data> has type,
+# form, d, layer. Sp: the similarity factor mu mod squares. SU: det(lambda g)
+# with lambda^(q0+1) mu = 1, modulo d-th powers of the scalars of GU.
+# Orthogonal, layer 1 (d even): mu mod squares and det(g) / mu^(d/2) = +-1,
+# with kernel SO Z. Layer 2: the spinor norm of lambda g, lambda^2 mu = 1,
+# with the sign making the determinant 1 for d odd; for d even it is only
+# used if -1 lies in Omega.
 RECOG.ClassicalNaturalCoset := function(data,g)
   local form,f,q,mu,z,q0,lambda,c,v;
   form := data.form;
@@ -227,11 +276,26 @@ RECOG.ClassicalNaturalCoset := function(data,g)
       c := LogFFE((lambda^data.d * DeterminantMat(g))^-1,z^(q0-1));
       return [c mod data.order];
   fi;
-  v := [0];
+  v := [0,0];
   if not RECOG.IsSquareFFE(mu,q) then
       v[1] := 1;
   fi;
-  return v;
+  if data.type = "Sp" then
+      return v{[1]};
+  elif data.layer = 1 then
+      if DeterminantMat(g) <> mu^(data.d/2) then
+          v[2] := 1;
+      fi;
+      return v;
+  fi;
+  lambda := RootFFE(f,mu^-1,2);
+  if lambda = fail then
+      return fail;
+  fi;
+  if not IsOne(DeterminantMat(lambda * g)) then
+      lambda := -lambda;
+  fi;
+  return [RECOG.SpinorNorm(lambda * g,form)];
 end;
 
 RECOG.HomClassicalNaturalCoset := function(data,m)
@@ -251,21 +315,35 @@ RECOG.HomClassicalNaturalCoset := function(data,m)
   return Product([1..Length(v)],i->data.perms[i]^v[i],());
 end;
 
-# If some generator of <ri> lies outside Omega Z, Omega = Sp or SU, map ri
-# onto N(Omega) / (Omega Z), see RECOG.ClassicalNaturalCoset, and return
-# Success; return fail if all generators lie in Omega Z, and
-# NeverApplicable if some generator does not normalise Omega. For q odd,
-# N(Sp) is the conformal symplectic group CSp, and CSp / (Sp Z) has order
-# 2; N(SU) / (SU Z) is cyclic of order gcd(d, q0+1).
+# If some generator of <ri> lies outside Omega Z, map ri onto an abelian
+# section of N(Omega) / (Omega Z), see RECOG.ClassicalNaturalCoset, and
+# return Success; return fail if all generators lie in Omega Z, and
+# NeverApplicable if some generator does not normalise Omega. In even
+# dimension PCO/POmega can be D8 (Kleidman-Liebeck, Propositions 2.7.3 and
+# 2.8.2), hence two layers.
 RECOG.ClassicalNaturalQuotient := function(ri,form,type)
   local d,data,imgs,H,hom;
   d := ri!.dimension;
-  data := rec( type := type, form := form, d := d );
+  data := rec( type := type, form := form, d := d, layer := 1 );
   if type = "Sp" then
       data.perms := [(1,2)];
   elif type = "SU" then
       data.order := Gcd(d,form.frob+1);
       data.perms := [CycleFromList([1..data.order])];
+  elif IsEvenInt(d) then
+      data.perms := [(1,2),(3,4)];
+      if ForAll(GeneratorsOfGroup(Grp(ri)),
+                x -> RECOG.ClassicalNaturalCoset(data,x) = [0,0]) then
+          # -1 lies in SO \ Omega if its spinor norm is not trivial
+          if RECOG.SpinorNorm(-One(form.gram),form) = 1 then
+              return fail;
+          fi;
+          data.layer := 2;
+          data.perms := [(1,2)];
+      fi;
+  else
+      data.layer := 2;
+      data.perms := [(1,2)];
   fi;
   imgs := List(GeneratorsOfGroup(Grp(ri)),
                x -> RECOG.HomClassicalNaturalCoset(data,x));
@@ -276,7 +354,7 @@ RECOG.ClassicalNaturalQuotient := function(ri,form,type)
       return fail;
   fi;
   Info(InfoRecog,2,"ClassicalNatural: mapping onto N(",type,")/(",type,
-       "Z), image ",imgs);
+       "Z), layer ",data.layer," image ",imgs);
   H := GroupWithGenerators(imgs);
   hom := GroupHomByFuncWithData(Grp(ri),H,RECOG.HomClassicalNaturalCoset,
                                 data);
@@ -290,8 +368,8 @@ RECOG.ClassicalNaturalQuotient := function(ri,form,type)
   return Success;
 end;
 
-# Express an element of PSp_d or PSU_d as an slp in terms of the standard
-# generators of RECOG.ClassicalStandardGenerators.
+# Express an element of PSp_d, PSU_d or POmega_d as an slp in terms of the
+# standard generators of RECOG.ClassicalStandardGenerators.
 SLPforElementFuncsProjective.ClassicalForm := function(ri,x)
   local y,lambda,pos;
   ri!.rewrite.count := ri!.rewrite.count + 1;
@@ -337,16 +415,18 @@ RECOG.ClassicalNaturalGroupWithMemory := function(ri,gens,changed)
   return gm;
 end;
 
-# ClassicalNatural for <ri> containing PSp(d,q) or PSU(d,q0), d even and
-# at least 4 for Sp, at least 3 for SU (4 for q0 = 2), q odd for Sp, as
-# <classical> of RecogniseClassical says; <type> is "Sp" or "SU". A group
-# with generators outside Omega Z, Omega = Sp or SU, is mapped onto
-# N(Omega) / (Omega Z) by RECOG.ClassicalNaturalQuotient. Otherwise the
-# generators are scaled into Sp(d,q) or SU(d,q0). That needs similarity
-# factors that are squares for Sp, and determinants that scalars can
-# bring to 1 for SU.
+# ClassicalNatural for <ri> containing PSp(d,q), PSU(d,q0) or
+# POmega(d,q), d even and at least 4 for Sp, at least 3 for SU (4 for
+# q0 = 2) and at least 8 for Omega, q odd for Sp and Omega, as <classical>
+# of RecogniseClassical says; <type> is "Sp", "SU" or "O", which stands
+# for all orthogonal types here. A group with generators outside Omega Z
+# is mapped onto a section of N(Omega) / (Omega Z) by
+# RECOG.ClassicalNaturalQuotient. Otherwise the generators are scaled into
+# Sp(d,q), SU(d,q0) or Omega(d,q). That needs similarity factors that are
+# squares for Sp and Omega, determinants that scalars can bring to 1 for
+# SU, and for Omega determinant 1 and spinor norm 1 up to the sign.
 RECOG.ClassicalNaturalForm := function(ri,classical,type)
-  local d,f,q,form,gens,changed,i,lambda,std,m,q0,gcd,size;
+  local d,f,q,form,gens,changed,i,lambda,std,m,q0,gcd,size,eps;
   d := ri!.dimension;
   f := ri!.field;
   q := Size(f);
@@ -359,6 +439,11 @@ RECOG.ClassicalNaturalForm := function(ri,classical,type)
       form := rec( gram := GramMatrix(First(classical.ClassicalForms,
                           F -> IsSesquilinearForm(F) and IsHermitianForm(F))),
                    frob := q0, field := f );
+  else
+      form := rec( gram := GramMatrix(First(classical.ClassicalForms,
+                          F -> IsSesquilinearForm(F) and (IsHyperbolicForm(F)
+                               or IsEllipticForm(F) or IsParabolicForm(F)))),
+                   frob := 1, field := f );
   fi;
   # Small cases are left to the other methods, which end in a
   # stabiliser chain. Not SU(3,q0): for q0 <= 5 the stabiliser chain takes
@@ -395,6 +480,9 @@ RECOG.ClassicalNaturalForm := function(ri,classical,type)
       std := RECOG.FindStdGens_Sp(gens);
   elif type = "SU" then
       std := RECOG.FindStdGens_SU(gens);
+  else
+      std := RECOG.FindStdGens_Omega(gens);
+      type := std.type;
   fi;
   Setslptonice(ri,std.slpstd);
   ri!.nicebas := std.bas;
@@ -411,9 +499,30 @@ RECOG.ClassicalNaturalForm := function(ri,classical,type)
   elif type = "SU" then
       gcd := Gcd(d,q0+1);
       size := q0^(d*(d-1)/2) * Product([2..d],i->q0^i-(-1)^i);
+  elif type = "O" then
+      gcd := 1;
+      size := q^(m^2) * Product([1..m],i->q^(2*i)-1) / 2;
+  else
+      # -1 lies in Omega^eps(d,q) if and only if q^m = eps mod 4 (D. E.
+      # Taylor, The geometry of the classical groups, 1992, 'Order
+      # Formulae, II')
+      eps := 1;
+      if type = "O-" then
+          eps := -1;
+      fi;
+      gcd := 1;
+      if (q^m - eps) mod 4 = 0 then
+          gcd := 2;
+      fi;
+      size := q^(m*(m-1)) * (q^m - eps) * Product([1..m-1],i->q^(2*i)-1)
+              / Gcd(2,q-1);
   fi;
   ri!.normlist := RECOG.SetupNormalisationListForPSLd(f,gcd);
-  ri!.comment := Concatenation("P",type);
+  if type in RECOG.OrthogonalTypes then
+      ri!.comment := Concatenation("POmega",type{[2..Length(type)]});
+  else
+      ri!.comment := Concatenation("P",type);
+  fi;
   SetFilterObj(ri,IsLeaf);
   SetSize(ri,size / gcd);
   SetIsRecogInfoForSimpleGroup(ri,true);
@@ -424,13 +533,14 @@ end;
 
 #! @BeginChunk ClassicalNatural
 #! This method recognises <M>SL(d,q)</M>, <M>SU(d,q_0)</M> with
-#! <M>q = q_0^2</M>, and for odd <M>q</M> also <M>Sp(d,q)</M>, constructively
-#! in their natural projective representation. Let <A>G</A> be the group
-#! generated by the matrices that represent the projective group. The method
-#! returns <K>TemporaryFailure</K> unless <Ref Func="RecogniseClassical"/>
-#! finds that <A>G</A> contains <M>SL(d,q)</M>, <M>Sp(d,q)</M> with
-#! <M>d \geq 4</M> and <M>q</M> odd, or <M>SU(d,q_0)</M> with <M>d \geq 3</M>
-#! other than the soluble <M>SU(3,2)</M>.
+#! <M>q = q_0^2</M>, and for odd <M>q</M> also <M>Sp(d,q)</M> and
+#! <M>\Omega^\epsilon(d,q)</M>, constructively in their natural projective
+#! representation. Let <A>G</A> be the group generated by the matrices that
+#! represent the projective group. The method returns <K>TemporaryFailure</K>
+#! unless <Ref Func="RecogniseClassical"/> finds that <A>G</A> contains
+#! <M>SL(d,q)</M>, <M>SU(d,q_0)</M> with <M>d \geq 3</M> other than the
+#! soluble <M>SU(3,2)</M>, or, for odd <M>q</M>, <M>Sp(d,q)</M> with
+#! <M>d \geq 4</M> or <M>\Omega^\epsilon(d,q)</M> with <M>d \geq 8</M>.
 #! <P/>
 #! For <M>SL(d,q)</M>, it scales each generator by a <M>d</M>-th root of the
 #! inverse of its determinant, so that the generators lie in <M>SL(d,q)</M>.
@@ -441,13 +551,16 @@ end;
 #! <M>d</M>-th power, ProjDeterminant succeeds, and this method only sees its
 #! kernel, in which all determinants are <M>d</M>-th powers.
 #! <P/>
-#! For <M>Sp(d,q)</M> and <M>SU(d,q_0)</M>, if some generator lies outside the
-#! group times the scalars <M>Z</M>, the method maps <A>G</A> into the
+#! For the other types, if some generator lies outside the group times the
+#! scalars <M>Z</M>, the method maps <A>G</A> onto an abelian section of the
 #! normaliser of the group modulo the group times <M>Z</M>, and hands the
-#! kernel to itself as a hint. For <M>Sp(d,q)</M> this is
+#! kernel to itself as a hint. For <M>Sp(d,q)</M> this section is
 #! <M>CSp(d,q)/(Sp(d,q)Z)</M>, of order 2, by the similarity factor modulo
 #! squares; for <M>SU(d,q_0)</M> it is cyclic of order <M>\gcd(d,q_0+1)</M>,
-#! by the determinant after scaling into <M>GU(d,q_0)</M>. Otherwise the
+#! by the determinant after scaling into <M>GU(d,q_0)</M>. For
+#! <M>\Omega^\epsilon(d,q)</M> it is given by the spinor norm, for even
+#! <M>d</M> after the similarity factor modulo squares and the determinant
+#! divided by the <M>d/2</M>-th power of the similarity factor. Otherwise the
 #! method scales each generator by a scalar whose square, or for
 #! <M>SU(d,q_0)</M> whose <M>(q_0+1)</M>-th power, inverts its similarity
 #! factor on the invariant form, chosen so that the product lies in the group.
@@ -456,21 +569,23 @@ end;
 #! the group to the sum of the bodies of two stingray elements, which act
 #! irreducibly on a subspace of small dimension, their body, and as the
 #! identity on a complement, until it reaches <M>SL(4,q)</M>, <M>Sp(8,q)</M>,
-#! or <M>SU(6,q_0)</M> (<M>SU(10,2)</M> for <M>q_0 = 2</M>). A final descent
-#! leads to a base case: <M>SL(2,q)</M>, found as in
-#! <Cite Key="KS01" Where="3.6.3"/>, or <M>Sp(4,q)</M>, <M>SU(4,q_0)</M> and
-#! <M>SU(3,q_0)</M>, recognised for odd <M>q</M> through involution
-#! centralisers along the lines of <Cite Key="Bro08" Where="Section 4"/>, and
-#! for even <M>q</M> through elements of odd order. For small <M>q</M>, a
+#! <M>SU(6,q_0)</M> (<M>SU(10,2)</M> for <M>q_0 = 2</M>), or
+#! <M>\Omega^\pm(8,q)</M>. A final descent leads to a base case:
+#! <M>SL(2,q)</M>, found as in <Cite Key="KS01" Where="3.6.3"/>;
+#! <M>Sp(4,q)</M>, <M>SU(4,q_0)</M> and <M>SU(3,q_0)</M>, recognised for odd
+#! <M>q</M> through involution centralisers along the lines of
+#! <Cite Key="Bro08" Where="Section 4"/>, and for even <M>q</M> through
+#! elements of odd order; or <M>\Omega^+(6,q)</M>, recognised as
+#! <M>SL(4,q)</M> by the Klein correspondence. For small <M>q</M>, a
 #! stabiliser chain does the final descent. GoingUp then finds the standard
 #! generators of the whole group in one step, from those of the base case and
 #! one random element. Groups of degree below the terminal one skip the steps
 #! above their degree. Elements are written as straight line programs in the
 #! standard generators by elimination, with cached words for the root
-#! elements, and the node becomes a leaf for <M>PSL(d,q)</M>, <M>PSp(d,q)</M>
-#! or <M>PSU(d,q_0)</M>. For <M>SL(2,q)</M> the method computes standard
-#! generators directly, for <M>q > 5</M> along the lines of
-#! <Cite Key="CLG01" Where="Section 2"/>.
+#! elements, and the node becomes a leaf for <M>PSL(d,q)</M>, <M>PSp(d,q)</M>,
+#! <M>PSU(d,q_0)</M> or <M>P\Omega^\epsilon(d,q)</M>. For <M>SL(2,q)</M> the
+#! method computes standard generators directly, for <M>q > 5</M> along the
+#! lines of <Cite Key="CLG01" Where="Section 2"/>.
 #! <P/>
 #! Whenever the projective space has at most 1000 points, the method hands
 #! <M>SL(d,q)</M> to <Ref Subsect="StabilizerChainProj" Style="Text"/>, and
@@ -490,12 +605,14 @@ function(ri)
 
   # First check whether we are applicable:
   classical := RecogniseClassical(g);
-  # Sp(2,q) = SL(2,q) is left to the code for SL_2 below; Sp(d,q) with q
-  # even is not supported yet
+  # Sp(2,q) = SL(2,q) is left to the code for SL_2 below; Sp(d,q) and
+  # Omega(d,q) with q even are not supported yet
   if d > 2 and IsOddInt(q) and classical.isSpContained = true then
       return RECOG.ClassicalNaturalForm(ri,classical,"Sp");
   elif classical.isSUContained = true and (d >= 4 or (d = 3 and q <> 4)) then
       return RECOG.ClassicalNaturalForm(ri,classical,"SU");
+  elif classical.isOmegaContained = true and d >= 8 and IsOddInt(q) then
+      return RECOG.ClassicalNaturalForm(ri,classical,"O");
   fi;
   if classical.isSLContained <> true then
       Info(InfoRecog,2,"ClassicalNatural: Is not PSL.");
