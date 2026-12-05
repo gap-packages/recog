@@ -121,5 +121,73 @@ gap> Filtered([[1, 3], [-1, 3], [1, 5], [-1, 5], [1, 7], [-1, 7], [1, 9],
 >              [-1, 11], [1, 27]], c -> not CallFuncList(CheckFinalDescent, c));
 [  ]
 
+# RECOG.FindStdGens_Omega must express the standard generators of Omega(d,q)
+# of RECOG.ClassicalStandardGenerators as straight line programs in the
+# given generators, with respect to the basis it returns.
+gap> CheckFindStdGens_Omega := function(e, d, q)
+>     local f, G, res, gens, std, i;
+>     f := GF(q);
+>     G := Omega(e, d, q)^PseudoRandom(GL(d, f));
+>     res := RECOG.FindStdGens_Omega(G);
+>     gens := ResultOfStraightLineProgram(res.slpstd, GeneratorsOfGroup(G));
+>     std := RECOG.ClassicalStandardGenerators(res.type, d, f).all;
+>     for i in [1 .. Length(std)] do
+>         if gens[i]^res.basi <> std[i] then
+>             return Concatenation(res.type, "(", String(d), ",", String(q),
+>                                  "): generator ", String(i), " is wrong");
+>         fi;
+>     od;
+>     return res.type = RECOG.OrthogonalTypes[Position([1, -1, 0], e)];
+> end;;
+gap> List([[1, 8, 3], [-1, 8, 3], [1, 8, 5], [1, 8, 7], [-1, 8, 9],
+>          [0, 9, 3], [0, 9, 5], [1, 10, 5], [-1, 10, 7], [0, 11, 9],
+>          [1, 12, 3], [-1, 14, 3], [0, 13, 7], [1, 20, 11], [-1, 22, 5],
+>          [0, 21, 27], [0, 35, 3]],
+>         args -> CallFuncList(CheckFindStdGens_Omega, args));
+[ true, true, true, true, true, true, true, true, true, true, true, true, 
+  true, true, true, true, true ]
+
+# The numbers of calls made by <find> on <G> of RECOG.ClassicalInvariantForm
+# in the degree of G, each a MeatAxe run, and of
+# RECOG.ClassicalInvariantFormKrylov
+gap> NrInvariantFormCalls := function(find, G)
+>     local orig, origKrylov, n;
+>     orig := RECOG.ClassicalInvariantForm;
+>     origKrylov := RECOG.ClassicalInvariantFormKrylov;
+>     n := [0, 0];
+>     RECOG.ClassicalInvariantForm := function(args...)
+>         if NrRows(args[2][1]) = DimensionOfMatrixGroup(G) then
+>             n[1] := n[1] + 1;
+>         fi;
+>         return CallFuncList(orig, args);
+>     end;
+>     RECOG.ClassicalInvariantFormKrylov := function(args...)
+>         n[2] := n[2] + 1;
+>         return CallFuncList(origKrylov, args);
+>     end;
+>     find(G);
+>     RECOG.ClassicalInvariantForm := orig;
+>     RECOG.ClassicalInvariantFormKrylov := origKrylov;
+>     return n;
+> end;;
+
+# RECOG.FindStdGens_Omega computes the form of <G> once, from the descent
+# for d > 8
+gap> List([[1, 10, 3], [0, 9, 3], [1, 8, 3]],
+>         c -> NrInvariantFormCalls(RECOG.FindStdGens_Omega,
+>                  Omega(c[1], c[2], c[3])^PseudoRandom(GL(c[2], c[3]))));
+[ [ 0, 1 ], [ 0, 1 ], [ 1, 0 ] ]
+
+# The SLPs are in the generators of <G> also when they carry words in
+# other memory generators
+gap> m := GeneratorsWithMemory(GeneratorsOfGroup(Omega(1, 10, 3)));;
+gap> G := Group([m[1] * m[2], m[2]]);;
+gap> res := RECOG.FindStdGens_Omega(G);;
+gap> List(ResultOfStraightLineProgram(res.slpstd,
+>                                     StripMemory(GeneratorsOfGroup(G))),
+>         x -> res.bas * x * res.basi)
+>   = RECOG.ClassicalStandardGenerators("O+", 10, GF(3)).all;
+true
+
 #
 gap> STOP_TEST("on.tst");
