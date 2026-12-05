@@ -257,13 +257,14 @@ end;
 ##     e_1, f_1, and `powers`: a cache for RECOG.Form_RootElement
 ##   - `trie`, `block`, `trieDegree`: the shared products of
 ##     RECOG.Form_Product, made by its first call
-##   - `aniso` (only SU of odd degree, see SU/Rewrite.gi): a record with
-##     components `pos`, the index of the basis vector w_1 of the
-##     anisotropic part, which follows the m hyperbolic pairs, `pairs`, the
-##     number m, `gram`, the Gram matrix on <w_1>, `unit`, the parameter of
-##     w_1, `toField`, a function mapping a vector z of the anisotropic part
-##     to the parameter of Fw(z) and Ew(z) in bases.Fw and bases.Ew, and
-##     `lambda`, see below
+##   - `aniso` (only orthogonal groups of type - or o, see Rewrite.gi, and
+##     SU of odd degree, see SU/Rewrite.gi): a record with components
+##     `pos`, the indices of the basis w_1 (and w_2) of the anisotropic
+##     part, which follows the m hyperbolic pairs, `pairs`, the number m,
+##     `gram`, the Gram matrix on <w_1, w_2> resp. <w_1>, `unit`, the
+##     parameter of w_1, `toField`, a function mapping a vector z of the
+##     anisotropic part to the parameter of Fw(z) and Ew(z) in bases.Fw and
+##     bases.Ew, and for SU `lambda`, see below
 ##  The root elements, for 2 <= j <= m = n/2, are
 ##   - Lf(lambda) = T(f_1, lambda): e_1 -> e_1 + lambda f_1;
 ##   - Le(lambda) = T(e_1, lambda): f_1 -> f_1 + eps lambda e_1;
@@ -276,10 +277,10 @@ end;
 ##   - Mj1(j, lambda): e_j -> e_j + lambda e_1,
 ##     f_1 -> f_1 - lambda^sigma f_j;
 ##   - with `aniso`, for z in the anisotropic part, the Siegel
-##     transformations Fw(z) = rho(f_1, z, lam): e_1 -> e_1 - z + lam f_1,
-##     w_1 -> w_1 + beta(w_1, z) f_1, and Ew(z) = rho(e_1, z, lam):
-##     f_1 -> f_1 - z + lam e_1, w_1 -> w_1 + beta(w_1, z) e_1, with
-##     lam = lambda(kind, z) for kind = "Fw" resp. "Ew".
+##     transformations Fw(z) = rho(f_1, z): e_1 -> e_1 - z - Q(z) f_1,
+##     w_i -> w_i + beta(w_i, z) f_1, and Ew(z) = rho(e_1, z): f_1 -> f_1 -
+##     z - Q(z) e_1, w_i -> w_i + beta(w_i, z) e_1; for SU, -Q(z) is
+##     lambda(kind, z) with kind = "Fw" resp. "Ew".
 ##
 #############################################################################
 
@@ -358,8 +359,8 @@ end;
 # [i, k, c] returned here. For "Fw" and "Ew" some k is also an i; the
 # entries which read row i come before those which change it, so applying
 # them in order acts as the matrix. These map the partner of a = f_1 resp.
-# e_1 to it minus z plus lam a, with lam = R.aniso.lambda(kind, z) (see
-# SU/Rewrite.gi).
+# e_1 to it minus z plus lam a, with lam = -Q(z), or for SU of odd degree
+# lam = R.aniso.lambda(kind, z) (see SU/Rewrite.gi).
 RECOG.Form_RootElementEntries := function(R, kind, j, lambda)
   local c, a, pos, bz, res, i;
 
@@ -383,7 +384,11 @@ RECOG.Form_RootElementEntries := function(R, kind, j, lambda)
         Add(res, [3 - a, pos[i], -lambda[i]]);
       fi;
     od;
-    c := -R.aniso.lambda(kind, lambda);
+    if IsBound(R.aniso.lambda) then
+      c := -R.aniso.lambda(kind, lambda);
+    else
+      c := (bz * lambda) / 2;
+    fi;
     Add(res, [3 - a, a, -c]);
     return res;
   fi;
@@ -451,7 +456,8 @@ RECOG.Form_Elimination := function(R, y, opt)
 end;
 
 # An element b of CL(n,q) which maps the nonzero vector <y> to
-# e_1 + (nu/2) f_1, nu = beta(y, y), that is, to e_1 if y is isotropic. It
+# e_1 + (nu/2) f_1, nu = beta(y, y), that is, to e_1 if y is isotropic, and
+# to e_1 + Q(y) f_1 for orthogonal groups. It
 # clears the coordinates of y one by one with root elements, as in
 # Gaussian elimination, and scales the e_1-coordinate to 1 by the torus.
 # Returns a record with the following components:
@@ -472,19 +478,26 @@ RECOG.Form_MapToStd := function(R, y, MT...)
   apply := elim.apply;
   y := elim.y;
 
-  # make the e_1-coordinate nonzero; with an anisotropic part, for y in
-  # it, f_1 -> f_1 - w_1 + lam e_1, which leaves the pairs alone
+  # make the e_1-coordinate nonzero; without Le (orthogonal groups), for
+  # y = c f_1 first f_1 -> f_1 + e_2, or, with an anisotropic part,
+  # f_1 -> f_1 - w_1 - Q(w_1) e_1, which leaves the pairs alone
   if IsZero(y[1]) then
-    if not IsZero(y[2]) then
+    if not IsZero(y[2]) and IsBound(R.Le) then
       apply("Le", 1, R.longUnit);
     else
       j := PositionNonZero(y, 2);
-      if j > 2 * m then
+      if j > 2 * m and IsBound(R.aniso) then
         apply("Ew", 1, R.aniso.unit);
-      elif IsOddInt(j) then
-        apply("Mj1", (j + 1) / 2, One(R.f));
       else
-        apply("See", j / 2, One(R.f));
+        if j > 2 * m then
+          apply("See", 2, One(R.f));
+          j := 3;
+        fi;
+        if IsOddInt(j) then
+          apply("Mj1", (j + 1) / 2, One(R.f));
+        else
+          apply("See", j / 2, One(R.f));
+        fi;
       fi;
     fi;
   fi;
@@ -510,16 +523,19 @@ RECOG.Form_MapToStd := function(R, y, MT...)
   fi;
 
   # y = e_1 + c f_1 has the norm nu = c^sigma + eps c, and nu/2 - c is a
-  # parameter of Lf; nu = 0 for Sp. For SU in characteristic 2, nu h
-  # replaces nu/2, with h = R.half of trace 1.
-  nu := R.conj(y[2]) + R.eps * y[2];
-  if IsBound(R.half) then
-    nu := nu * R.half;
-  elif not IsZero(nu) then
-    nu := nu / 2;
-  fi;
-  if y[2] <> nu then
-    apply("Lf", 1, nu - y[2]);
+  # parameter of Lf; nu = 0 for Sp; orthogonal groups have no Lf, and
+  # c = Q(y). For SU in characteristic 2, nu h replaces nu/2, with
+  # h = R.half of trace 1.
+  if IsBound(R.Lf) then
+    nu := R.conj(y[2]) + R.eps * y[2];
+    if IsBound(R.half) then
+      nu := nu * R.half;
+    elif not IsZero(nu) then
+      nu := nu / 2;
+    fi;
+    if y[2] <> nu then
+      apply("Lf", 1, nu - y[2]);
+    fi;
   fi;
 
   Assert(1, IsOne(y[1]) and IsZero(y{[3 .. n]}));

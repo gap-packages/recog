@@ -314,14 +314,17 @@ RECOG.LeafDataSLQuotient := function(d, q, centre, nicegens)
   return data;
 end;
 
-# LeafData for a leaf representing the simple group PSp(d,q) or
-# PSU(d,q0), of type <type> "Sp" or "SU" of
+# LeafData for a leaf representing the simple group PSp(d,q), PSU(d,q0)
+# or POmega^eps(d,q), of type <type> "Sp", "SU", "O", "O+" or "O-" of
 # RECOG.ClassicalStandardGenerators, on its standard generators; <q> is the
 # order of the field of the natural module, q0^2 for SU.
 RECOG.LeafDataClassical := function(type, d, q)
   local series;
-  series := [ "S", "U" ][Position([ "Sp", "SU" ], type)];
-  if type = "SU" then
+  series := type;
+  if type = "Sp" then
+      series := "S";
+  elif type = "SU" then
+      series := "U";
       q := RootInt(q, 2);
   fi;
   return rec( type := "simple", proven := true, nicegens := type,
