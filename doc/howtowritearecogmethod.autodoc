@@ -53,8 +53,9 @@ from doing either, depending on its input.
 @SectionLabel HowToProjective
 
 <Package>recog</Package> represents a projective group by a matrix group
-$G \leq GL(d,q)$ and recognises $G/Z$, where $Z$ is the group of scalar
-matrices in $G$. Two matrices represent the same element of $G/Z$ if they
+$G \leq GL(d,q)$ and recognises the quotient $G/Z$ by the central subgroup
+$Z$ of scalar matrices in $G$, which for reducible $G$ can be smaller than the
+centre of $G$. Two matrices represent the same element of $G/Z$ if they
 differ by a scalar factor. A matrix group which none of the few matrix
 methods handles reaches the method <Ref Subsect="GoProjective" Style="Text"/>,
 whose image is the same group treated projectively and whose kernel is $Z$.
@@ -71,6 +72,13 @@ at projective nodes
 - may return from its `slpforelement` function an SLP that evaluates to the
   given element up to a scalar factor;
 - must set the size of a leaf to $|G/Z|$, see Section <Ref Sect="Section_HowToLeaf"/>.
+
+Nodes of <Ref Subsect="BlocksModScalars" Style="Text"/> are projective, but
+there $Z$ consists of the matrices that are scalar on each diagonal block,
+with a separate scalar for each block, and <Ref Attr="isone"/> and
+<Ref Attr="isequal"/> compare blockwise. In general a node recognises $G$
+modulo the elements $x$ with `isone(ri)(x)`; Section <Ref Sect="rirecord"/>
+calls this quotient the group of `ri`.
 
 @Section Input and return values
 @SectionLabel HowToInput

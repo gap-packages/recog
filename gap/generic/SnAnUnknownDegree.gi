@@ -845,8 +845,8 @@ end;
 # and the list e (E in Conder's Thesis) to [(1,2,3), (1,2,4), (1,2,5)].
 #
 # In Conder's Thesis: Algorithm 7, ConjugateMap
-# Returns an element c such that under the monomorphism Grp(ri) -> S_n given by
-# s and t the image of c maps the point i to j.
+# Returns an element c such that under the monomorphism from the group of ri to
+# S_n given by s and t the image of c maps the point i to j.
 RECOG.FindAnElementMappingIToJ := function(s, t, i, j)
     if i < 3 then
         if j < 3 then
@@ -861,8 +861,8 @@ end;
 
 # In Conder's Thesis: Algorithm 10, ElementToSmallDegreePermutation,
 # correctness see Theorem 3.5.2.
-# Returns the image of g under the monomorphism Grp(ri) -> S_n given by s and
-# t, for n >= 5.
+# Returns the image of g under the monomorphism from the group of ri to S_n
+# given by s and t, for n >= 5.
 # Note that the arguments are in a different order than in the thesis, such
 # that they are more consistent with the GAP function FindImageSn.
 RECOG.FindImageSnAnSmallDegree := function(ri, n, g, s, t, e)

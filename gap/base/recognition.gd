@@ -34,7 +34,9 @@ BindGlobal( "RecogNodeType",
 ## group <A>H</A>.
 ## The optional boolean <A>projective</A> defaults to false and specifies,
 ## in the case that <A>H</A> is a matrix group, whether <A>H</A> is to be
-## interpreted as a projective group.
+## interpreted as a projective group, that is modulo its scalar matrices.
+## If so, we call <C>node</C> projective; the value is stored in the
+## component <C>node!.projective</C>.
 ## The optional record <A>r</A> defaults to an empty record and is used to
 ## initialize the returned <C>node</C>.
 ## </Description>
@@ -96,8 +98,10 @@ DeclareFilter( "IsReady" );
 ## <ManSection>
 ## <Attr Name="Grp" Arg="ri"/>
 ## <Description>
-## The value of this attribute is the group that is to be recognised by this
-## recognition node <A>ri</A>. This attribute is always present during
+## The value of this attribute is the group whose quotient the recognition
+## node <A>ri</A> recognises, see Section
+## <Ref Sect="rirecord"/>. Unless <A>ri</A> is projective, this quotient is
+## <C>Grp(<A>ri</A>)</C> itself. This attribute is always present during
 ## recognition and after completion. Note that the generators of the group
 ## object stored here always have a memory attached to them, such that
 ## elements that are generated from them remember, how they were acquired.
@@ -110,10 +114,17 @@ DeclareAttribute( "Grp", IsRecogNode, "mutable" );
 ## <ManSection>
 ## <Attr Name="Homom" Arg="ri"/>
 ## <Description>
-##     The value of this attribute is the homomorphism that was found from the
-##     group described by the recognition node <A>ri</A> as a &GAP;
-##     object. It is set by a find homomorphism method that succeeded to
-##     find a homomorphism (or isomorphism). It does not have to be set
+##     The value of this attribute is the homomorphism that was found for the
+##     recognition node <A>ri</A>, as a &GAP; mapping from
+##     <C>Grp(<A>ri</A>)</C> to <C>Grp</C> of the image node. It must induce
+##     a homomorphism from the group of <A>ri</A>, a quotient of
+##     <C>Grp(<A>ri</A>)</C>, to the group of the image node, see Section
+##     <Ref Sect="rirecord"/>. The mapping on <C>Grp(<A>ri</A>)</C> need not
+##     be a homomorphism itself: at a projective node the image of a product
+##     may differ from the product of the images by a scalar factor, as for
+##     <Ref Subsect="Subfield" Style="Text"/>. It is set by a find
+##     homomorphism method that succeeded to find a homomorphism (or
+##     isomorphism). It does not have to be set
 ##     in leaf nodes of the recognition tree.
 ## </Description>
 ## </ManSection>
@@ -127,9 +138,12 @@ DeclareAttribute( "Homom", IsRecogNode, "mutable" );
 ##     The value of this attribute must be set for all nodes and contains
 ##     the nice generators. The <Ref Func="SLPforElement"/> function of the
 ##     node will write its straight line program in terms of these nice
-##     generators. For leaf nodes, the find homomorphism method is responsible
-##     to set the value of <Ref Attr="NiceGens"/>. By default, the original
-##     generators of the group at this node are taken. For a homomorphism
+##     generators. They are elements of <C>Grp(<A>ri</A>)</C> and stand for
+##     their images in the group of <A>ri</A>, see Section
+##     <Ref Sect="rirecord"/>. For leaf nodes, the find homomorphism method
+##     is responsible to set the value of <Ref Attr="NiceGens"/>. By default,
+##     the original generators of the group at this node are taken. For a
+##     homomorphism
 ##     (or isomorphism), the <Ref Attr="NiceGens"/> will be the concatenation
 ##     of preimages of the <Ref Attr="NiceGens"/> of the image
 ##     (see <Ref Attr="pregensfac"/>) and
@@ -150,8 +164,8 @@ DeclareAttribute( "NiceGens", IsRecogNode, "mutable" );
 ## <Attr Name="ImageRecogNode" Arg="ri"/>
 ## <Description>
 ##     The value of this attribute is the recognition node of the
-##     image of the homomorphism that was found from the group described by
-##     the recognition node <A>ri</A>. It is set by the generic
+##     image of the homomorphism <Ref Attr="Homom"/> of the recognition node
+##     <A>ri</A>. It is set by the generic
 ##     recursive procedure after a find homomorphism method has succeeded
 ##     to find a homomorphism (or isomorphism). It does not have to be set
 ##     in leaf nodes of the recognition tree. This attribute value provides
@@ -167,8 +181,8 @@ DeclareObsoleteSynonymAttr( "RIFac", "ImageRecogNode" );
 ## <Attr Name="KernelRecogNode" Arg="ri"/>
 ## <Description>
 ##     The value of this attribute is the recognition node of the
-##     kernel of the homomorphism that was found from the group described by
-##     the recognition node <A>ri</A>. It is set by the generic
+##     kernel of the homomorphism that <Ref Attr="Homom"/> induces on the
+##     group of the recognition node <A>ri</A>. It is set by the generic
 ##     recursive procedure after a find homomorphism method has succeeded
 ##     to find a homomorphism (or isomorphism). It does not have to be set
 ##     in leaf nodes of the recognition tree or if the homomorphism is known to
@@ -202,8 +216,7 @@ DeclareObsoleteSynonymAttr( "RIParent", "ParentRecogNode", 1 );
 ##     holds: The map which maps the generators of <A>P</A> to the nice generators
 ##     of <A>ri</A> (in the order prescribed by <A>GeneratorsOfGroup(P)</A>
 ##     and <A>NiceGens(ri)</A>, respectively) induces an isomorphism from <A>P</A>
-##     to the group associated to <A>ri</A> (which, in case of a projective node,
-##     is the central quotient of <A>Grp(ri)</A>).
+##     to the group of <A>ri</A>, see Section <Ref Sect="rirecord"/>.
 ##     In particular, <A>GeneratorsOfGroup(P)</A> and <A>NiceGens(ri)</A>
 ##     have the same size.
 ##     This is still work in progress, and details of the implementation may change.
@@ -244,11 +257,11 @@ DeclareAttribute( "CalcStdPresentation", IsRecogNode, "mutable" );
 ## is incorrect.
 ## <P/>
 ## Here correctness of a subtree means the following: If <C>ri2</C> is a node in
-## this subtree, <M>H</M> is the group
-## associated to <A>ri2</A> and <A>riKer</A> is the left child of <A>ri2</A>,
-## then the group associated to <A>riKer</A> (or rather, its embedding into <M>H</M>)
-## equals the kernel of the homomorphism from <M>H</M> to the group associated
-## to the right child of <A>ri2</A>.
+## this subtree, <M>H</M> is the group of <A>ri2</A> (see Section
+## <Ref Sect="rirecord"/>) and <A>riKer</A> is the left child of <A>ri2</A>,
+## then the group of <A>riKer</A> (or rather, its embedding into <M>H</M>)
+## equals the kernel of the homomorphism from <M>H</M> to the group of
+## the right child of <A>ri2</A>.
 ## Without verification, the group of <A>riKer</A> may be smaller than the kernel.
 ## </Description>
 ## </ManSection>
@@ -264,10 +277,10 @@ InstallTrueMethod( IsRecogInfoForAlmostSimpleGroup, IsRecogInfoForSimpleGroup );
 ## <Attr Name="LeafData" Arg="ri"/>
 ## <Description>
 ##     For a leaf node <A>ri</A>, the value of this attribute is a record
-##     describing the isomorphism type of the group the node represents,
-##     that is of <C>Grp(<A>ri</A>)</C>, modulo scalars for a projective
-##     node. A method that makes <A>ri</A> a leaf should set it. A leaf
-##     without it gets a record of type <C>"unknown"</C>.
+##     describing the isomorphism type of the group of <A>ri</A>, see
+##     Section <Ref Sect="rirecord"/>. A method that makes <A>ri</A> a leaf
+##     should set it. A leaf without it gets a record of type
+##     <C>"unknown"</C>.
 ##     The record has the following components.
 ##     <List>
 ##     <Mark><C>type</C></Mark>
@@ -432,9 +445,12 @@ DeclareObsoleteSynonymAttr( "methodsforfactor", "methodsforimage", 1 );
 ## <Attr Name="slpforelement" Arg="ri"/>
 ## <Description>
 ##     After the recognition phase is completed for the node <A>ri</A>, we
-##     are by definition able to write arbitrary elements in the group described
-##     by this node as a straight line program (SLP) in terms of the nice
-##     generators stored in <Ref Attr="NiceGens"/>.
+##     are by definition able to write arbitrary elements in the group of
+##     this node as a straight line program (SLP) in terms of the nice
+##     generators stored in <Ref Attr="NiceGens"/>. Evaluated on them, the SLP
+##     yields an element in the same coset as the given one (see Section
+##     <Ref Sect="rirecord"/>), so for a projective node it may differ by a
+##     scalar factor.
 ##     This attribute value is a function taking the node <A>ri</A> and a
 ##     group element as its arguments and returning the above mentioned
 ##     straight line program. For the case that a find homomorphism method

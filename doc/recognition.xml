@@ -202,6 +202,19 @@ known. A recognition node always represents a whole binary tree of such
 records, see the attributes <Ref Attr="ImageRecogNode"/> and <Ref Attr="KernelRecogNode"/>
 below. <P/>
 
+A recognition node <A>ri</A> recognises the <E>group of <A>ri</A></E>: the
+quotient of <C>Grp(<A>ri</A>)</C> (see <Ref Attr="Grp"/>) by the normal
+subgroup of the elements <M>x</M> with <C>isone(<A>ri</A>)(x)</C> (see
+<Ref Attr="isone"/>). This subgroup is trivial unless <A>ri</A> is projective
+(see <Ref Oper="RecogNode"/>). Then it is central and consists of the scalar
+matrices in
+<C>Grp(<A>ri</A>)</C>, or, at nodes recognised by
+<Ref Subsect="BlocksModScalars" Style="Text"/>, of the matrices that are
+scalar on each diagonal block, with a separate scalar for each block.
+<C>Size(<A>ri</A>)</C> is the order of the group of <A>ri</A>, and elements
+of <C>Grp(<A>ri</A>)</C>, such as the nice generators, stand for their
+cosets. <P/>
+
 Recognition nodes can be created via:
 
 <#Include Label="RecogNode">
@@ -415,7 +428,11 @@ attributes <Ref Attr="InitialDataForKernelRecogNode"/> and
 This attribute returns a function that tests whether an
 element of the group is equal to the identity. Usually this is
 just the operation <Ref Oper="IsOne" BookName="Ref"/> but for projective
-groups it is a special function returning <K>true</K> for scalar matrices. In
+groups it is a special function returning <K>true</K> for scalar matrices,
+and at nodes of <Ref Subsect="BlocksModScalars" Style="Text"/> for matrices
+that are scalar on each diagonal block. The elements for which it returns
+<K>true</K> must form a normal subgroup of <C>Grp(<A>ri</A>)</C>; dividing
+it out gives the group of <A>ri</A>, see Section <Ref Sect="rirecord"/>. In
 generic code, one should always use the result of this attribute to
 compare an element to the identity such that the code works also for
 projective groups. Find homomorphism methods usually do not have to
@@ -430,7 +447,11 @@ This attribute returns a function that compares two elements of the
 group being recognised.  Usually this is
 just the operation <Ref Oper="EQ" BookName="Ref"/> but for projective
 groups it is a special function checking for equality up to a scalar
-factor. In
+factor, and at nodes of <Ref Subsect="BlocksModScalars" Style="Text"/> up to
+a scalar factor on each diagonal block. It must return the same as
+<C>isone(<A>ri</A>)(x * y^-1)</C> for elements <M>x</M> and <M>y</M>, that
+is, test whether they represent the same element of the group of <A>ri</A>.
+In
 generic code, one should always use the result of this attribute to
 compare two elements such that the code works also for
 projective groups. Find homomorphism methods usually do not have to
@@ -442,7 +463,10 @@ set this attribute.
 <Attr Name="OrderFunc" Arg="ri"/>
 <Description>
 This attribute returns a function that computes the order of an element
-of the group being recognised. Usually this is just the operation
+of the group being recognised: for <M>x</M> in <C>Grp(<A>ri</A>)</C>, the
+least positive integer <M>n</M> with <C>isone(<A>ri</A>)(x^n)</C>, which is
+the order of the element of the group of <A>ri</A> that <M>x</M>
+represents. Usually this is just the operation
 <Ref Oper="Order" BookName="Ref"/> but for projective groups it is a
 special function. In generic code, one should always use the result of
 this attribute to compute the order of an element such that the code
@@ -462,6 +486,15 @@ not have to set this attribute.
     of a recognition node.
 
 <List>
+
+<Mark><C>projective</C></Mark>
+<Item><K>true</K> if the node is projective, otherwise <K>false</K>; it is
+    set by <Ref Oper="RecogNode"/> and does not change. Nodes of
+    <Ref Subsect="BlocksModScalars" Style="Text"/> are projective but divide
+    out more than the scalars, see Section <Ref Sect="rirecord"/>, so code
+    that compares elements uses <Ref Attr="isone"/> and
+    <Ref Attr="isequal"/> rather than this component.
+</Item>
 
 <Mark><C>leavegensNuntouched</C></Mark>
 <Item>If this component is bound to <K>true</K> by a find homomorphism
@@ -589,8 +622,8 @@ A successful find homomorphism method has the following duties:
 <Item>
     If a find homomorphism method has produced a leaf in the recognition
     tree, then it has to set its size with <C>SetSize(ri, n)</C>, where
-    <M>n</M> is the order of <M>G</M>, or of <M>G</M> modulo scalars if
-    <A>ri</A> is projective.
+    <M>n</M> is the order of the group of <A>ri</A>, see Section
+    <Ref Sect="rirecord"/>.
 </Item>
 <Mark>for non-leaves: the homomorphism itself</Mark>
 <Item>
