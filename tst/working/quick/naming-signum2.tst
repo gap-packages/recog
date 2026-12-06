@@ -11,11 +11,11 @@ gap> List([[4, 1, 1], [16, 1, 1], [16, 1, Z(4)], [4, 1, Z(4)], [8, 1, 1]],
 
 # hence Omega^-(4,q) and Omega^+(6,q) are named for q = 4, 16
 gap> ForAll([4, 16], q -> ForAll([1 .. 20], i ->
->        RecogniseClassical(Omega(-1, 4, q)^RandomInvertibleMat(4, GF(q)))
+>        NameClassical(Omega(-1, 4, q)^RandomInvertibleMat(4, GF(q)))
 >        .isOmegaContained = true));
 true
 gap> ForAll([1 .. 20], i ->
->        RecogniseClassical(Omega(1, 6, 4)^RandomInvertibleMat(6, GF(4)))
+>        NameClassical(Omega(1, 6, 4)^RandomInvertibleMat(6, GF(4)))
 >        .isOmegaContained = true);
 true
 

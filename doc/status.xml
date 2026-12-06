@@ -135,7 +135,7 @@ subgroups other than scalars are not used.
 </Item>
 <Mark>Classical groups in natural representation</Mark>
 <Item>
-  <Ref Func="RecogniseClassical"/> names SL, Sp, SU and Omega in every
+  <Ref Func="NameClassical"/> names SL, Sp, SU and Omega in every
   dimension <M>d \geq 2</M>. A constructive leaf exists for SL only
   (<Ref Subsect="ClassicalNatural" Style="Text"/>): for <M>d = 2</M>, and for
   <M>d \geq 4</M> with more than 1000 projective points. SL with at most 1000

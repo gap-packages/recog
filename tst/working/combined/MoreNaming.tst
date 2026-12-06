@@ -1,6 +1,6 @@
 #
 # This file contains additional tests for the naming (= non-constructive
-# recognition) algorithms implemented in the RecogniseClassical function,
+# recognition) algorithms implemented in the NameClassical function,
 # focused on testing exceptions.
 #
 gap> oldOrbInfoLevel:=InfoLevel(InfoOrb);;
@@ -29,7 +29,7 @@ gap> grp := Group([ [[  0, 1, 0, 0 ],
 >                    [  0, 0, 1, 0 ],
 >                    [  0, 21, -1, -1 ],
 >                    [  1, 1, -7, 0  ]]] * Z(29)^0);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> "2.A7" in ri.possibleNearlySimple;
 true
 gap> grp := Group([ [[  0, 1, 0, 0 ],
@@ -40,7 +40,7 @@ gap> grp := Group([ [[  0, 1, 0, 0 ],
 >                    [  0, 0, 1, 0 ],
 >                    [  0, 24, -1, -1 ],
 >                    [  1, 1, 25, 0  ]]] * Z(43)^0);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> "2.A7" in ri.possibleNearlySimple;
 true
 
@@ -56,7 +56,7 @@ gap>  grp := Group( [ [[0,1,0,0],
 >                      [0,1,1,0],
 >                      [1,0,1,1],
 >                      [0,1,1,1]]]*Z(2));;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> "A7" in ri.possibleNearlySimple;
 true
 
@@ -75,7 +75,7 @@ gap> grp := Group( [ [
 >                    [1,1,1,1,1],
 >                    [2,1,2,2,0],
 >                    [1,1,0,1,2]]]*Z(3)^0);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> "M11" in ri.possibleNearlySimple;
 true
 
@@ -93,7 +93,7 @@ gap> grp := Group( [ [[0,1,0,2,2],
 >                     [0,0,2,1,1],
 >                     [1,2,0,0,0],
 >                     [0,2,1,1,2]]]*Z(3)^0);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> "M11" in ri.possibleNearlySimple;
 true
 
@@ -113,7 +113,7 @@ gap> grp := Group( [ [[0,2,0,0,0,0],
 >                     [0,0,0,0,2,0],
 >                     [0,0,0,0,0,2],
 >                     [0,0,0,1,0,0]]]*Z(3)^0);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> "2.M12" in ri.possibleNearlySimple;
 true
 
@@ -143,7 +143,7 @@ gap> grp := Group( [  [
 >                       [0,0,0,0,0,0,0,1,1,0,0],
 >                       [0,0,0,0,0,0,0,0,1,0,0],
 >                       [0,0,0,0,0,0,0,0,1,1,1] ]]*Z(2));;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> "M23" in ri.possibleNearlySimple;
 true
 
@@ -174,7 +174,7 @@ gap> grp := Group( [  [
 >                       [0,1,1,0,0,0,0,1,0,1,1],
 >                       [0,1,1,0,1,0,1,1,1,0,1],
 >                       [1,0,1,1,0,0,1,0,0,0,1]]]*Z(2));;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> "M23" in ri.possibleNearlySimple;
 true
 
@@ -205,7 +205,7 @@ gap> grp := Group( [  [
 >                       [0,0,0,0,0,0,0,0,0,0,1],
 >                       [1,0,0,0,0,0,0,0,0,1,0],
 >                       [0,0,0,0,0,0,0,1,0,0,0]]]*Z(2));;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> "M24" in ri.possibleNearlySimple;
 true
 
@@ -236,7 +236,7 @@ gap> grp := Group( [  [
 >                       [1,0,1,1,0,1,1,1,1,0,0],
 >                       [0,0,0,0,0,1,0,0,0,0,0],
 >                       [1,0,0,1,0,1,1,1,0,0,1]]]*Z(2));;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> "M24" in ri.possibleNearlySimple;
 true
 
@@ -272,7 +272,7 @@ gap> grp := Group( [  [
 >      [0,0,0,0,0,0,0,0,1,1,0,6],
 >      [0,0,0,0,0,0,0,0,0,0,0,5]
 >      ]*Z(7)] );;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> ri.isSLContained;
 "unknown"
 
@@ -311,7 +311,7 @@ gap> grp := Group(
 >     [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0 ],
 >     [ 0, 0, 0, 1, 0, 1, 1, 0, 1, 1, 1 ],
 >     [ 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 1 ] ] ]*Z(2));;
-gap> Number([1..100], i -> "PSL(2,23)" in RecogniseClassical(grp).possibleNearlySimple) >= 80;
+gap> Number([1..100], i -> "PSL(2,23)" in NameClassical(grp).possibleNearlySimple) >= 80;
 true
 
 # PSL(2,23) gens := AtlasGenerators("L2(23)", 2); 11a
@@ -341,7 +341,7 @@ gap> grp := Group(
 >     [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 ],
 >     [ 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0 ],
 >     [ 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1 ] ] ]*Z(2)^0);;
-gap> Number([1..100], i -> "PSL(2,23)" in RecogniseClassical(grp).possibleNearlySimple) >= 80;
+gap> Number([1..100], i -> "PSL(2,23)" in NameClassical(grp).possibleNearlySimple) >= 80;
 true
 
 # PSL(2,23) 22a
@@ -391,7 +391,7 @@ gap> grp := Group(  [
 >       [ 0, 1, 2, 0, 0, 1, 1, 0, 0, 1, 2, 0, 0, 2, 1, 0, 2, 2, 1, 0, 2, 0 ],
 >       [ 2, 0, 0, 2, 2, 0, 2, 0, 0, 1, 1, 1, 2, 1, 0, 0, 0, 1, 2, 2, 1, 2 ],
 >       [ 2, 2, 2, 1, 1, 0, 2, 1, 1, 0, 2, 0, 1, 2, 0, 2, 2, 2, 1, 0, 2, 1 ] ] ]*Z(3)^0);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> "PSL(2,23)" in ri.possibleNearlySimple;
 false
 
@@ -432,7 +432,7 @@ gap> grp := Group( [
 >       [ Z(23)^17, Z(23)^6, Z(23)^17, Z(23)^15, Z(23)^19, Z(23)^3, Z(23)^7, Z(23)^20, Z(23)^19, Z(23)^6, Z(23)^5, Z(23)^14, Z(23)^5, Z(23)^7, Z(23)^6, Z(23)^19, Z(23)^3 ],
 >       [ 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0 ],
 >       [ Z(23)^9, Z(23)^15, Z(23)^3, Z(23)^7, 1, Z(23)^19, Z(23)^10, Z(23), Z(23)^12, Z(23)^20, Z(23)^16, Z(23)^7, Z(23), Z(23)^19, Z(23)^6, Z(23)^16, Z(23)^9 ] ] ]*Z(23)^0);;
-gap> ri :=  RecogniseClassical(grp);;
+gap> ri :=  NameClassical(grp);;
 gap> "PSL(2,23)" in ri.possibleNearlySimple;
 false
 gap> ri.isNotPSL;
@@ -480,7 +480,7 @@ gap> grp := Group(
 >       [ Z(23)^6, 0, Z(23)^10, 0, Z(23)^18, Z(23)^9, Z(23)^15, Z(23)^20, Z(23)^11, Z(23)^7, Z(23)^5, Z(23)^4, Z(23)^19, Z(23)^13, Z(23)^5, Z(23)^14, Z(23)^19, Z(23)^3, Z(23)^15 ],
 >       [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
 >       [ Z(23)^10, Z(23)^5, Z(23)^9, Z(23)^10, 0, Z(23)^4, 0, Z(23)^8, Z(23)^20, Z(23)^7, 1, Z(23)^8, Z(23), Z(23)^15, Z(23)^13, Z(23)^13, Z(23)^4, Z(23)^8, 1 ] ] ]*Z(23)^0);;
-gap> ri :=  RecogniseClassical(grp);;
+gap> ri :=  NameClassical(grp);;
 gap> "PSL(2,23)" in ri.possibleNearlySimple;
 false
 gap> ri.isNotPSL;
@@ -499,7 +499,7 @@ gap> grp := Group(
 >       [ 1, 1, 0, 0, 0 ],
 >       [ 0, 0, 0, 0, 1 ],
 >       [ 1, 2, 2, 2, 2 ] ] ]*Z(3)^0);;
-gap> ri :=  RecogniseClassical(grp);;
+gap> ri :=  NameClassical(grp);;
 gap> "PSL(2,11)" in ri.possibleNearlySimple;
 true
 
@@ -516,7 +516,7 @@ gap> grp := Group(
 >       [ 2, 2, 1, 0, 0 ],
 >       [ 0, 0, 0, 0, 1 ],
 >       [ 1, 0, 1, 2, 2 ] ] ]*Z(3)^0);;
-gap> ri :=  RecogniseClassical(grp);;
+gap> ri :=  NameClassical(grp);;
 gap> "PSL(2,11)" in ri.possibleNearlySimple;
 true
 
@@ -535,7 +535,7 @@ gap> grp := Group(
 >       [ z^2, z, z^2, 0, 0 ],
 >       [ 0, 0, 0, 0, 1 ],
 >       [ z^2, z^2, z^2, 1, 1 ] ] ]*z^0);;
-gap> ri :=  RecogniseClassical(grp);;
+gap> ri :=  NameClassical(grp);;
 gap> "PSL(2,11)" in ri.possibleNearlySimple;
 false
 gap> ri.isNotPSL;
@@ -556,7 +556,7 @@ gap> grp := Group(
 >       [ z, z^2, z, 0, 0 ],
 >       [ 0, 0, 0, 0, 1 ],
 >       [ z, z, z, 1, 1 ] ] ]*z^0);;
-gap> ri :=  RecogniseClassical(grp);;
+gap> ri :=  NameClassical(grp);;
 gap> "PSL(2,11)" in ri.possibleNearlySimple;
 false
 gap> ri.isNotPSL;
@@ -576,7 +576,7 @@ gap> grp := Group(
 >       [ 1, 2, 1, 0, 0 ],
 >       [ 0, 0, 0, 0, 1 ],
 >       [ 4, 4, 4, 4, 4 ] ] ]*Z(5)^0);;
-gap> ri :=  RecogniseClassical(grp);;
+gap> ri :=  NameClassical(grp);;
 gap> "PSL(2,11)" in ri.possibleNearlySimple;
 false
 gap> ri.isNotPSL;
@@ -596,7 +596,7 @@ gap> grp := Group(
 >       [ 0, 4, 4, 0, 0 ],
 >       [ 0, 0, 0, 0, 1 ],
 >       [ 0, 0, 0, 4, 4 ] ] ]*Z(5)^0);;
-gap> ri :=  RecogniseClassical(grp);;
+gap> ri :=  NameClassical(grp);;
 gap> "PSL(2,11)" in ri.possibleNearlySimple;
 false
 gap> ri.isNotPSL;
@@ -616,7 +616,7 @@ gap> grp := Group(
 >       [ 0, Z(11)^5, Z(11)^5, 0, 0 ],
 >       [ 0, 0, 0, 0, 1 ],
 >       [ Z(11)^2, 0, 0, Z(11)^5, Z(11)^5 ] ] ]*Z(11)^0);;
-gap> ri :=  RecogniseClassical(grp);;
+gap> ri :=  NameClassical(grp);;
 gap> "PSL(2,11)" in ri.possibleNearlySimple;
 false
 gap> ri.isNotPSL;
@@ -637,7 +637,7 @@ gap> grp := Group(   [
 >       [ 0, 0, 0, 0, 1, 0 ],
 >       [ Z(11)^3, Z(11)^7, Z(11)^5, Z(11)^7, Z(11)^8, Z(11)^4 ],
 >       [ Z(11)^9, Z(11)^2, Z(11)^3, Z(11)^7, Z(11)^5, Z(11)^3 ] ] ]*Z(11)^0);;
-gap> ri :=  RecogniseClassical(grp);;
+gap> ri :=  NameClassical(grp);;
 gap> ri.isNotPSL;
 true
 
@@ -651,7 +651,7 @@ gap> grp := Group(
 >     [ [ 0, 1, 0 ],
 >       [ 0, 0, 1 ],
 >       [ 1, 0, 0 ] ] ]*Z(2)^0);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> ri.isSLContained;
 true
 
@@ -663,7 +663,7 @@ gap> grp := Group(   [
 >     [ [ 0, 1, 0 ],
 >       [ 0, 0, 1 ],
 >       [ 1, 0, 0 ] ] ]*Z(2)^0);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> ri.isSLContained;
 true
 
@@ -676,7 +676,7 @@ gap> grp := Group(
 >     [ [ 0, 0, 1 ],
 >       [ 1, 5, 2 ],
 >       [ 2, 4, 2 ] ] ]*Z(7)^0);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> ri.isSLContained = true;
 false
 gap> ri.possibleNearlySimple;
@@ -694,7 +694,7 @@ gap> grp := Group(
 >     [ [ 0, 1, 0 ],
 >       [ 2, 2, 0 ],
 >       [ Z(3^2)^2, Z(3^2)^5, 1 ] ] ]*Z(3)^0);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> ri.isNotPSL;
 true
 gap> ri.isSLContained;
@@ -710,7 +710,7 @@ gap> grp := Group(
 >     [ [ 0, 1, 0 ],
 >       [ 2, 2, 0 ],
 >       [ Z(3^2)^6, Z(3^2)^7, Z(3)^0 ] ] ]*Z(3)^0);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> ri.isNotPSL;
 true
 gap> ri.isSLContained;
@@ -720,13 +720,13 @@ gap> ri.isSLContained;
 gap> grp := ClassicalMaximals("L",7,3)[7];;
 gap> Size(grp);
 7651
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> ri.isSLContained;
 "unknown"
 gap> grp := ClassicalMaximals("L",7,5)[8];;
 gap> Size(RecognizeGroup(grp));
 136717
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> ri.isSLContained;
 "unknown"
 
@@ -736,19 +736,19 @@ gap> ri.isSLContained;
 gap> grp := Group(Z(2)^0*[
 >   [[1,0,0],[0,0,1],[0,1,1]],
 >   [[0,1,0],[0,0,1],[1,1,0]]]);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> ri.isSLContained;
 "unknown"
 gap> grp := Group(Z(5)^0*[
 >   [[1,0,0],[4,4,2],[3,2,0]],
 >   [[0,2,2],[4,4,2],[4,3,4]]]);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> ri.isSLContained;
 "unknown"
 gap> grp := Group(Z(11)^0*[
 >   [[1,0,0],[6,9,10],[0,3,1]],
 >   [[4,10,3],[6,9,10],[9,8,9]]]);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> ri.isSLContained;
 "unknown"
 
@@ -756,7 +756,7 @@ gap> ri.isSLContained;
 gap> grp := Group(Z(11)^0*[
 >   [[3,4,6],[8,7,1],[8,8,0]],
 >   [[0,0,10],[6,1,6],[10,7,10]]]);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> ri.isSLContained;
 "unknown"
 
@@ -766,12 +766,12 @@ gap> grp := Group(Z(2)^0*[
 >    [0,0,0,1,0,0],[0,1,0,0,0,1],[1,1,0,1,1,1]],
 >   [[1,1,1,0,1,1],[0,1,0,0,0,1],[1,0,0,0,1,0],
 >    [1,0,1,1,1,1],[1,0,0,1,0,0],[1,0,0,1,1,0]]]);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := NameClassical(grp);;
 gap> ri.isOmegaContained;
 "unknown"
 
 # some maximal subgroups of the conformal group CGO^+(8,5)
-gap> ri := RecogniseClassical(maxes_cgo_plus_8_5[1]);;
+gap> ri := NameClassical(maxes_cgo_plus_8_5[1]);;
 gap> ri.isNotPSL;
 true
 gap> ri.isSLContained;
@@ -784,7 +784,7 @@ gap> ri.isSpContained;
 "unknown"
 
 #
-gap> ri := RecogniseClassical(maxes_cgo_plus_8_5[2]);;
+gap> ri := NameClassical(maxes_cgo_plus_8_5[2]);;
 gap> ri.isNotPSL;
 true
 gap> ri.isSLContained;
@@ -797,7 +797,7 @@ gap> ri.isSpContained;
 "unknown"
 
 #
-gap> ri := RecogniseClassical(maxes_cgo_plus_8_5[3]);;
+gap> ri := NameClassical(maxes_cgo_plus_8_5[3]);;
 gap> ri.isNotPSL;
 true
 gap> ri.isSLContained;
@@ -810,7 +810,7 @@ gap> ri.isSpContained;
 "unknown"
 
 #
-gap> ri := RecogniseClassical(maxes_cgo_plus_8_5[4]);;
+gap> ri := NameClassical(maxes_cgo_plus_8_5[4]);;
 gap> ri.isNotPSL;
 true
 gap> ri.isSLContained;
@@ -823,10 +823,10 @@ gap> ri.isSpContained;
 "unknown"
 
 # the conformal groups CGO^+(8,q), and Omega^+(8,q) with all scalars
-gap> ForAll([3, 5], q -> RecogniseClassical(
+gap> ForAll([3, 5], q -> NameClassical(
 >        ConformalOrthogonalPlusGroup(8, q)).isOmegaContained = true);
 true
-gap> ForAll([3, 5], q -> RecogniseClassical(ClosureGroup(Omega(+1, 8, q),
+gap> ForAll([3, 5], q -> NameClassical(ClosureGroup(Omega(+1, 8, q),
 >        Z(q) * One(GL(8, q)))).isOmegaContained = true);
 true
 

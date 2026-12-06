@@ -10,22 +10,22 @@ gap> rep := First(IrreducibleRepresentations(PSL(2, 7), F),
 gap> G := Image(rep);;
 gap> FieldOfMatrixGroup(G) = F;
 true
-gap> ForAny([1 .. 10], i -> RecogniseClassical(G).isSUContained = true);
+gap> ForAny([1 .. 10], i -> NameClassical(G).isSUContained = true);
 false
 
 # the same with scalars adjoined: the order of the witness must be
 # taken modulo scalars
 gap> G := Group(Concatenation(GeneratorsOfGroup(G), [Z(17^2) * One(G)]));;
-gap> ForAny([1 .. 10], i -> RecogniseClassical(G).isSUContained = true);
+gap> ForAny([1 .. 10], i -> NameClassical(G).isSUContained = true);
 false
 
 # SU(3,q) is still named, also with scalars
 gap> ForAll([7, 17], q0 -> ForAll([1 .. 3], i ->
->         RecogniseClassical(SU(3, q0)).isSUContained = true));
+>         NameClassical(SU(3, q0)).isSUContained = true));
 true
 gap> G := Group(Concatenation(GeneratorsOfGroup(SU(3, 17)),
 >                             [Z(17^2) * One(SU(3, 17))]));;
-gap> ForAll([1 .. 3], i -> RecogniseClassical(G).isSUContained = true);
+gap> ForAll([1 .. 3], i -> NameClassical(G).isSUContained = true);
 true
 
 #

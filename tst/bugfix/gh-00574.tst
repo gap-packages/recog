@@ -13,7 +13,7 @@ gap> u := GeneratorsOfGroup(SL(2,8));;
 gap> H := Group(u[1]^c, (u[1]*u[2])^c);;
 gap> FieldOfMatrixGroup(H);
 GF(2^9)
-gap> RecogniseClassical(H).isSLContained;
+gap> NameClassical(H).isSLContained;
 false
 gap> ri := RECOG.TestGroup(H, true, 504);;
 gap> IsReady(ri);

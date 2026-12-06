@@ -22,11 +22,11 @@ gap> module := GModuleByMats(GeneratorsOfGroup(h), GF(25));;
 gap> RECOG.InvariantFormFrobenius(module, fmodule)[1];
 "unitary"
 
-# and RecogniseClassical names SU(6,5) with scalars on its generators
+# and NameClassical names SU(6,5) with scalars on its generators
 gap> g := SU(6,5);;
 gap> ForAll([1..10], function(i)
 >      Reset(GlobalRandomSource, i); Reset(GlobalMersenneTwister, i);
->      return RecogniseClassical(Group(Z(25)^3 * g.1, Z(25)^7 * g.2))
+>      return NameClassical(Group(Z(25)^3 * g.1, Z(25)^7 * g.2))
 >             .isSUContained = true;
 >    end);
 true

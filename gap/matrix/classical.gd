@@ -18,9 +18,9 @@ DeclareInfoClass( "InfoRecog_ClassicalNaming" );
 SetInfoLevel(InfoRecog_ClassicalNaming,1);
 DeclareSynonym("InfoClassical", InfoRecog_ClassicalNaming);  # old name
 
-## <#GAPDoc Label="RecogniseClassical">
+## <#GAPDoc Label="NameClassical">
 ## <ManSection>
-## <Func Name="RecogniseClassical" Arg="grp[, opt]"/>
+## <Func Name="NameClassical" Arg="grp[, opt]"/>
 ## <Returns>
 ## a record describing the outcome of the non-constructive recognition
 ## procedure.
@@ -57,10 +57,13 @@ DeclareSynonym("InfoClassical", InfoRecog_ClassicalNaming);  # old name
 ## <P/>
 ## To inspect the full internal record for debugging purposes, use
 ## <Ref Func="DisplayRecog"/>.
+## <P/>
+## The former name <C>RecogniseClassical</C> is obsolete, but still works.
 ## </Description>
 ## </ManSection>
 ## <#/GAPDoc>
-DeclareGlobalFunction( "RecogniseClassical" );
+DeclareGlobalFunction( "NameClassical" );
+DeclareObsoleteSynonym( "RecogniseClassical", "NameClassical" );
 
 ## <#GAPDoc Label="DisplayRecog">
 ## <ManSection>
@@ -68,7 +71,7 @@ DeclareGlobalFunction( "RecogniseClassical" );
 ## <Returns>nothing</Returns>
 ## <Description>
 ## Pretty-print selected information from the record returned by
-## <Ref Func="RecogniseClassical"/>. This is mainly intended as a debugging
+## <Ref Func="NameClassical"/>. This is mainly intended as a debugging
 ## helper for inspecting the internal state accumulated by the recognition
 ## procedure.
 ## </Description>

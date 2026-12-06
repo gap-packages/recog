@@ -4,19 +4,19 @@ gap> START_TEST("naming-d4.tst");
 # Omega^+(4,q) = SL(2,q) o SL(2,q) for q = 11, 13: an element whose two
 # Kronecker factors both have projective order 6 has probability 1/36
 gap> ForAll([1 .. 20], i ->
->        RecogniseClassical(Omega(1, 4, 11)).isOmegaContained = true);
+>        NameClassical(Omega(1, 4, 11)).isOmegaContained = true);
 true
 gap> ForAll([1 .. 20], i ->
->        RecogniseClassical(Omega(1, 4, 13)).isOmegaContained = true);
+>        NameClassical(Omega(1, 4, 13)).isOmegaContained = true);
 true
 
 # q = 31: q+1 = 32 contains no primitive prime divisor of q^2-1
 gap> ForAll([1 .. 20], i ->
->        RecogniseClassical(Omega(1, 4, 31)).isOmegaContained = true);
+>        NameClassical(Omega(1, 4, 31)).isOmegaContained = true);
 true
 
 # q even, in a basis where the quadratic form is not diagonal
-gap> ForAll([8, 16], q -> ForAll([1 .. 5], i -> RecogniseClassical(
+gap> ForAll([8, 16], q -> ForAll([1 .. 5], i -> NameClassical(
 >        Omega(1, 4, q)^RandomInvertibleMat(4, GF(q))).isOmegaContained
 >        = true));
 true
@@ -27,7 +27,7 @@ gap> H := Group(List(GeneratorsOfGroup(SL(2, 25)),
 >        g -> KroneckerProduct(g, List(g, r -> List(r, x -> x^5)))));;
 gap> ForAny([1 .. 20], function(i)
 >        local r;
->        r := RecogniseClassical(H);
+>        r := NameClassical(H);
 >        return r.isOmegaContained = true and r.q = 25;
 >    end);
 false
@@ -62,7 +62,7 @@ gap> ForAll([4, 5, 7, 8, 9, 11, 17, 19, 23, 31], function(q)
 >     local G;
 >     G := Sp(4, q);
 >     return ForAll([G, WithScalars(G)^RandomInvertibleMat(4, GF(q))], H ->
->        ForAll([1 .. 3], i -> RecogniseClassical(H).isSpContained = true));
+>        ForAll([1 .. 3], i -> NameClassical(H).isSpContained = true));
 > end);
 true
 
@@ -92,15 +92,15 @@ true
 
 # Hence none of them is named Sp(4,q). The witness of [NP99] for q = 2^s-1
 # and 3*2^s-1, order divisible by 4 or 3, also occurs in Sp(2,q^2):2.
-gap> ForAny([7, 11, 23, 31], q -> RecogniseClassical(WithScalars(
+gap> ForAny([7, 11, 23, 31], q -> NameClassical(WithScalars(
 >        ExtFieldSubgroup(SL(2, q^2)))).isSpContained = true);
 false
-gap> ForAny([5, 7, 9], q -> RecogniseClassical(WithScalars(
+gap> ForAny([5, 7, 9], q -> NameClassical(WithScalars(
 >        ExtFieldSubgroup(GU(2, q)))).isSpContained = true);
 false
 gap> ForAny([SuzukiGroup(IsMatrixGroup, 8),
 >            WithScalars(SuzukiGroup(IsMatrixGroup, 8))],
->        G -> RecogniseClassical(G).isSpContained = true);
+>        G -> NameClassical(G).isSpContained = true);
 false
 
 # Omega^+(4,q) for q < 11, q <> 8 is named without Kronecker factor witnesses

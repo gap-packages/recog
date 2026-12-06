@@ -2951,7 +2951,7 @@ AddMethod(ClassicalMethDbForDegree2, FindHomMethodsClassical.IsAlt5Alt4Sym4, 30)
 AddMethod(ClassicalMethDbForDegree2, FindHomMethodsClassical.IsSL2Contained, 20);
 
 
-# Accepted probability that RecogniseClassical leaves a d = 4 group "unknown"
+# Accepted probability that NameClassical leaves a d = 4 group "unknown"
 # because no witness for NonGenericSymplectic or NonGenericOrthogonalPlus was
 # among the random elements. The extra elements are sized for independent
 # uniform random elements; PseudoRandom elements are neither, so the observed
@@ -3047,7 +3047,7 @@ RECOG.Degree4ExtraRandomElements := function(recognise, ms, nrrandels)
 end;
 
 
-InstallGlobalFunction( RecogniseClassical,
+InstallGlobalFunction( NameClassical,
 function( grp, arg... )
   local ret, recognise, opt, f, q, originalInfoLevel, db, defaultBudget, extra;
 
@@ -3059,7 +3059,7 @@ function( grp, arg... )
       opt := Remove(arg);
   fi;
   if Length(arg) > 0 then
-      ErrorNoReturn( "Usage: RecogniseClassical( grp[,opt] )" );
+      ErrorNoReturn( "Usage: NameClassical( grp[,opt] )" );
   fi;
 
   # set default
@@ -3183,7 +3183,7 @@ function( grp, arg... )
   return recognise;
 end);
 
-# The following function pretty prints the output of RecogniseClassical.
+# The following function pretty prints the output of NameClassical.
 # This can be helpful when debugging it.
 InstallGlobalFunction( DisplayRecog, function( r )
 

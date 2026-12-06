@@ -3,10 +3,10 @@ gap> oldInfoLevel := InfoLevel(InfoRecog);;
 gap> SetInfoLevel(InfoRecog, 0);
 
 # Issue #492: over large fields the characteristic polynomial test almost never
-# ruled out an invariant form, so RecogniseClassical often returned "unknown".
+# ruled out an invariant form, so NameClassical often returned "unknown".
 # See https://github.com/gap-packages/recog/issues/492
 gap> i := 2;; Reset(GlobalRandomSource, i);; Reset(GlobalMersenneTwister, i);;
-gap> RecogniseClassical(SL(6,257)).isSLContained;
+gap> NameClassical(SL(6,257)).isSLContained;
 true
 
 # RECOG.RuleOutFormsByCharPoly must keep forms preserved up to a scalar

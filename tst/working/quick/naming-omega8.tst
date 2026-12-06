@@ -14,7 +14,7 @@ gap> ForAny([304, 456, 459, 512], function(s)
 >        Reset(GlobalRandomSource, s);
 >        G := Group(gens);
 >        return ForAny([1 .. 5],
->                      i -> RecogniseClassical(G).isOmegaContained = false);
+>                      i -> NameClassical(G).isOmegaContained = false);
 >    end);
 false
 gap> Reset(GlobalMersenneTwister, oldMT);;
