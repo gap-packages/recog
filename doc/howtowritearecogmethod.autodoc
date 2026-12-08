@@ -57,8 +57,8 @@ $G \leq GL(d,q)$ and recognises the quotient $G/Z$ by a central subgroup $Z$
 of $G$. Usually $Z$ is the subgroup of scalar matrices in $G$, which for
 reducible $G$ can be smaller than the centre of $G$. At nodes of
 <Ref Subsect="BlocksModScalars" Style="Text"/>, however, $Z$ consists of the
-matrices that are scalar on each diagonal block, with a separate scalar for
-each block. In all cases $Z$ consists of the elements $x$ with
+matrices that are scalar on each diagonal block, with independent scalars on
+different blocks. In all cases $Z$ consists of the elements $x$ with
 `isone(ri)(x)`, and Section <Ref Sect="rirecord"/> calls $G/Z$ the group of
 `ri`.
 

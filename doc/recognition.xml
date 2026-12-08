@@ -209,8 +209,8 @@ subgroup of the elements <M>x</M> with <C>isone(<A>ri</A>)(x)</C> (see
 (see <Ref Oper="RecogNode"/>). Then it is central and consists of the scalar
 matrices in <C>Grp(<A>ri</A>)</C>, except at nodes recognised by
 <Ref Subsect="BlocksModScalars" Style="Text"/>, where it consists of the
-matrices that are scalar on each diagonal block, with a separate scalar for
-each block.
+matrices that are scalar on each diagonal block, with independent scalars on
+different blocks.
 <C>Size(<A>ri</A>)</C> is the order of the group of <A>ri</A>, and elements
 of <C>Grp(<A>ri</A>)</C>, such as the nice generators, stand for their
 cosets. <P/>
@@ -449,7 +449,8 @@ group being recognised.  Usually this is
 just the operation <Ref Oper="EQ" BookName="Ref"/>, but at a projective
 node it is a special function checking for equality up to a scalar factor,
 except at nodes of <Ref Subsect="BlocksModScalars" Style="Text"/>, where it
-allows a separate scalar factor on each diagonal block. In all cases it must
+allows independent scalar factors on different diagonal blocks. In all cases
+it must
 return the same as
 <C>isone(<A>ri</A>)(x * y^-1)</C> for elements <M>x</M> and <M>y</M>, that
 is, test whether they represent the same element of the group of <A>ri</A>.
