@@ -8,54 +8,67 @@ behind the package.
 <Chapter Label="intro">
 <Heading>Introduction</Heading>
 
-This package is about group recognition.<P/>
-
 In computational group theory, group recognition is the task of identifying a
-given group. The main goal is to determine whether the given group is isomorphic to a
-well-understood group, such as a symmetric group or a classical matrix
-group, and to construct an explicit isomorphism between the two groups. The first
-task is called <Q>naming</Q> or <Q>non-constructive</Q> recognition, the latter
-task is called <Q>constructive</Q> recognition.<P/>
+given group. <Q>Naming</Q> or <Q>non-constructive</Q> recognition determines
+the isomorphism type of a group, for example that it is a classical group in
+its natural representation. <Q>Constructive</Q> recognition also yields an
+effective isomorphism to a standard copy of the group.<P/>
 
-The <Package>recog</Package> package is a generic framework that implements
-algorithms to recognise groups, regardless of what computational representation
-is used. This means that the code in this package is useful at least for
-permutation groups, matrix groups and projective groups over finite fields.
-The setup is described in <Cite Key="NS06"/>.<P/>
+For a group <M>G</M> given by generators, <Package>recog</Package> builds a
+composition tree: each node either maps <M>G</M> homomorphically and recurses
+into image and kernel, or is a leaf recognised directly. The tree then writes
+every element of <M>G</M> as a straight line program in nice generators, and
+decides membership in <M>G</M>. The setup is described in
+<Cite Key="NS06"/>.<P/>
 
-The framework allows one to build composition trees and handles the build-up
-and usage of these trees in a generic way. It also contains a
-method selection (described in Chapter <Ref Chap="methsel"/>) that allows
-one to install recognition methods in a convenient way and that automatically
-tries the different available methods in a sensible order.
+The framework does not depend on how group elements are represented. At
+present it has methods for permutation groups, and for matrix and projective
+groups over finite fields.<P/>
+
+The <Package>recog</Package> package is distributed with &GAP; but not
+loaded at startup; load it with <C>LoadPackage("recog");</C>.
+A newer release can be installed with
+<C>InstallPackage("recog");</C> from the <Package>PackageManager</Package>
+package, see <Ref Sect="Installing a GAP Package" BookName="ref"/>.
 
 <Section Label="overview">
 <Heading>Overview of this manual</Heading>
 
-Chapter <Ref Chap="status"/> summarises what this package can and cannot do,
-and what is planned.<P/>
+New users should start with Chapter <Ref Chap="user"/>.<P/>
 
-Chapter <Ref Chap="install"/> describes the installation of this package.<P/>
-
-Chapter <Ref Chap="user"/> presents a user-friendly introduction to this
-package. Furthermore, some instructive examples of the usage of this package
-are shown in section <Ref Sect="examples"/> and possible applications of a
-completed recognition tree are explained in section <Ref Sect="application"/>. <P/>
-
-Chapter <Ref Chap="recognition"/> describes the generic, recursive procedure
-used for group recognition throughout this package. At the heart of this
-procedure is the definition of <Q>FindHomomorphism</Q> methods, which is also
-described in that chapter. For the choice of the right method for finding a
-homomorphism (or an isomorphism) we use another generic procedure, the
-<Q>method selection</Q> which is not to be confused with the &GAP; method
-selection.<P/>
-
-Our own method selection system is described in detail in Chapter <Ref
-Chap="methsel"/>, because it is interesting in its own right and might be
-useful in other circumstances.<P/>
-
-Chapter <Ref Chap="methods"/> describes the available <Q>FindHomomorphism</Q>
-methods.<P/>
+<List>
+<Item>
+  Chapter <Ref Chap="status"/> summarises what this package can and cannot
+  do, and what is planned.
+</Item>
+<Item>
+  Chapter <Ref Chap="user"/> introduces the main functions, with examples
+  in Section <Ref Sect="examples"/> and uses of a finished recognition tree in
+  Section <Ref Sect="application"/>.
+</Item>
+<Item>
+  Chapter <Ref Chap="recognition"/> describes the recursive procedure behind
+  <Ref Func="RecogniseGroup"/>, recognition nodes, and the methods that find
+  homomorphisms.
+</Item>
+<Item>
+  Chapter <Ref Chap="methsel"/> describes the method selection that decides
+  which recognition method to try next. It is separate from the &GAP; method
+  selection, and could be used outside this package.
+</Item>
+<Item>
+  Chapter <Ref Chap="methods"/> lists the available recognition methods.
+</Item>
+<Item>
+  Chapter <Ref Chap="Miscellaneous"/> documents the naming functions for
+  classical groups in their natural representation, and the renamed functions
+  and operations of this package.
+</Item>
+<Item>
+  Chapter <Ref Chap="Chapter_How_to_write_a_recognition_method"/> explains how
+  to add a recognition method.
+</Item>
+</List>
 
 </Section>
 
@@ -71,7 +84,7 @@ In addition, the <Package>recog</Package> package has a mailing list, at
 which can be used for holding discussions, sharing information, and asking
 questions about the package.  You can find more information, and register to
 receive the mail sent to this list, at
-<URL>https://mail.gap-system.org/mailman/listinfo/recog</URL>.
+<URL>https://lists.uni-kl.de/gap/info/recog</URL>.
 
 </Section>
 

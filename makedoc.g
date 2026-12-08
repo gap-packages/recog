@@ -36,7 +36,6 @@ AutoDoc(rec(
         includes := [
             "intro.xml",
             "status.xml",
-            "install.xml",
             "user.xml",
             "recognition.xml",
             "methsel.xml",
