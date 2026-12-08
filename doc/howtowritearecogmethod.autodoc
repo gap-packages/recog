@@ -53,32 +53,33 @@ from doing either, depending on its input.
 @SectionLabel HowToProjective
 
 <Package>recog</Package> represents a projective group by a matrix group
-$G \leq GL(d,q)$ and recognises the quotient $G/Z$ by the central subgroup
-$Z$ of scalar matrices in $G$, which for reducible $G$ can be smaller than the
-centre of $G$. Two matrices represent the same element of $G/Z$ if they
-differ by a scalar factor. A matrix group which none of the few matrix
-methods handles reaches the method <Ref Subsect="GoProjective" Style="Text"/>,
-whose image is the same group treated projectively and whose kernel is $Z$.
-Hence most methods are installed for projective groups, see Section
+$G \leq GL(d,q)$ and recognises the quotient $G/Z$ by a central subgroup $Z$
+of $G$. Usually $Z$ is the subgroup of scalar matrices in $G$, which for
+reducible $G$ can be smaller than the centre of $G$. At nodes of
+<Ref Subsect="BlocksModScalars" Style="Text"/>, however, $Z$ consists of the
+matrices that are scalar on each diagonal block, with independent scalars on
+different blocks. In all cases $Z$ consists of the elements $x$ with
+`isone(ri)(x)`, and Section <Ref Sect="rirecord"/> calls $G/Z$ the group of
+`ri`.
+
+A matrix group which none of the few matrix methods handles reaches the
+method <Ref Subsect="GoProjective" Style="Text"/>, whose image is the same
+group treated projectively and whose kernel is the group of scalar matrices
+in it. Hence most methods are installed for projective groups, see Section
 <Ref Sect="projmethods"/>.
+
+Code compares elements with <Ref Attr="isone"/> and <Ref Attr="isequal"/>,
+and computes element orders with <Ref Attr="OrderFunc"/>, instead of `IsOne`,
+`=` and `Order`. This is necessary at projective nodes and makes no
+difference at the others.
 
 The component `ri!.projective` of a projective node is `true`. Code that runs
 at projective nodes
-- compares elements with <Ref Attr="isone"/> and <Ref Attr="isequal"/>, and
-  computes element orders with <Ref Attr="OrderFunc"/>, instead of `IsOne`,
-  `=` and `Order`;
-- must use homomorphisms which are well defined modulo scalars: matrices that
-  differ by a scalar factor must have images that represent the same element;
+- must use homomorphisms which are well defined modulo $Z$: matrices that
+  differ by a factor in $Z$ must have images that represent the same element;
 - may return from its `slpforelement` function an SLP that evaluates to the
-  given element up to a scalar factor;
+  given element up to a factor in $Z$;
 - must set the size of a leaf to $|G/Z|$, see Section <Ref Sect="Section_HowToLeaf"/>.
-
-Nodes of <Ref Subsect="BlocksModScalars" Style="Text"/> are projective, but
-there $Z$ consists of the matrices that are scalar on each diagonal block,
-with a separate scalar for each block, and <Ref Attr="isone"/> and
-<Ref Attr="isequal"/> compare blockwise. In general a node recognises $G$
-modulo the elements $x$ with `isone(ri)(x)`; Section <Ref Sect="rirecord"/>
-calls this quotient the group of `ri`.
 
 @Section Input and return values
 @SectionLabel HowToInput

@@ -34,7 +34,10 @@ BindGlobal( "RecogNodeType",
 ## group <A>H</A>.
 ## The optional boolean <A>projective</A> defaults to false and specifies,
 ## in the case that <A>H</A> is a matrix group, whether <A>H</A> is to be
-## interpreted as a projective group, that is modulo its scalar matrices.
+## interpreted as a projective group, that is modulo a central subgroup: its
+## scalar matrices, or more at nodes recognised by
+## <Ref Subsect="BlocksModScalars" Style="Text"/>, see Section
+## <Ref Sect="rirecord"/>.
 ## If so, we call <C>node</C> projective; the value is stored in the
 ## component <C>node!.projective</C>.
 ## The optional record <A>r</A> defaults to an empty record and is used to
@@ -120,8 +123,9 @@ DeclareAttribute( "Grp", IsRecogNode, "mutable" );
 ##     a homomorphism from the group of <A>ri</A>, a quotient of
 ##     <C>Grp(<A>ri</A>)</C>, to the group of the image node, see Section
 ##     <Ref Sect="rirecord"/>. The mapping on <C>Grp(<A>ri</A>)</C> need not
-##     be a homomorphism itself: at a projective node the image of a product
-##     may differ from the product of the images by a scalar factor, as for
+##     be a homomorphism itself: the image of a product may differ from the
+##     product of the images by an element that the image node divides out,
+##     for example by a scalar factor for
 ##     <Ref Subsect="Subfield" Style="Text"/>. It is set by a find
 ##     homomorphism method that succeeded to find a homomorphism (or
 ##     isomorphism). It does not have to be set
@@ -448,9 +452,8 @@ DeclareObsoleteSynonymAttr( "methodsforfactor", "methodsforimage", 1 );
 ##     are by definition able to write arbitrary elements in the group of
 ##     this node as a straight line program (SLP) in terms of the nice
 ##     generators stored in <Ref Attr="NiceGens"/>. Evaluated on them, the SLP
-##     yields an element in the same coset as the given one (see Section
-##     <Ref Sect="rirecord"/>), so for a projective node it may differ by a
-##     scalar factor.
+##     yields an element in the same coset as the given one, see Section
+##     <Ref Sect="rirecord"/>.
 ##     This attribute value is a function taking the node <A>ri</A> and a
 ##     group element as its arguments and returning the above mentioned
 ##     straight line program. For the case that a find homomorphism method
