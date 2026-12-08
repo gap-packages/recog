@@ -1236,7 +1236,9 @@ function(recognise)
             if form <> false then
                 Add( recognise.ClassicalForms,
                 BilinearFormByMatrix(form[2], field));
-                if Length(form)=4 then
+                # an orthogonal form comes with its quadratic form in form[4];
+                # for q odd and d even a fifth entry follows
+                if Length(form) >= 4 then
                     recognise.QuadraticFormType := form[1];
                     recognise.QuadraticForm := QuadraticFormByMatrix(form[4]);
                 fi;
