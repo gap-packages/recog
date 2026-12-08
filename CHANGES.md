@@ -20,6 +20,9 @@ Requirements and interface:
 - A leaf method must now set the size of its node; recog raises an error
   naming the method instead of computing the size of the group (PR #640)
 - Remove the unused method `FindHomMethodsMatrix.NaturalSL` (PR #663)
+- `RecogniseClassical` now returns a record with a fixed, documented set
+  of components instead of its working record, and the new component
+  `type` names the classical group it found
 
 New capabilities and speed-ups:
 

@@ -87,7 +87,7 @@ TestNamingMaximals := function(type, d, q, filter...)
         M := maxes[k];
         for i in [1..5] do
             ri := RecogniseClassical(M);
-            if ri.(flag.(type)) = true and ri.q = fieldsize then
+            if ri.(flag.(type)) = true and Size(ri.field) = fieldsize then
                 Print(type, "(", d, ",", q, "): maximal subgroup ", k,
                       " of order ", Size(M), " is named as the full group\n");
                 failures := failures + 1;

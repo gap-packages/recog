@@ -3049,8 +3049,17 @@ RECOG.Degree4ExtraRandomElements := function(recognise, ms, nrrandels)
 end;
 
 
-InstallGlobalFunction( RecogniseClassical,
-function( grp, arg... )
+#############################################################################
+##
+#F  RECOG.ClassicalNamingState( <grp>[, <opt>] )
+##
+##  Runs the naming algorithm on <grp> and returns its working record, of
+##  which RecogniseClassical returns the documented part. Besides the
+##  results it holds the evidence collected, the intermediate verdicts and
+##  the control flags of the methods in ClassicalMethDb. DisplayRecog
+##  prints a selection of it.
+##
+RECOG.ClassicalNamingState := function( grp, arg... )
   local ret, recognise, opt, f, q, originalInfoLevel, db, defaultBudget, extra;
 
   f := FieldOfMatrixGroup(grp);
@@ -3183,10 +3192,42 @@ function( grp, arg... )
   # TODO: honor ret in some way?
 
   return recognise;
+end;
+
+InstallGlobalFunction( RecogniseClassical,
+function( grp, arg... )
+  local recognise, type;
+
+  recognise := CallFuncList(RECOG.ClassicalNamingState,
+                            Concatenation([grp], arg));
+
+  if recognise.isSLContained = true then
+      type := "linear";
+  elif recognise.isSpContained = true then
+      type := "symplectic";
+  elif recognise.isSUContained = true then
+      type := "unitary";
+  elif recognise.isOmegaContained = true then
+      type := recognise.QuadraticFormType;
+  else
+      type := "unknown";
+  fi;
+
+  return rec( type := type,
+              isSLContained := recognise.isSLContained,
+              isSpContained := recognise.isSpContained,
+              isSUContained := recognise.isSUContained,
+              isOmegaContained := recognise.isOmegaContained,
+              isReducible := recognise.isReducible,
+              ClassicalForms := recognise.ClassicalForms,
+              QuadraticForm := recognise.QuadraticForm,
+              QuadraticFormType := recognise.QuadraticFormType,
+              d := recognise.d,
+              field := recognise.field );
 end);
 
-# The following function pretty prints the output of RecogniseClassical.
-# This can be helpful when debugging it.
+# The following function pretty prints the working record that
+# RECOG.ClassicalNamingState returns. This can be helpful when debugging it.
 InstallGlobalFunction( DisplayRecog, function( r )
 
     local q0;

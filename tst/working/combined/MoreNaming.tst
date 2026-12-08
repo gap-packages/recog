@@ -29,7 +29,7 @@ gap> grp := Group([ [[  0, 1, 0, 0 ],
 >                    [  0, 0, 1, 0 ],
 >                    [  0, 21, -1, -1 ],
 >                    [  1, 1, -7, 0  ]]] * Z(29)^0);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> "2.A7" in ri.possibleNearlySimple;
 true
 gap> grp := Group([ [[  0, 1, 0, 0 ],
@@ -40,7 +40,7 @@ gap> grp := Group([ [[  0, 1, 0, 0 ],
 >                    [  0, 0, 1, 0 ],
 >                    [  0, 24, -1, -1 ],
 >                    [  1, 1, 25, 0  ]]] * Z(43)^0);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> "2.A7" in ri.possibleNearlySimple;
 true
 
@@ -56,7 +56,7 @@ gap>  grp := Group( [ [[0,1,0,0],
 >                      [0,1,1,0],
 >                      [1,0,1,1],
 >                      [0,1,1,1]]]*Z(2));;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> "A7" in ri.possibleNearlySimple;
 true
 
@@ -75,7 +75,7 @@ gap> grp := Group( [ [
 >                    [1,1,1,1,1],
 >                    [2,1,2,2,0],
 >                    [1,1,0,1,2]]]*Z(3)^0);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> "M11" in ri.possibleNearlySimple;
 true
 
@@ -93,7 +93,7 @@ gap> grp := Group( [ [[0,1,0,2,2],
 >                     [0,0,2,1,1],
 >                     [1,2,0,0,0],
 >                     [0,2,1,1,2]]]*Z(3)^0);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> "M11" in ri.possibleNearlySimple;
 true
 
@@ -113,7 +113,7 @@ gap> grp := Group( [ [[0,2,0,0,0,0],
 >                     [0,0,0,0,2,0],
 >                     [0,0,0,0,0,2],
 >                     [0,0,0,1,0,0]]]*Z(3)^0);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> "2.M12" in ri.possibleNearlySimple;
 true
 
@@ -143,7 +143,7 @@ gap> grp := Group( [  [
 >                       [0,0,0,0,0,0,0,1,1,0,0],
 >                       [0,0,0,0,0,0,0,0,1,0,0],
 >                       [0,0,0,0,0,0,0,0,1,1,1] ]]*Z(2));;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> "M23" in ri.possibleNearlySimple;
 true
 
@@ -174,7 +174,7 @@ gap> grp := Group( [  [
 >                       [0,1,1,0,0,0,0,1,0,1,1],
 >                       [0,1,1,0,1,0,1,1,1,0,1],
 >                       [1,0,1,1,0,0,1,0,0,0,1]]]*Z(2));;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> "M23" in ri.possibleNearlySimple;
 true
 
@@ -205,7 +205,7 @@ gap> grp := Group( [  [
 >                       [0,0,0,0,0,0,0,0,0,0,1],
 >                       [1,0,0,0,0,0,0,0,0,1,0],
 >                       [0,0,0,0,0,0,0,1,0,0,0]]]*Z(2));;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> "M24" in ri.possibleNearlySimple;
 true
 
@@ -236,7 +236,7 @@ gap> grp := Group( [  [
 >                       [1,0,1,1,0,1,1,1,1,0,0],
 >                       [0,0,0,0,0,1,0,0,0,0,0],
 >                       [1,0,0,1,0,1,1,1,0,0,1]]]*Z(2));;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> "M24" in ri.possibleNearlySimple;
 true
 
@@ -311,7 +311,7 @@ gap> grp := Group(
 >     [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0 ],
 >     [ 0, 0, 0, 1, 0, 1, 1, 0, 1, 1, 1 ],
 >     [ 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 1 ] ] ]*Z(2));;
-gap> Number([1..100], i -> "PSL(2,23)" in RecogniseClassical(grp).possibleNearlySimple) >= 80;
+gap> Number([1..100], i -> "PSL(2,23)" in RECOG.ClassicalNamingState(grp).possibleNearlySimple) >= 80;
 true
 
 # PSL(2,23) gens := AtlasGenerators("L2(23)", 2); 11a
@@ -341,7 +341,7 @@ gap> grp := Group(
 >     [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 ],
 >     [ 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0 ],
 >     [ 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1 ] ] ]*Z(2)^0);;
-gap> Number([1..100], i -> "PSL(2,23)" in RecogniseClassical(grp).possibleNearlySimple) >= 80;
+gap> Number([1..100], i -> "PSL(2,23)" in RECOG.ClassicalNamingState(grp).possibleNearlySimple) >= 80;
 true
 
 # PSL(2,23) 22a
@@ -391,7 +391,7 @@ gap> grp := Group(  [
 >       [ 0, 1, 2, 0, 0, 1, 1, 0, 0, 1, 2, 0, 0, 2, 1, 0, 2, 2, 1, 0, 2, 0 ],
 >       [ 2, 0, 0, 2, 2, 0, 2, 0, 0, 1, 1, 1, 2, 1, 0, 0, 0, 1, 2, 2, 1, 2 ],
 >       [ 2, 2, 2, 1, 1, 0, 2, 1, 1, 0, 2, 0, 1, 2, 0, 2, 2, 2, 1, 0, 2, 1 ] ] ]*Z(3)^0);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> "PSL(2,23)" in ri.possibleNearlySimple;
 false
 
@@ -676,7 +676,7 @@ gap> grp := Group(
 >     [ [ 0, 0, 1 ],
 >       [ 1, 5, 2 ],
 >       [ 2, 4, 2 ] ] ]*Z(7)^0);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> ri.isSLContained = true;
 false
 gap> ri.possibleNearlySimple;
@@ -694,7 +694,7 @@ gap> grp := Group(
 >     [ [ 0, 1, 0 ],
 >       [ 2, 2, 0 ],
 >       [ Z(3^2)^2, Z(3^2)^5, 1 ] ] ]*Z(3)^0);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> ri.isNotPSL;
 true
 gap> ri.isSLContained;
@@ -710,7 +710,7 @@ gap> grp := Group(
 >     [ [ 0, 1, 0 ],
 >       [ 2, 2, 0 ],
 >       [ Z(3^2)^6, Z(3^2)^7, Z(3)^0 ] ] ]*Z(3)^0);;
-gap> ri := RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> ri.isNotPSL;
 true
 gap> ri.isSLContained;
@@ -771,7 +771,7 @@ gap> ri.isOmegaContained;
 "unknown"
 
 # some maximal subgroups of the conformal group CGO^+(8,5)
-gap> ri := RecogniseClassical(maxes_cgo_plus_8_5[1]);;
+gap> ri := RECOG.ClassicalNamingState(maxes_cgo_plus_8_5[1]);;
 gap> ri.isNotPSL;
 true
 gap> ri.isSLContained;
@@ -784,7 +784,7 @@ gap> ri.isSpContained;
 false
 
 #
-gap> ri := RecogniseClassical(maxes_cgo_plus_8_5[2]);;
+gap> ri := RECOG.ClassicalNamingState(maxes_cgo_plus_8_5[2]);;
 gap> ri.isNotPSL;
 true
 gap> ri.isSLContained;
@@ -797,7 +797,7 @@ gap> ri.isSpContained;
 false
 
 #
-gap> ri := RecogniseClassical(maxes_cgo_plus_8_5[3]);;
+gap> ri := RECOG.ClassicalNamingState(maxes_cgo_plus_8_5[3]);;
 gap> ri.isNotPSL;
 true
 gap> ri.isSLContained;
@@ -810,7 +810,7 @@ gap> ri.isSpContained;
 false
 
 #
-gap> ri := RecogniseClassical(maxes_cgo_plus_8_5[4]);;
+gap> ri := RECOG.ClassicalNamingState(maxes_cgo_plus_8_5[4]);;
 gap> ri.isNotPSL;
 true
 gap> ri.isSLContained;
