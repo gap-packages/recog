@@ -22,7 +22,8 @@ Requirements and interface:
 - Remove the unused method `FindHomMethodsMatrix.NaturalSL` (PR #663)
 - `RecogniseClassical` now returns a record with a fixed, documented set
   of components instead of its working record, and the new component
-  `type` names the classical group it found
+  `type` names the classical group it found. `DisplayRecog`, which
+  printed a selection of the working record, is removed
 
 New capabilities and speed-ups:
 

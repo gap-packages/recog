@@ -97,17 +97,3 @@ DeclareSynonym("InfoClassical", InfoRecog_ClassicalNaming);  # old name
 ## </ManSection>
 ## <#/GAPDoc>
 DeclareGlobalFunction( "RecogniseClassical" );
-
-## <#GAPDoc Label="DisplayRecog">
-## <ManSection>
-## <Func Name="DisplayRecog" Arg="r"/>
-## <Returns>nothing</Returns>
-## <Description>
-## Pretty-print selected information from the working record of the
-## algorithm behind <Ref Func="RecogniseClassical"/>, as returned by
-## <C>RECOG.ClassicalNamingState(<A>grp</A>)</C>. This is a debugging
-## helper.
-## </Description>
-## </ManSection>
-## <#/GAPDoc>
-DeclareGlobalFunction( "DisplayRecog" );
