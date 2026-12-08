@@ -247,7 +247,19 @@ SLCR.FindGoodElement := function(bbg, p, e, d, limit)
             r := PseudoRandom(bbg);
             v := r^p;
             if IsOne(v^z) and not IsOne(r^z) then
-                if p = 2 and e*(d-2) = 6 then
+                if d = 3 then
+                    # SLCR.SL3DataStructure needs only that r^z is a
+                    # transvection. Write r = s*u with s semisimple and
+                    # u <> 1 unipotent, commuting. If v^3 <> 1, then s is
+                    # not central, so u is a transvection, and so is
+                    # r^z = u^z. This holds in SL(3,q) and in PSL(3,q).
+                    # The ppd condition below can be impossible in
+                    # PSL(3,q): for q = 25, the 3-part of q-1 is central.
+                    if not IsOne(v^3) then
+                        Info(InfoRecog, 3, "SLCR.FindGoodElement with i=", i, "  limit=", limit);
+                        return r;
+                    fi;
+                elif p = 2 and e*(d-2) = 6 then
                     if (not IsOne(v^7) and not IsOne(v^9)) or
                        (not IsOne(v^3) and IsOne(v^9)) then
                         Info(InfoRecog, 3, "SLCR.FindGoodElement with i=", i, "  limit=", limit);

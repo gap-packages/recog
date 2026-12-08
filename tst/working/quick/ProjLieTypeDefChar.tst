@@ -1,6 +1,6 @@
 #@local ExteriorSquare, Constituent, InBasis, ResetRandom, MethodsInTree, ExtSq
 #@local NoStabChain
-#@local g, r, ri, oldInfoLevel
+#@local g, mats, r, ri, oldInfoLevel
 gap> oldInfoLevel := InfoLevel(InfoRecog);;
 gap> SetInfoLevel(InfoRecog, 0);
 gap> ResetRandom := function(n)
@@ -108,6 +108,15 @@ gap> ForAll([7, 8, 13], function(q)
 >   ri := RECOG.TestGroup(Constituent(mats, 8), false, Size(PSL(3, q)));
 >   return NoStabChain(ri);
 > end);
+true
+
+# In PSL(3,25) no element has the order the black-box code first looked
+# for: the 3-part of q-1 is central.
+gap> ResetRandom(12);
+gap> mats := List(GeneratorsOfGroup(SL(3, 25)),
+>                 m -> KroneckerProduct(m, TransposedMat(m^-1)));;
+gap> ri := RECOG.TestGroup(Constituent(mats, 8), false, Size(PSL(3, 25)));;
+gap> NoStabChain(ri);
 true
 gap> ResetRandom(6);
 gap> ForAll([5, 13], function(q)
