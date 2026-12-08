@@ -781,7 +781,7 @@ false
 gap> ri.isSUContained;
 false
 gap> ri.isSpContained;
-"unknown"
+false
 
 #
 gap> ri := RecogniseClassical(maxes_cgo_plus_8_5[2]);;
@@ -794,7 +794,7 @@ false
 gap> ri.isSUContained;
 false
 gap> ri.isSpContained;
-"unknown"
+false
 
 #
 gap> ri := RecogniseClassical(maxes_cgo_plus_8_5[3]);;
@@ -807,7 +807,7 @@ false
 gap> ri.isSUContained;
 false
 gap> ri.isSpContained;
-"unknown"
+false
 
 #
 gap> ri := RecogniseClassical(maxes_cgo_plus_8_5[4]);;
@@ -820,7 +820,7 @@ false
 gap> ri.isSUContained;
 false
 gap> ri.isSpContained;
-"unknown"
+false
 
 # the conformal groups CGO^+(8,q), and Omega^+(8,q) with all scalars
 gap> ForAll([3, 5], q -> RecogniseClassical(
