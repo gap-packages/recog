@@ -68,11 +68,13 @@ group treated projectively and whose kernel is the group of scalar matrices
 in it. Hence most methods are installed for projective groups, see Section
 <Ref Sect="projmethods"/>.
 
+Code compares elements with <Ref Attr="isone"/> and <Ref Attr="isequal"/>,
+and computes element orders with <Ref Attr="OrderFunc"/>, instead of `IsOne`,
+`=` and `Order`. This is necessary at projective nodes and makes no
+difference at the others.
+
 The component `ri!.projective` of a projective node is `true`. Code that runs
 at projective nodes
-- compares elements with <Ref Attr="isone"/> and <Ref Attr="isequal"/>, and
-  computes element orders with <Ref Attr="OrderFunc"/>, instead of `IsOne`,
-  `=` and `Order`;
 - must use homomorphisms which are well defined modulo $Z$: matrices that
   differ by a factor in $Z$ must have images that represent the same element;
 - may return from its `slpforelement` function an SLP that evaluates to the
