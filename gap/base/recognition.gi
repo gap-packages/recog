@@ -915,9 +915,8 @@ InstallGlobalFunction( CalcStdPresentationGenericNonLeaf,
     # Child nodes
     riKer := KernelRecogNode(ri); # might be fail
     riFac := ImageRecogNode(ri);
-    # If riKer = fail, then Homom(ri) is an isomorphism (or, in the projective case,
-    # induces an isomorphism between the central quotients) and hence there is
-    # nothing to do: We just take the presentation from riFac.
+    # If riKer = fail, then Homom(ri) induces an isomorphism from the group of
+    # ri to that of riFac, so we just take the presentation from riFac.
     if riKer = fail then
         SetStdPresentation(ri,StdPresentation(riFac));
         return;
