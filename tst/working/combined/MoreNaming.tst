@@ -432,7 +432,7 @@ gap> grp := Group( [
 >       [ Z(23)^17, Z(23)^6, Z(23)^17, Z(23)^15, Z(23)^19, Z(23)^3, Z(23)^7, Z(23)^20, Z(23)^19, Z(23)^6, Z(23)^5, Z(23)^14, Z(23)^5, Z(23)^7, Z(23)^6, Z(23)^19, Z(23)^3 ],
 >       [ 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0 ],
 >       [ Z(23)^9, Z(23)^15, Z(23)^3, Z(23)^7, 1, Z(23)^19, Z(23)^10, Z(23), Z(23)^12, Z(23)^20, Z(23)^16, Z(23)^7, Z(23), Z(23)^19, Z(23)^6, Z(23)^16, Z(23)^9 ] ] ]*Z(23)^0);;
-gap> ri :=  RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> "PSL(2,23)" in ri.possibleNearlySimple;
 false
 gap> ri.isNotPSL;
@@ -480,7 +480,7 @@ gap> grp := Group(
 >       [ Z(23)^6, 0, Z(23)^10, 0, Z(23)^18, Z(23)^9, Z(23)^15, Z(23)^20, Z(23)^11, Z(23)^7, Z(23)^5, Z(23)^4, Z(23)^19, Z(23)^13, Z(23)^5, Z(23)^14, Z(23)^19, Z(23)^3, Z(23)^15 ],
 >       [ 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
 >       [ Z(23)^10, Z(23)^5, Z(23)^9, Z(23)^10, 0, Z(23)^4, 0, Z(23)^8, Z(23)^20, Z(23)^7, 1, Z(23)^8, Z(23), Z(23)^15, Z(23)^13, Z(23)^13, Z(23)^4, Z(23)^8, 1 ] ] ]*Z(23)^0);;
-gap> ri :=  RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> "PSL(2,23)" in ri.possibleNearlySimple;
 false
 gap> ri.isNotPSL;
@@ -499,7 +499,7 @@ gap> grp := Group(
 >       [ 1, 1, 0, 0, 0 ],
 >       [ 0, 0, 0, 0, 1 ],
 >       [ 1, 2, 2, 2, 2 ] ] ]*Z(3)^0);;
-gap> ri :=  RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> "PSL(2,11)" in ri.possibleNearlySimple;
 true
 
@@ -516,7 +516,7 @@ gap> grp := Group(
 >       [ 2, 2, 1, 0, 0 ],
 >       [ 0, 0, 0, 0, 1 ],
 >       [ 1, 0, 1, 2, 2 ] ] ]*Z(3)^0);;
-gap> ri :=  RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> "PSL(2,11)" in ri.possibleNearlySimple;
 true
 
@@ -535,7 +535,7 @@ gap> grp := Group(
 >       [ z^2, z, z^2, 0, 0 ],
 >       [ 0, 0, 0, 0, 1 ],
 >       [ z^2, z^2, z^2, 1, 1 ] ] ]*z^0);;
-gap> ri :=  RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> "PSL(2,11)" in ri.possibleNearlySimple;
 false
 gap> ri.isNotPSL;
@@ -556,7 +556,7 @@ gap> grp := Group(
 >       [ z, z^2, z, 0, 0 ],
 >       [ 0, 0, 0, 0, 1 ],
 >       [ z, z, z, 1, 1 ] ] ]*z^0);;
-gap> ri :=  RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> "PSL(2,11)" in ri.possibleNearlySimple;
 false
 gap> ri.isNotPSL;
@@ -576,7 +576,7 @@ gap> grp := Group(
 >       [ 1, 2, 1, 0, 0 ],
 >       [ 0, 0, 0, 0, 1 ],
 >       [ 4, 4, 4, 4, 4 ] ] ]*Z(5)^0);;
-gap> ri :=  RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> "PSL(2,11)" in ri.possibleNearlySimple;
 false
 gap> ri.isNotPSL;
@@ -596,7 +596,7 @@ gap> grp := Group(
 >       [ 0, 4, 4, 0, 0 ],
 >       [ 0, 0, 0, 0, 1 ],
 >       [ 0, 0, 0, 4, 4 ] ] ]*Z(5)^0);;
-gap> ri :=  RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> "PSL(2,11)" in ri.possibleNearlySimple;
 false
 gap> ri.isNotPSL;
@@ -616,7 +616,7 @@ gap> grp := Group(
 >       [ 0, Z(11)^5, Z(11)^5, 0, 0 ],
 >       [ 0, 0, 0, 0, 1 ],
 >       [ Z(11)^2, 0, 0, Z(11)^5, Z(11)^5 ] ] ]*Z(11)^0);;
-gap> ri :=  RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> "PSL(2,11)" in ri.possibleNearlySimple;
 false
 gap> ri.isNotPSL;
@@ -637,7 +637,7 @@ gap> grp := Group(   [
 >       [ 0, 0, 0, 0, 1, 0 ],
 >       [ Z(11)^3, Z(11)^7, Z(11)^5, Z(11)^7, Z(11)^8, Z(11)^4 ],
 >       [ Z(11)^9, Z(11)^2, Z(11)^3, Z(11)^7, Z(11)^5, Z(11)^3 ] ] ]*Z(11)^0);;
-gap> ri :=  RecogniseClassical(grp);;
+gap> ri := RECOG.ClassicalNamingState(grp);;
 gap> ri.isNotPSL;
 true
 

@@ -38,7 +38,8 @@ TestNaming := function(grpname, param...)
     G := CallFuncList(ValueGlobal(grpname), param);
     named := false;
     for i in [1..20] do
-        actual := RecogniseClassical(G);
+        # the working record, for the intermediate verdicts in <expected>
+        actual := RECOG.ClassicalNamingState(G);
         if actual.(target) = true then
             named := true;
         fi;
