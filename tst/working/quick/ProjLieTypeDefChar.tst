@@ -167,5 +167,17 @@ true
 gap> SLCR.FindHomOuterDiagonal(ri, g, 3, 4) = TemporaryFailure;
 true
 
+# Black-box data that does not rewrite the socle is rejected: here it is
+# built on a conjugate of the group
+gap> ResetRandom(13);
+gap> g := Constituent(List(GeneratorsOfGroup(GL(3, 7)),
+>                    m -> KroneckerProduct(m, TransposedMat(m^-1))), 8);;
+gap> ri := RecogNode(g, true);;
+gap> FindHomMethodsProjective.ComputeSimpleSocle(ri) = NeverApplicable;
+true
+gap> SLCR.FindHomOuterDiagonal(ri, InBasis(GeneratorsOfGroup(g)), 3, 7)
+>    = TemporaryFailure;
+true
+
 #
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
