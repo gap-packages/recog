@@ -207,10 +207,10 @@ quotient of <C>Grp(<A>ri</A>)</C> (see <Ref Attr="Grp"/>) by the normal
 subgroup of the elements <M>x</M> with <C>isone(<A>ri</A>)(x)</C> (see
 <Ref Attr="isone"/>). This subgroup is trivial unless <A>ri</A> is projective
 (see <Ref Oper="RecogNode"/>). Then it is central and consists of the scalar
-matrices in
-<C>Grp(<A>ri</A>)</C>, or, at nodes recognised by
-<Ref Subsect="BlocksModScalars" Style="Text"/>, of the matrices that are
-scalar on each diagonal block, with a separate scalar for each block.
+matrices in <C>Grp(<A>ri</A>)</C>, except at nodes recognised by
+<Ref Subsect="BlocksModScalars" Style="Text"/>, where it consists of the
+matrices that are scalar on each diagonal block, with a separate scalar for
+each block.
 <C>Size(<A>ri</A>)</C> is the order of the group of <A>ri</A>, and elements
 of <C>Grp(<A>ri</A>)</C>, such as the nice generators, stand for their
 cosets. <P/>
@@ -427,10 +427,11 @@ attributes <Ref Attr="InitialDataForKernelRecogNode"/> and
 <Description>
 This attribute returns a function that tests whether an
 element of the group is equal to the identity. Usually this is
-just the operation <Ref Oper="IsOne" BookName="Ref"/> but for projective
-groups it is a special function returning <K>true</K> for scalar matrices,
-and at nodes of <Ref Subsect="BlocksModScalars" Style="Text"/> for matrices
-that are scalar on each diagonal block. The elements for which it returns
+just the operation <Ref Oper="IsOne" BookName="Ref"/>, but at a projective
+node it is a special function returning <K>true</K> for scalar matrices,
+except at nodes of <Ref Subsect="BlocksModScalars" Style="Text"/>, where it
+returns <K>true</K> for matrices that are scalar on each diagonal block. In
+all cases the elements for which it returns
 <K>true</K> must form a normal subgroup of <C>Grp(<A>ri</A>)</C>; dividing
 it out gives the group of <A>ri</A>, see Section <Ref Sect="rirecord"/>. In
 generic code, one should always use the result of this attribute to
@@ -445,10 +446,11 @@ set this attribute.
 <Description>
 This attribute returns a function that compares two elements of the
 group being recognised.  Usually this is
-just the operation <Ref Oper="EQ" BookName="Ref"/> but for projective
-groups it is a special function checking for equality up to a scalar
-factor, and at nodes of <Ref Subsect="BlocksModScalars" Style="Text"/> up to
-a scalar factor on each diagonal block. It must return the same as
+just the operation <Ref Oper="EQ" BookName="Ref"/>, but at a projective
+node it is a special function checking for equality up to a scalar factor,
+except at nodes of <Ref Subsect="BlocksModScalars" Style="Text"/>, where it
+allows a separate scalar factor on each diagonal block. In all cases it must
+return the same as
 <C>isone(<A>ri</A>)(x * y^-1)</C> for elements <M>x</M> and <M>y</M>, that
 is, test whether they represent the same element of the group of <A>ri</A>.
 In
@@ -493,7 +495,7 @@ not have to set this attribute.
     <Ref Subsect="BlocksModScalars" Style="Text"/> are projective but divide
     out more than the scalars, see Section <Ref Sect="rirecord"/>, so code
     that compares elements uses <Ref Attr="isone"/> and
-    <Ref Attr="isequal"/> rather than this component.
+    <Ref Attr="isequal"/> rather than testing <C>ri!.projective</C>.
 </Item>
 
 <Mark><C>leavegensNuntouched</C></Mark>
