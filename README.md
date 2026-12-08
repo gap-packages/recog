@@ -68,7 +68,7 @@ In addition, the recog package has a mailing list, at
 <recog@gap-system.org>, which can be used for holding discussions,
 sharing information, and asking questions about the package. You can find
 more information, and register to receive the mail sent to this list, at
-<https://mail.gap-system.org/mailman/listinfo/recog>.
+<https://lists.uni-kl.de/gap/info/recog>.
 
 ## Funding
 
