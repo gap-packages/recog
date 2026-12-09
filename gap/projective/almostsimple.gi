@@ -1492,184 +1492,436 @@ function(ri)
   return NeverApplicable; # FIXME: NeverApplicable here really correct?
 end);
 
-# Data for the function NameSporadic
+# Data for the function NameSporadic. A group fits an entry if the set of
+# maximal elements, under divisibility, of the element orders seen
+# - is contained in maximalOrdersOverset,
+# - contains maximalOrdersSubset,
+# - has length elements if length is bound, and
+# - meets maximalOrdersOneOf if that is bound.
+# orderFrequencies lists for each element order the number of elements of
+# that order per 10000 elements, from the character table in CTblLib,
+# rounded down; orders below that are left out.
 RECOG.NameSporadicData := MakeImmutable([
     rec(name := "M11",
         maximalOrdersOverset := [5, 6, 8, 11],
         maximalOrdersSubset := [],
-        length := 4),
+        length := 4,
+        orderFrequencies := [
+            [1, 1], [2, 208], [3, 555], [4, 1250], [5, 2000], [6, 1666],
+            [8, 2500], [11, 1818]]),
     rec(name := "M12",
         maximalOrdersOverset := [6, 8, 10, 11],
         maximalOrdersSubset := [],
-        length := 4),
+        length := 4,
+        orderFrequencies := [
+            [2, 93], [3, 462], [4, 625], [5, 1000], [6, 2500], [8, 2500],
+            [10, 1000], [11, 1818]]),
     rec(name := "M22",
         maximalOrdersOverset := [5, 6, 7, 8, 11],
         maximalOrdersSubset := [],
-        length := 5),
+        length := 5,
+        orderFrequencies := [
+            [2, 26], [3, 277], [4, 937], [5, 2000], [6, 833], [7, 2857],
+            [8, 1250], [11, 1818]]),
     rec(name := "M23",
         maximalOrdersOverset := [6, 8, 11, 14, 15, 23],
-        maximalOrdersSubset := [11, 14, 15, 23]),
+        maximalOrdersSubset := [11, 14, 15, 23],
+        orderFrequencies := [
+            [2, 3], [3, 55], [4, 312], [5, 666], [6, 833], [7, 1428],
+            [8, 1250], [11, 1818], [14, 1428], [15, 1333], [23, 869]]),
     rec(name := "M24",
         maximalOrdersOverset := [8, 10, 11, 12, 14, 15, 21, 23],
-        maximalOrdersSubset := [11, 21, 23]),
+        maximalOrdersSubset := [11, 21, 23],
+        orderFrequencies := [
+            [2, 1], [3, 29], [4, 208], [5, 166], [6, 833], [7, 476],
+            [8, 625], [10, 500], [11, 909], [12, 1666], [14, 1428],
+            [15, 1333], [21, 952], [23, 869]]),
     rec(name := "J1",
         maximalOrdersOverset := [6, 7, 10, 11, 15, 19],
-        maximalOrdersSubset := [11, 15, 19]),
+        maximalOrdersSubset := [11, 15, 19],
+        orderFrequencies := [
+            [2, 83], [3, 333], [5, 666], [6, 1666], [7, 1428], [10, 2000],
+            [11, 909], [15, 1333], [19, 1578]]),
     rec(name := "J2",
         maximalOrdersOverset := [7, 8, 10, 12, 15],
-        maximalOrdersSubset := [7, 12, 15]),
+        maximalOrdersSubset := [7, 12, 15],
+        orderFrequencies := [
+            [2, 46], [3, 287], [4, 104], [5, 466], [6, 1250], [7, 1428],
+            [8, 1250], [10, 3000], [12, 833], [15, 1333]]),
     rec(name := "J3",
         maximalOrdersOverset := [8, 9, 10, 12, 15, 17, 19],
-        maximalOrdersSubset := [15, 17, 19]),
+        maximalOrdersSubset := [15, 17, 19],
+        orderFrequencies := [
+            [2, 5], [3, 50], [4, 104], [5, 666], [6, 416], [8, 1250],
+            [9, 1111], [10, 2000], [12, 833], [15, 1333], [17, 1176],
+            [19, 1052]]),
     rec(name := "HS",
         maximalOrdersOverset := [7, 8, 10, 11, 12, 15, 20],
-        maximalOrdersSubset := [11, 20]),
+        maximalOrdersSubset := [11, 20],
+        orderFrequencies := [
+            [2, 4], [3, 27], [4, 197], [5, 453], [6, 694], [7, 1428],
+            [8, 1875], [10, 1000], [11, 1818], [12, 833], [15, 666],
+            [20, 1000]]),
     rec(name := "McL",
         maximalOrdersOverset := [8, 9, 11, 12, 14, 30],
-        maximalOrdersSubset := [11, 14, 30]),
+        maximalOrdersSubset := [11, 14, 30],
+        orderFrequencies := [
+            [3, 10], [4, 104], [5, 413], [6, 305], [7, 1428], [8, 1250],
+            [9, 740], [10, 333], [11, 1818], [12, 833], [14, 1428],
+            [15, 666], [30, 666]]),
     rec(name := "Suz",
         maximalOrdersOverset := [11, 13, 14, 15, 18, 20, 21, 24],
-        maximalOrdersSubset := [11, 13]),
+        maximalOrdersSubset := [11, 13],
+        orderFrequencies := [
+            [3, 3], [4, 44], [5, 38], [6, 180], [7, 119], [8, 520], [9, 370],
+            [10, 750], [11, 909], [12, 1076], [13, 1538], [14, 357],
+            [15, 1111], [18, 1111], [20, 500], [21, 952], [24, 416]]),
     rec(name := "Ru",
         maximalOrdersOverset := [14, 15, 16, 20, 24, 26, 29],
-        maximalOrdersSubset := [26, 29]),
+        maximalOrdersSubset := [26, 29],
+        orderFrequencies := [
+            [3, 4], [4, 33], [5, 43], [6, 208], [7, 357], [8, 572],
+            [10, 750], [12, 1250], [13, 192], [14, 1071], [15, 666],
+            [16, 1250], [20, 1500], [24, 833], [26, 576], [29, 689]]),
     rec(name := "Co3",
         maximalOrdersOverset := [14, 18, 20, 21, 22, 23, 24, 30],
-        maximalOrdersSubset := [22, 23, 24, 30]),
+        maximalOrdersSubset := [22, 23, 24, 30],
+        orderFrequencies := [
+            [3, 2], [4, 6], [5, 40], [6, 287], [7, 238], [8, 416], [9, 185],
+            [10, 666], [11, 909], [12, 555], [14, 714], [15, 1000],
+            [18, 555], [20, 1000], [21, 476], [22, 909], [23, 869],
+            [24, 833], [30, 333]]),
     rec(name := "Co2",
         maximalOrdersOverset := [11, 16, 18, 20, 23, 24, 28, 30],
-        maximalOrdersSubset := [16, 23, 28, 30]),
+        maximalOrdersSubset := [16, 23, 28, 30],
+        orderFrequencies := [
+            [4, 11], [5, 20], [6, 60], [7, 178], [8, 260], [9, 185],
+            [10, 500], [11, 909], [12, 740], [14, 892], [15, 1000],
+            [16, 625], [18, 555], [20, 1000], [23, 869], [24, 833],
+            [28, 357], [30, 1000]]),
     rec(name := "Co1",
         maximalOrdersOverset := [16, 22, 23, 24, 26, 28, 33, 35, 36, 39, 40, 42, 60],
-        maximalOrdersSubset := [33, 42]),
+        maximalOrdersSubset := [33, 42],
+        orderFrequencies := [
+            [6, 28], [7, 9], [8, 34], [9, 46], [10, 113], [11, 151],
+            [12, 528], [13, 64], [14, 238], [15, 512], [16, 312], [18, 416],
+            [20, 770], [21, 674], [22, 454], [23, 869], [24, 868], [26, 192],
+            [28, 714], [30, 1083], [33, 303], [35, 285], [36, 277],
+            [39, 512], [40, 250], [42, 119], [60, 166]]),
     rec(name := "ON",
         maximalOrdersOverset := [11, 12, 15, 16, 19, 20, 28, 31],
-        maximalOrdersSubset := [19, 28, 31]),
+        maximalOrdersSubset := [19, 28, 31],
+        orderFrequencies := [
+            [3, 3], [4, 39], [5, 55], [6, 138], [7, 211], [8, 625],
+            [10, 500], [11, 909], [12, 277], [14, 357], [15, 444],
+            [16, 2500], [19, 1578], [20, 1000], [28, 714], [31, 645]]),
     rec(name := "Fi22",
         maximalOrdersOverset := [13, 14, 16, 18, 20, 21, 22, 24, 30],
-        maximalOrdersSubset := [13, 24, 30]),
+        maximalOrdersSubset := [13, 24, 30],
+        orderFrequencies := [
+            [4, 6], [5, 16], [6, 97], [7, 238], [8, 442], [9, 462],
+            [10, 416], [11, 909], [12, 914], [13, 1538], [14, 714],
+            [15, 333], [16, 625], [18, 648], [20, 500], [21, 476], [22, 909],
+            [24, 416], [30, 333]]),
     rec(name := "He",
         maximalOrdersOverset := [8, 10, 12, 15, 17, 21, 28],
-        maximalOrdersSubset := [17, 28]),
+        maximalOrdersSubset := [17, 28],
+        orderFrequencies := [
+            [3, 21], [4, 119], [5, 33], [6, 555], [7, 230], [8, 625],
+            [10, 500], [12, 1666], [14, 1785], [15, 666], [17, 1176],
+            [21, 1904], [28, 714]]),
     rec(name := "Ly",
         maximalOrdersOverset := [18, 22, 24, 25, 28, 30, 31, 33, 37, 40, 42, 67],
-        maximalOrdersSubset := [31, 67]),
+        maximalOrdersSubset := [31, 67],
+        orderFrequencies := [
+            [5, 2], [6, 35], [7, 59], [8, 125], [9, 185], [10, 202],
+            [11, 303], [12, 173], [14, 59], [15, 248], [18, 555], [20, 250],
+            [21, 476], [22, 909], [24, 1250], [25, 400], [28, 357],
+            [30, 222], [31, 1612], [33, 606], [37, 540], [40, 500],
+            [42, 476], [67, 447]]),
     rec(name := "J4",
         maximalOrdersOverset := [16, 23, 24, 28, 29, 30, 31, 33, 35, 37, 40, 42, 43, 44, 66],
-        maximalOrdersSubset := [37, 43]),
+        maximalOrdersSubset := [37, 43],
+        orderFrequencies := [
+            [5, 1], [6, 8], [7, 23], [8, 40], [10, 135], [11, 41], [12, 312],
+            [14, 595], [15, 333], [16, 312], [20, 125], [21, 476], [22, 492],
+            [23, 434], [24, 416], [28, 714], [29, 344], [30, 333], [31, 967],
+            [33, 303], [35, 571], [37, 810], [40, 500], [42, 476], [43, 697],
+            [44, 227], [66, 303]]),
     rec(name := "Fi23",
         maximalOrdersOverset := [13, 14, 16, 17, 22, 23, 24, 26, 27, 28, 35, 36, 39, 42, 60],
-        maximalOrdersSubset := [17, 23]),
+        maximalOrdersSubset := [17, 23],
+        orderFrequencies := [
+            [6, 14], [7, 11], [8, 78], [9, 72], [10, 91], [11, 227],
+            [12, 408], [13, 256], [14, 297], [15, 138], [16, 625], [17, 588],
+            [18, 601], [20, 333], [21, 238], [22, 681], [23, 869], [24, 625],
+            [26, 769], [27, 370], [28, 357], [30, 583], [35, 285], [36, 555],
+            [39, 512], [42, 238], [60, 166]]),
     rec(name := "Fi24'",
         maximalOrdersOverset := [16, 17, 22, 23, 24, 26, 27, 28, 29, 33, 35, 36, 39, 42, 45, 60],
-        maximalOrdersSubset := [17, 29]),
+        maximalOrdersSubset := [17, 29],
+        orderFrequencies := [
+            [6, 2], [7, 5], [8, 23], [9, 11], [10, 14], [11, 75], [12, 152],
+            [13, 42], [14, 297], [15, 63], [16, 312], [17, 588], [18, 381],
+            [20, 208], [21, 674], [22, 227], [23, 869], [24, 972], [26, 384],
+            [27, 370], [28, 357], [29, 689], [30, 416], [33, 606], [35, 285],
+            [36, 416], [39, 341], [42, 595], [45, 444], [60, 166]]),
     rec(name := "Th",
         maximalOrdersOverset := [19, 20, 21, 24, 27, 28, 30, 31, 36, 39],
-        maximalOrdersSubset := [19, 31, 39]),
+        maximalOrdersSubset := [19, 31, 39],
+        orderFrequencies := [
+            [4, 1], [5, 3], [6, 25], [7, 8], [8, 130], [9, 77], [10, 83],
+            [12, 578], [13, 256], [14, 178], [15, 666], [18, 694], [19, 526],
+            [20, 500], [21, 476], [24, 1666], [27, 1111], [28, 357],
+            [30, 666], [31, 645], [36, 833], [39, 512]]),
     # The automorphism groups and the Tits group: maximalOrdersOverset is the
     # set of maximal element orders from the character table in CTblLib,
     # maximalOrdersSubset those of them with probability at least 1/25.
     rec(name := "M12.2",
         maximalOrdersOverset := [8, 10, 11, 12],
-        maximalOrdersSubset := [8, 10, 11, 12]),
+        maximalOrdersSubset := [8, 10, 11, 12],
+        orderFrequencies := [
+            [2, 88], [3, 231], [4, 937], [5, 500], [6, 2083], [8, 1250],
+            [10, 1500], [11, 909], [12, 2500]]),
     rec(name := "M22.2",
         maximalOrdersOverset := [8, 10, 11, 12, 14],
-        maximalOrdersSubset := [8, 10, 11, 12, 14]),
+        maximalOrdersSubset := [8, 10, 11, 12, 14],
+        orderFrequencies := [
+            [2, 32], [3, 138], [4, 729], [5, 1000], [6, 1250], [7, 1428],
+            [8, 1250], [10, 1000], [11, 909], [12, 833], [14, 1428]]),
     rec(name := "J2.2",
         maximalOrdersOverset := [10, 14, 15, 24],
-        maximalOrdersSubset := [10, 14, 15, 24]),
+        maximalOrdersSubset := [10, 14, 15, 24],
+        orderFrequencies := [
+            [2, 38], [3, 143], [4, 572], [5, 233], [6, 1458], [7, 714],
+            [8, 1041], [10, 1500], [12, 2083], [14, 714], [15, 666],
+            [24, 833]]),
     rec(name := "J3.2",
         maximalOrdersOverset := [10, 15, 18, 19, 24, 34],
-        maximalOrdersSubset := [10, 15, 18, 19, 24, 34]),
+        maximalOrdersSubset := [10, 15, 18, 19, 24, 34],
+        orderFrequencies := [
+            [2, 4], [3, 25], [4, 156], [5, 333], [6, 763], [8, 1041],
+            [9, 555], [10, 1000], [12, 1250], [15, 666], [17, 588],
+            [18, 1666], [19, 526], [24, 833], [34, 588]]),
     rec(name := "HS.2",
         maximalOrdersOverset := [8, 11, 12, 14, 20, 30],
-        maximalOrdersSubset := [8, 11, 12, 14, 20]),
+        maximalOrdersSubset := [8, 11, 12, 14, 20],
+        orderFrequencies := [
+            [2, 5], [3, 13], [4, 291], [5, 226], [6, 708], [7, 714],
+            [8, 1250], [10, 1666], [11, 909], [12, 833], [14, 714],
+            [15, 333], [20, 2000], [30, 333]]),
     rec(name := "McL.2",
         maximalOrdersOverset := [9, 14, 20, 22, 24, 30],
-        maximalOrdersSubset := [14, 20, 22, 24]),
+        maximalOrdersSubset := [14, 20, 22, 24],
+        orderFrequencies := [
+            [3, 5], [4, 59], [5, 206], [6, 430], [7, 714], [8, 1041],
+            [9, 370], [10, 1166], [11, 909], [12, 972], [14, 714], [15, 333],
+            [20, 1000], [22, 909], [24, 833], [30, 333]]),
     rec(name := "Suz.2",
         maximalOrdersOverset := [13, 16, 18, 21, 22, 24, 28, 30, 40],
-        maximalOrdersSubset := [13, 16, 18, 21, 22, 24, 40]),
+        maximalOrdersSubset := [13, 16, 18, 21, 22, 24, 40],
+        orderFrequencies := [
+            [3, 1], [4, 31], [5, 19], [6, 277], [7, 59], [8, 368], [9, 185],
+            [10, 741], [11, 454], [12, 1128], [13, 769], [14, 535],
+            [15, 555], [16, 625], [18, 555], [20, 250], [21, 476], [22, 454],
+            [24, 1319], [28, 357], [30, 333], [40, 500]]),
     rec(name := "ON.2",
         maximalOrdersOverset := [16, 20, 22, 24, 30, 31, 38, 56],
-        maximalOrdersSubset := [16, 20, 22, 24, 30, 38, 56]),
+        maximalOrdersSubset := [16, 20, 22, 24, 30, 38, 56],
+        orderFrequencies := [
+            [3, 1], [4, 19], [5, 27], [6, 236], [7, 105], [8, 639],
+            [10, 583], [11, 454], [12, 138], [14, 892], [15, 222],
+            [16, 1250], [19, 789], [20, 500], [22, 454], [24, 833],
+            [28, 357], [30, 666], [31, 322], [38, 789], [56, 714]]),
     rec(name := "Fi22.2",
         maximalOrdersOverset := [13, 16, 20, 22, 24, 30, 36, 42],
-        maximalOrdersSubset := [13, 16, 20, 22, 24, 30]),
+        maximalOrdersSubset := [13, 16, 20, 22, 24, 30],
+        orderFrequencies := [
+            [4, 7], [5, 8], [6, 107], [7, 119], [8, 312], [9, 231],
+            [10, 425], [11, 454], [12, 1138], [13, 769], [14, 833],
+            [15, 166], [16, 625], [18, 1342], [20, 500], [21, 238],
+            [22, 454], [24, 1250], [30, 500], [36, 277], [42, 238]]),
     rec(name := "He.2",
         maximalOrdersOverset := [16, 17, 20, 24, 28, 30, 42],
-        maximalOrdersSubset := [16, 17, 20, 24, 42]),
+        maximalOrdersSubset := [16, 17, 20, 24, 42],
+        orderFrequencies := [
+            [3, 10], [4, 80], [5, 16], [6, 625], [7, 115], [8, 729],
+            [10, 416], [12, 1250], [14, 1130], [15, 333], [16, 1250],
+            [17, 588], [20, 500], [21, 952], [24, 833], [28, 357], [30, 333],
+            [42, 476]]),
     rec(name := "HN.2",
         maximalOrdersOverset := [18, 19, 24, 25, 28, 35, 40, 42, 44, 60],
-        maximalOrdersSubset := [18, 19, 24, 25, 40, 44]),
+        maximalOrdersSubset := [18, 19, 24, 25, 40, 44],
+        orderFrequencies := [
+            [4, 6], [5, 2], [6, 68], [7, 11], [8, 328], [9, 185], [10, 287],
+            [11, 227], [12, 701], [14, 297], [15, 361], [18, 555], [19, 526],
+            [20, 1238], [21, 238], [22, 227], [24, 1250], [25, 400],
+            [28, 357], [30, 583], [35, 285], [40, 1000], [42, 238],
+            [44, 454], [60, 166]]),
     rec(name := "Fi24'.2",
         maximalOrdersOverset := [16, 24, 29, 34, 36, 40, 45, 46, 54, 60, 66, 70, 78, 84],
-        maximalOrdersSubset := [24, 36, 46]),
+        maximalOrdersSubset := [24, 36, 46],
+        orderFrequencies := [
+            [6, 3], [7, 2], [8, 16], [9, 5], [10, 14], [11, 37], [12, 216],
+            [13, 21], [14, 184], [15, 31], [16, 312], [17, 294], [18, 296],
+            [20, 170], [21, 337], [22, 265], [23, 434], [24, 729], [26, 320],
+            [27, 185], [28, 952], [29, 344], [30, 458], [33, 303], [34, 294],
+            [35, 142], [36, 717], [39, 170], [40, 250], [42, 654], [45, 222],
+            [46, 434], [54, 185], [60, 166], [66, 303], [70, 142], [78, 256],
+            [84, 119]]),
     rec(name := "2F4(2)'",
         maximalOrdersOverset := [10, 12, 13, 16],
-        maximalOrdersSubset := [10, 12, 13, 16]),
+        maximalOrdersSubset := [10, 12, 13, 16],
+        orderFrequencies := [
+            [2, 7], [3, 92], [4, 286], [5, 200], [6, 833], [8, 1875],
+            [10, 1000], [12, 1666], [13, 1538], [16, 2500]]),
     rec(name := "2F4(2)'.2",
         maximalOrdersOverset := [12, 13, 16, 20],
-        maximalOrdersSubset := [12, 13, 16, 20]),
+        maximalOrdersSubset := [12, 13, 16, 20],
+        orderFrequencies := [
+            [2, 3], [3, 46], [4, 289], [5, 100], [6, 416], [8, 1875],
+            [10, 500], [12, 2500], [13, 769], [16, 2500], [20, 1000]]),
+    rec(name := "HN",
+        maximalOrdersOverset := [9, 12, 14, 19, 21, 22, 25, 30, 35, 40],
+        maximalOrdersSubset := [],
+        maximalOrdersOneOf := [19, 21],
+        orderFrequencies := [
+            [4, 4], [5, 5], [6, 52], [7, 23], [8, 281], [9, 370], [10, 359],
+            [11, 454], [12, 1180], [14, 357], [15, 722], [19, 1052],
+            [20, 1500], [21, 476], [22, 454], [25, 800], [30, 833],
+            [35, 571], [40, 500]]),
 ]);
-RECOG.NameSporadicMaxOrder :=
-    Maximum(List(RECOG.NameSporadicData, d -> Maximum(d.maximalOrdersOverset)));
+
+# NameSporadic stops sampling once each entry that does not fit is ruled
+# out: a group with this entry's name would have shown an order that did
+# not appear, with probability at least 1 - NameSporadicError. It takes at
+# least NameSporadicMinSamples orders, so that a group that is not sporadic
+# rarely fits an entry by chance.
+RECOG.NameSporadicError := 1.0e-6;
+RECOG.NameSporadicMinSamples := 50;
+RECOG.NameSporadicMaxSamples := 500;
+
+# The proportion of elements of the group of <data> whose order satisfies
+# <pred>, rounded down.
+RECOG.NameSporadicProportion := function(data, pred)
+    return Sum(Filtered(data.orderFrequencies, x -> pred(x[1])), x -> x[2])
+           / 10000;
+end;
+
+# The number of samples after which a group is ruled out if none of them
+# lies in a set of elements of proportion <p> of the group.
+RECOG.NameSporadicSamplesToRuleOut := function(p)
+    if p = 0 then
+        return infinity;
+    fi;
+    return Int(Ceil(Log(RECOG.NameSporadicError) / Log(1.0 - Float(p))));
+end;
+
+# Entry [i][j] is the number of samples after which entry i is ruled out
+# when all orders seen divide an element of maximalOrdersOverset of entry j.
+RECOG.NameSporadicRuleOutBesides := List(RECOG.NameSporadicData,
+    d -> List(RECOG.NameSporadicData,
+              e -> RECOG.NameSporadicSamplesToRuleOut(
+                       RECOG.NameSporadicProportion(d,
+                           o -> ForAll(e.maximalOrdersOverset,
+                                       m -> m mod o <> 0)))));
+MakeImmutable(RECOG.NameSporadicRuleOutBesides);
+
+RECOG.NameSporadicFits := function(data, maximalOrders)
+    return IsSubset(data.maximalOrdersOverset, maximalOrders)
+           and IsSubset(maximalOrders, data.maximalOrdersSubset)
+           and (not IsBound(data.length)
+                or Length(maximalOrders) = data.length)
+           and (not IsBound(data.maximalOrdersOneOf)
+                or not IsEmpty(Intersection(maximalOrders,
+                                            data.maximalOrdersOneOf)));
+end;
+
+# The number of samples after which <data>, which does not fit
+# <maximalOrders>, is ruled out because orders it needs did not appear.
+RECOG.NameSporadicSamplesToRuleOutMissing := function(data, maximalOrders)
+    local needed;
+    if IsBound(data.maximalOrdersOneOf) then
+        if not IsEmpty(Intersection(maximalOrders, data.maximalOrdersOneOf))
+        then
+            return infinity;
+        fi;
+        needed := data.maximalOrdersOneOf;
+    elif IsBound(data.length) then
+        needed := Difference(data.maximalOrdersOverset, maximalOrders);
+    else
+        needed := Difference(data.maximalOrdersSubset, maximalOrders);
+    fi;
+    return RECOG.NameSporadicSamplesToRuleOut(
+               RECOG.NameSporadicProportion(data, o -> o in needed));
+end;
+
+# The names of the entries of RECOG.NameSporadicData that fit the orders
+# returned by successive calls of <nextOrder>, together with the number of
+# orders used.
+RECOG.NameSporadicNames := function(nextOrder)
+    local data, orders, alive, fits, maximalOrders, stop, n, o, ruleOut;
+    data := RECOG.NameSporadicData;
+    orders := [];
+    alive := [1 .. Length(data)];
+    fits := [];
+    stop := infinity;
+    for n in [1 .. RECOG.NameSporadicMaxSamples] do
+        o := nextOrder();
+        if not o in orders then
+            AddSet(orders, o);
+            # an order that divides no element order of a group rules it out
+            alive := Filtered(alive,
+                 i -> ForAny(data[i].maximalOrdersOverset, m -> m mod o = 0));
+            if IsEmpty(alive) then
+                return [[], n];
+            fi;
+            maximalOrders := Filtered(orders,
+                a -> ForAll(orders, b -> b = a or b mod a <> 0));
+            fits := Filtered(alive,
+                i -> RECOG.NameSporadicFits(data[i], maximalOrders));
+            # Rule out an entry that does not fit, either because orders it
+            # needs did not appear, or because all orders seen divide
+            # element orders of each entry that fits.
+            ruleOut := function(i)
+                local k;
+                k := RECOG.NameSporadicSamplesToRuleOutMissing(data[i],
+                                                               maximalOrders);
+                if not IsEmpty(fits) then
+                    k := Minimum(k, Maximum(List(fits,
+                             j -> RECOG.NameSporadicRuleOutBesides[i][j])));
+                fi;
+                return k;
+            end;
+            stop := Maximum(Concatenation([RECOG.NameSporadicMinSamples],
+                                          List(Difference(alive, fits),
+                                               ruleOut)));
+        fi;
+        if n >= stop then
+            break;
+        fi;
+    od;
+    return [List(fits, i -> data[i].name), n];
+end;
+
 #! @BeginChunk NameSporadic
 #! This method returns a list of sporadic simple groups, their automorphism
 #! groups and the groups <M>{}^2F_4(2)'</M> and <M>{}^2F_4(2)</M> that the
 #! group underlying <A>ri</A> could be. It does not recognise the Monster and
 #! the Baby Monster group. It is based on the Magma v2.24.10 function
-#! <C>RecognizeSporadic</C>.
+#! <C>RecognizeSporadic</C>, but samples element orders only until each
+#! other name is unlikely, at most 500 of them.
 #! @EndChunk
 BindRecogMethod("FindHomMethodsProjective", "NameSporadic",
 "generate maximal orders",
 function(ri)
-    local orders, setOfOrders, maximalOrders, isMaximal,
-        namesOfPossibleSporadics, res, i, j, data, name;
-    orders := [];
-    #do we need SetPseudoRandomStamp?
-    for i in [1 .. 500] do
-        Add(orders, RandomElmOrd(ri, "NameSporadic", false).order);
-    od;
-    # Compute maximal orders. Maximal in the sense that it does not divide the
-    # order of another group element.
-    setOfOrders := AsSet(orders);
-    if Last(setOfOrders) > RECOG.NameSporadicMaxOrder then
-        return NeverApplicable;
-    fi;
-    maximalOrders := [];
-    for i in [1..Length(setOfOrders)] do
-        isMaximal := true;
-        for j in [i+1..Length(setOfOrders)] do
-            if setOfOrders[j] mod setOfOrders[i] = 0 then
-                isMaximal := false;
-                break;
-            fi;
-        od;
-        if isMaximal then
-            Add(maximalOrders, setOfOrders[i]);
-        fi;
-    od;
-    namesOfPossibleSporadics := [];
-    for data in RECOG.NameSporadicData do
-        if IsBound(data.length) and not Length(maximalOrders) = data.length then
-            continue;
-        fi;
-        if IsSubset(maximalOrders, data.maximalOrdersSubset)
-                and IsSubset(data.maximalOrdersOverset, maximalOrders) then
-            Add(namesOfPossibleSporadics, data.name);
-        fi;
-    od;
-    # HN works a bit differently
-    if IsSubset([9, 12, 14, 19, 21, 22, 25, 30, 35, 40], maximalOrders)
-            and (IsSubset(maximalOrders, [19]) or IsSubset(maximalOrders, [21]))
-    then
-        Add(namesOfPossibleSporadics, "HN");
-    fi;
+    local names, name, res;
+    names := RECOG.NameSporadicNames(
+                 {} -> RandomElmOrd(ri, "NameSporadic", false).order)[1];
     if ValueOption("DEBUGRECOGSPORADICS") <> fail then
-        return namesOfPossibleSporadics;
+        return names;
     fi;
-    for name in namesOfPossibleSporadics do
+    for name in names do
         Info(InfoRecog, 2, "Trying hint for ", name,
              "...");
         res := LookupHintForSimple(ri, Grp(ri), name);

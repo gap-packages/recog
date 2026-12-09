@@ -14,8 +14,7 @@ gap> data := Intersection(List(RECOG.NameSporadicData, x -> x.name),
 >                         RECOG.SporadicsNames{[1 .. RECOG_NrSporadicGroups]});;
 
 # We don't test "HN" and "Ly" at all because they take very long.
-# "HN" is not in RECOG.NameSporadicData. We remove "Ly".
-gap> RemoveSet(data, "Ly");
+gap> SubtractSet(data, ["HN", "Ly"]);
 
 # Groups handled by the "quick" or the "veryslow" suite.
 gap> quick := ["M23", "Suz", "Fi23"];;

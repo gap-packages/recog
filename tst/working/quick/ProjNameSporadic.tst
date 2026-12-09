@@ -1,6 +1,20 @@
 #@local ri, lim
 gap> START_TEST("ProjNameSporadic.tst");
 
+# NameSporadic stops sampling once M11 is the only plausible name
+gap> ri := RecogNode(AtlasGroup("M11", NrMovedPoints, 11), false);;
+gap> FindHomMethodsProjective.NameSporadic(ri : DEBUGRECOGSPORADICS);
+[ "M11" ]
+gap> ri!.randopt.NameSporadic < 250;
+true
+
+# and gives up on a group as soon as an order fits no sporadic group
+gap> ri := RecogNode(SL(4, 7), true);;
+gap> FindHomMethodsProjective.NameSporadic(ri) = NeverApplicable;
+true
+gap> ri!.randopt.NameSporadic < 50;
+true
+
 # A hint whose stabiliser chain finds no orbit within the limit fails
 # temporarily instead of raising an error
 gap> ri := RecogNode(AtlasGroup("M11", Dimension, 10, Characteristic, 2), true);;
