@@ -107,7 +107,8 @@ end;
 # end;
 
 InstallGlobalFunction( DoHintedStabChain, function(ri,G,hint)
-    local S,b,bra,c,cf,elm,finder,fu,gm,homs,m,max,maxes,maxgens,opt,s,stdgens;
+    local S,b,bra,c,cf,elm,finder,fu,gm,homs,last,m,max,maxes,maxgens,opt,s,
+          stdgens;
     finder := AtlasProgram(hint.name,"find");
     if finder = fail then
         Info(InfoRecog,1,"Expected BBox finder for stdgens of ",hint.name,
@@ -138,6 +139,14 @@ InstallGlobalFunction( DoHintedStabChain, function(ri,G,hint)
         else
             maxes := hint.usemax;
         fi;
+        # Where the subgroup of index 2 is reducible, its orbit has length 2
+        # and leaves the chain to genss, which may find no short orbit: try
+        # it last.
+        last := Filtered(maxes, function(max)
+            s := AtlasProgram(hint.name, max);
+            return s <> fail and hint.size = 2 * s.size;
+        end);
+        maxes := Concatenation(Filtered(maxes, max -> not max in last), last);
         for max in maxes do
             s := AtlasProgram(hint.name,max);
             if s = fail then
