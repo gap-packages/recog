@@ -1,0 +1,378 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+         "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en">
+<head>
+<title>GAP (recog) - Chapter 8: How to write a recognition method</title>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+<meta name="generator" content="GAPDoc2HTML" />
+<link rel="stylesheet" type="text/css" href="manual.css" />
+<script src="manual.js" type="text/javascript"></script>
+<script type="text/javascript">overwriteStyle();</script>
+</head>
+<body class="chap8"  onload="jscontent()">
+
+
+<div class="chlinktop"><span class="chlink1">Goto Chapter: </span><a href="chap0.html">Top</a>  <a href="chap1.html">1</a>  <a href="chap2.html">2</a>  <a href="chap3.html">3</a>  <a href="chap4.html">4</a>  <a href="chap5.html">5</a>  <a href="chap6.html">6</a>  <a href="chap7.html">7</a>  <a href="chap8.html">8</a>  <a href="chapBib.html">Bib</a>  <a href="chapInd.html">Ind</a>  </div>
+
+<div class="chlinkprevnexttop">&nbsp;<a href="chap0.html">[Top of Book]</a>&nbsp;  <a href="chap0.html#contents">[Contents]</a>&nbsp;  &nbsp;<a href="chap7.html">[Previous Chapter]</a>&nbsp;  &nbsp;<a href="chapBib.html">[Next Chapter]</a>&nbsp;  </div>
+
+<p id="mathjaxlink" class="pcenter"><a href="chap8_mj.html">[MathJax on]</a></p>
+<p><a id="X7E349FA783950EA0" name="X7E349FA783950EA0"></a></p>
+<div class="ChapSects"><a href="chap8.html#X7E349FA783950EA0">8 <span class="Heading">How to write a recognition method</span></a>
+<div class="ContSect"><span class="tocline"><span class="nocss">&nbsp;</span><a href="chap8.html#X87A40A068493A7F5">8.1 <span class="Heading">Overview of group recognition</span></a>
+</span>
+<div class="ContSSBlock">
+<span class="ContSS"><br /><span class="nocss">&nbsp;&nbsp;</span><a href="chap8.html#X8578A2598059B94F">8.1-1 <span class="Heading">Terminology</span></a>
+</span>
+</div></div>
+<div class="ContSect"><span class="tocline"><span class="nocss">&nbsp;</span><a href="chap8.html#X816FCFB683915E8A">8.2 <span class="Heading">Projective groups</span></a>
+</span>
+</div>
+<div class="ContSect"><span class="tocline"><span class="nocss">&nbsp;</span><a href="chap8.html#X8651A1678593F380">8.3 <span class="Heading">Input and return values</span></a>
+</span>
+</div>
+<div class="ContSect"><span class="tocline"><span class="nocss">&nbsp;</span><a href="chap8.html#X87E1C6E07AA0416D">8.4 <span class="Heading">Leaf methods</span></a>
+</span>
+</div>
+<div class="ContSect"><span class="tocline"><span class="nocss">&nbsp;</span><a href="chap8.html#X844409B77838F70B">8.5 <span class="Heading">Installing a method</span></a>
+</span>
+</div>
+<div class="ContSect"><span class="tocline"><span class="nocss">&nbsp;</span><a href="chap8.html#X7F5290E0811851C8">8.6 <span class="Heading">Non-leaf methods</span></a>
+</span>
+<div class="ContSSBlock">
+<span class="ContSS"><br /><span class="nocss">&nbsp;&nbsp;</span><a href="chap8.html#X7EF549B67F732619">8.6-1 <span class="Heading">Hints for image and kernel</span></a>
+</span>
+</div></div>
+<div class="ContSect"><span class="tocline"><span class="nocss">&nbsp;</span><a href="chap8.html#X8072F8B27B55D99D">8.7 <span class="Heading">Elements with memory</span></a>
+</span>
+</div>
+<div class="ContSect"><span class="tocline"><span class="nocss">&nbsp;</span><a href="chap8.html#X7CA6E34A79B7FF2E">8.8 <span class="Heading">Testing a method</span></a>
+</span>
+</div>
+</div>
+
+<h3>8 <span class="Heading">How to write a recognition method</span></h3>
+
+<p>This chapter explains how to add a new recognition method to the <strong class="pkg">recog</strong> package. Chapter <a href="chap4.html#X7F73983582251807"><span class="RefLink">4</span></a> documents the attributes of recognition nodes used here, Chapter <a href="chap5.html#X8058CC8187162644"><span class="RefLink">5</span></a> the method objects and method databases. Feedback on this chapter is welcome, see Section <a href="chap1.html#X828241117D993F36"><span class="RefLink">1.2</span></a>.</p>
+
+<p><a id="X87A40A068493A7F5" name="X87A40A068493A7F5"></a></p>
+
+<h4>8.1 <span class="Heading">Overview of group recognition</span></h4>
+
+<p>Let <span class="Math">G = \langle X \rangle</span> be a group, for example a permutation group or a matrix group over a finite field. <strong class="pkg">recog</strong> solves the constructive membership problem for <span class="Math">G</span>: given an element <span class="Math">g</span> of a group containing <span class="Math">G</span>, decide whether <span class="Math">g \in G</span>, and if so, return a straight line program (SLP) that computes <span class="Math">g</span> from <span class="Math">X</span>. To this end it chooses <em>nice generators</em> <span class="Math">Y</span> of <span class="Math">G</span> and an SLP from <span class="Math">X</span> to <span class="Math">Y</span>; an SLP for <span class="Math">g</span> in terms of <span class="Math">Y</span>, composed with it, yields an SLP in terms of <span class="Math">X</span>.</p>
+
+<p>The work is organised recursively along a <em>recognition tree</em>, also called composition tree. Each node is a recognition node (see Section <a href="chap4.html#X83A18ADB8207154F"><span class="RefLink">4.2</span></a>) for a group <span class="Math">G</span> and is of one of two kinds:</p>
+
+
+<ul>
+<li><p>a <em>leaf node</em>, for which constructive membership is solved directly; typically <span class="Math">G</span> is (almost) simple, possibly modulo scalars, or otherwise easy, for example trivial, cyclic, or small enough for a stabiliser chain;</p>
+
+</li>
+<li><p>a <em>non-leaf node</em>, for which a homomorphism <span class="Math">\varphi \colon G \to H</span> was found; its children recognise the image <span class="Math">H</span> and the kernel <span class="Math">N = \ker(\varphi)</span>.</p>
+
+</li>
+</ul>
+<p><span class="Math">G</span> is <em>constructively recognised</em> once its isomorphism type is known, for example <span class="Math">M_{11}</span> or <span class="Math">PSL_2(9)</span>, and constructive membership is solved as above. Section <a href="chap4.html#X81E31E377B16CF39"><span class="RefLink">4.1</span></a> explains how <code class="func">RecogniseGeneric</code> (<a href="chap4.html#X7BFEB34483548A89"><span class="RefLink">4.1-1</span></a>) builds the tree and assembles the SLPs of a non-leaf node from those of image and kernel. For background see <a href="chapBib.html#biBBHLGO15">[BHLO15]</a> and <a href="chapBib.html#biBNS06">[NS06]</a>.</p>
+
+<p><a id="X8578A2598059B94F" name="X8578A2598059B94F"></a></p>
+
+<h5>8.1-1 <span class="Heading">Terminology</span></h5>
+
+<p>A <em>recognition method</em> is an object in the filter <code class="func">IsRecogMethod</code> (<a href="chap5.html#X80EC4782856AAD35"><span class="RefLink">5.1-1</span></a>): a <strong class="pkg">GAP</strong> function together with a unique name, its <em>stamp</em>, and a comment. Chapter <a href="chap4.html#X7F73983582251807"><span class="RefLink">4</span></a> calls recognition methods <q>find homomorphism methods</q>. They are not <strong class="pkg">GAP</strong> methods installed with <code class="func">InstallMethod</code> (<a href="https://docs.gap-system.org/doc/ref/chap78.html#X837EFDAB7BEF290B"><span class="RefLink">Reference: InstallMethod</span></a>), and the method selection of Chapter <a href="chap5.html#X8058CC8187162644"><span class="RefLink">5</span></a> decides which of them is tried when.</p>
+
+<p>A successful recognition method either makes its node a leaf or provides a homomorphism; we call it a <em>leaf method</em> or a <em>non-leaf method</em> accordingly. The distinction concerns a single call: nothing prevents a method from doing either, depending on its input.</p>
+
+<p><a id="X816FCFB683915E8A" name="X816FCFB683915E8A"></a></p>
+
+<h4>8.2 <span class="Heading">Projective groups</span></h4>
+
+<p><strong class="pkg">recog</strong> represents a projective group by a matrix group <span class="Math">G \leq GL(d,q)</span> and recognises the quotient <span class="Math">G/Z</span> by a central subgroup <span class="Math">Z</span> of <span class="Math">G</span>. Usually <span class="Math">Z</span> is the subgroup of scalar matrices in <span class="Math">G</span>, which for reducible <span class="Math">G</span> can be smaller than the centre of <span class="Math">G</span>. At nodes of <a href="chap6.html#X8605DA5E85DFACDC"><span class="RefLink"><span class="Heading"><code class="code">BlocksModScalars</code></span></span></a>, however, <span class="Math">Z</span> consists of the matrices that are scalar on each diagonal block, with independent scalars on different blocks. In all cases <span class="Math">Z</span> consists of the elements <span class="Math">x</span> with <code class="code">isone(ri)(x)</code>, and Section <a href="chap4.html#X83A18ADB8207154F"><span class="RefLink">4.2</span></a> calls <span class="Math">G/Z</span> the group of <code class="code">ri</code>.</p>
+
+<p>A matrix group which none of the few matrix methods handles reaches the method <a href="chap6.html#X7A1D99F67E62B1D7"><span class="RefLink"><span class="Heading"><code class="code">GoProjective</code></span></span></a>, whose image is the same group treated projectively and whose kernel is the group of scalar matrices in it. Hence most methods are installed for projective groups, see Section <a href="chap6.html#X867550F684F795AE"><span class="RefLink">6.4</span></a>.</p>
+
+<p>Code compares elements with <code class="func">isone</code> (<a href="chap4.html#X814D78347858EC13"><span class="RefLink">4.2-35</span></a>) and <code class="func">isequal</code> (<a href="chap4.html#X7D0F06047B88E5CD"><span class="RefLink">4.2-36</span></a>), and computes element orders with <code class="func">OrderFunc</code> (<a href="chap4.html#X860CF50D80A4215A"><span class="RefLink">4.2-37</span></a>), instead of <code class="code">IsOne</code>, <code class="code">=</code> and <code class="code">Order</code>. This is necessary at projective nodes and makes no difference at the others.</p>
+
+<p>The component <code class="code">ri!.projective</code> of a projective node is <code class="keyw">true</code>. Code that runs at projective nodes</p>
+
+
+<ul>
+<li><p>must use homomorphisms which are well defined modulo <span class="Math">Z</span>: matrices that differ by a factor in <span class="Math">Z</span> must have images that represent the same element;</p>
+
+</li>
+<li><p>may return from its <code class="code">slpforelement</code> function an SLP that evaluates to the given element up to a factor in <span class="Math">Z</span>;</p>
+
+</li>
+<li><p>must set the size of a leaf to <span class="Math">|G/Z|</span>, see Section <a href="chap8.html#X87E1C6E07AA0416D"><span class="RefLink">8.4</span></a>.</p>
+
+</li>
+</ul>
+<p><a id="X8651A1678593F380" name="X8651A1678593F380"></a></p>
+
+<h4>8.3 <span class="Heading">Input and return values</span></h4>
+
+<p>A recognition method takes one argument, the recognition node <code class="code">ri</code>. It obtains the group to recognise with <code class="func">Grp</code> (<a href="chap4.html#X7972380780D99B04"><span class="RefLink">4.2-6</span></a>), and on success stores its results in <code class="code">ri</code>; Sections <a href="chap8.html#X87E1C6E07AA0416D"><span class="RefLink">8.4</span></a> and <a href="chap8.html#X7F5290E0811851C8"><span class="RefLink">8.6</span></a> list what it has to store. <strong class="pkg">recog</strong> asks for the minimal information and derives the rest.</p>
+
+<p>A recognition method returns one of four values. Section <a href="chap5.html#X83FCCBCA78F608E1"><span class="RefLink">5.4</span></a> explains how <code class="func">CallMethods</code> (<a href="chap5.html#X7BC2692183B6C4E6"><span class="RefLink">5.4-1</span></a>) reacts to them.</p>
+
+
+<ul>
+<li><p><code class="code">Success</code>: the method has done its work; no other method is tried.</p>
+
+</li>
+<li><p><code class="code">NeverApplicable</code>: the method cannot work for this group, for example because it handles only transitive groups. It is not called again for this node. A method should find this out quickly, without big computations.</p>
+
+</li>
+<li><p><code class="code">TemporaryFailure</code>: the method failed but may succeed when called again. This is typical for a Las Vegas algorithm with unlucky random choices; for example <a href="chap6.html#X7F46D8727850585D"><span class="RefLink"><span class="Heading"><code class="code">Giant</code></span></span></a> returns it when it found no evidence that the group is a giant.</p>
+
+</li>
+<li><p><code class="code">NotEnoughInformation</code>: the method needs information which is not known yet, but which other methods may find. For example <a href="chap6.html#X8757E1C37F03A49D"><span class="RefLink"><span class="Heading"><code class="code">Imprimitive</code></span></span></a> returns it as long as it is not known whether the group is transitive.</p>
+
+</li>
+</ul>
+<p>A method that does not succeed may still store what it learnt, in <code class="code">ri</code> or in the group, so that other methods can use it. For example <a href="chap6.html#X8757E1C37F03A49D"><span class="RefLink"><span class="Heading"><code class="code">Imprimitive</code></span></span></a> calls <code class="code">SetIsPrimitive(G, true)</code> before returning <code class="code">NeverApplicable</code>.</p>
+
+<p>The function <code class="func">BindRecogMethod</code> (<a href="chap5.html#X87AA2A587E4E00C2"><span class="RefLink">5.1-3</span></a>) creates a recognition method and stores it, under its stamp, in one of the records <code class="func">FindHomMethodsGeneric</code> (<a href="chap5.html#X78B948847D596167"><span class="RefLink">5.5-4</span></a>), <code class="func">FindHomMethodsPerm</code> (<a href="chap5.html#X7A94720080D344DA"><span class="RefLink">5.5-1</span></a>), <code class="func">FindHomMethodsMatrix</code> (<a href="chap5.html#X79B60CEF8292F142"><span class="RefLink">5.5-2</span></a>) and <code class="func">FindHomMethodsProjective</code> (<a href="chap5.html#X7D796A2179E9026A"><span class="RefLink">5.5-3</span></a>). Its arguments are the name of the record, the stamp, the comment, an optional record of options, and the function; the examples below show its use. The stamp must be unique: it names the method in the method tables of Chapter <a href="chap6.html#X78C5295B86AD0C66"><span class="RefLink">6</span></a>, in the display of a recognition tree, and in the record of <code class="func">CallMethods</code> (<a href="chap5.html#X7BC2692183B6C4E6"><span class="RefLink">5.4-1</span></a>). The only option, <code class="code">validatesOrAlwaysValidInput</code>, declares that the method checks whether its input is valid, or works for every input; currently it is not used.</p>
+
+<p><a id="X87E1C6E07AA0416D" name="X87E1C6E07AA0416D"></a></p>
+
+<h4>8.4 <span class="Heading">Leaf methods</span></h4>
+
+<p>A leaf method must</p>
+
+
+<ul>
+<li><p>mark the node as a leaf with <code class="code">SetFilterObj(ri, IsLeaf)</code>, see <code class="func">IsLeaf</code> (<a href="chap4.html#X8469BB658377FD92"><span class="RefLink">4.2-4</span></a>);</p>
+
+</li>
+<li><p>set <code class="func">slpforelement</code> (<a href="chap4.html#X83167779869A3BF5"><span class="RefLink">4.2-14</span></a>) to a function which takes <code class="code">ri</code> and an element <span class="Math">g</span>, and returns an SLP for <span class="Math">g</span> in terms of the nice generators <span class="Math">Y</span>, or <code class="code">fail</code> if <span class="Math">g \notin G</span>;</p>
+
+</li>
+<li><p>define the nice generators: either set <code class="func">slptonice</code> (<a href="chap4.html#X80C2451F805CA06D"><span class="RefLink">4.2-26</span></a>) to an SLP from the original generators <span class="Math">X</span> to <span class="Math">Y</span>, or set <code class="func">NiceGens</code> (<a href="chap4.html#X864194958685AAD7"><span class="RefLink">4.2-8</span></a>), or do neither, in which case <span class="Math">Y = X</span>;</p>
+
+</li>
+<li><p>set the order with <code class="code">SetSize(ri, n)</code>, where <span class="Math">n = |G|</span>, or <span class="Math">n = |G/Z|</span> if the node is projective.</p>
+
+</li>
+</ul>
+<p><code class="func">RecogniseGeneric</code> (<a href="chap4.html#X7BFEB34483548A89"><span class="RefLink">4.1-1</span></a>) derives the remaining data, for example <code class="func">NiceGens</code> (<a href="chap4.html#X864194958685AAD7"><span class="RefLink">4.2-8</span></a>) from <code class="func">slptonice</code> (<a href="chap4.html#X80C2451F805CA06D"><span class="RefLink">4.2-26</span></a>). If the method sets neither <code class="func">StdPresentation</code> (<a href="chap4.html#X7FBE4706828964EB"><span class="RefLink">4.2-16</span></a>) nor <code class="func">CalcStdPresentation</code> (<a href="chap4.html#X83C6CCD47C8D3241"><span class="RefLink">4.2-27</span></a>), a generic and expensive function computes a presentation when the tree is verified. <code class="func">RecogniseGeneric</code> (<a href="chap4.html#X7BFEB34483548A89"><span class="RefLink">4.1-1</span></a>) marks every leaf as correct (see <code class="func">IsCorrect</code> (<a href="chap4.html#X84E63AC183CF5911"><span class="RefLink">4.2-17</span></a>)), so a leaf method must not return a wrong result.</p>
+
+<p>A leaf method should also record what it knows about the isomorphism type of the group via <code class="code">SetLeafData</code>, see <code class="func">LeafData</code> (<a href="chap4.html#X7BDDC73281AD135C"><span class="RefLink">4.2-18</span></a>). Without it, the composition factors of the leaf have to be computed with <strong class="pkg">GAP</strong>'s generic methods.</p>
+
+<p>The following method recognises trivial groups. It is the base case of the recursion and works for permutation, matrix and projective groups.</p>
+
+
+<div class="example"><pre>
+BindRecogMethod("FindHomMethodsGeneric", "TrivialGroup",
+"go through generators and compare to the identity",
+function(ri)
+  local gens;
+  # get the generators of the group
+  gens := GeneratorsOfGroup(Grp(ri));
+
+  # check whether all generators are trivial
+  # ri!.isone is explained below
+  if not ForAll(gens, ri!.isone) then
+    # NeverApplicable because it makes
+    # no sense to call this method again
+    return NeverApplicable;
+  fi;
+
+  # The group is trivial! Provide required information:
+
+  # size of the group
+  SetSize(ri, 1);
+
+  # explained below
+  Setslpforelement(ri, SLPforElementFuncsGeneric.TrivialGroup);
+
+  # SLP from given generators to nice generators
+  Setslptonice(ri, StraightLineProgramNC([[[1,0]]],
+                   Length(gens)));
+
+  # We have reached a leaf node.
+  SetFilterObj(ri, IsLeaf);
+  return Success;
+end);
+</pre></div>
+
+<p>The method tests the generators with <code class="code">ri!.isone</code>, the value of <code class="func">isone</code> (<a href="chap4.html#X814D78347858EC13"><span class="RefLink">4.2-35</span></a>), so that it also works for projective groups. Its <code class="code">slptonice</code> returns one element, the first generator to the power <span class="Math">0</span>: the only nice generator is the identity. The function stored in <code class="code">slpforelement</code> is the following.</p>
+
+
+<div class="example"><pre>
+SLPforElementFuncsGeneric.TrivialGroup := function(ri,g)
+    if not ri!.isone(g) then
+        return fail;
+    fi;
+    return StraightLineProgramNC( [ [1,0] ], 1 );
+end;
+</pre></div>
+
+<p>It returns <code class="code">fail</code> if <code class="code">g</code> is not the identity, and otherwise an SLP with one input, the nice generator, that returns the identity. Such functions are stored in the records <code class="func">SLPforElementFuncsGeneric</code> (<a href="chap5.html#X795ACFD386A106B8"><span class="RefLink">5.5-8</span></a>), <code class="func">SLPforElementFuncsPerm</code> (<a href="chap5.html#X7B5561D187242287"><span class="RefLink">5.5-5</span></a>), <code class="func">SLPforElementFuncsMatrix</code> (<a href="chap5.html#X7A2E7DF67F4949C8"><span class="RefLink">5.5-6</span></a>) and <code class="func">SLPforElementFuncsProjective</code> (<a href="chap5.html#X7F6FCC4F81ACF20F"><span class="RefLink">5.5-7</span></a>).</p>
+
+<p>The method <a href="chap6.html#X7F46D8727850585D"><span class="RefLink"><span class="Heading"><code class="code">Giant</code></span></span></a> is a leaf method of realistic size. It computes its nice generators as elements with memory (see Section <a href="chap8.html#X8072F8B27B55D99D"><span class="RefLink">8.7</span></a>), obtains <code class="code">slptonice</code> from them with <code class="func">SLPOfElms</code> (<a href="https://docs.gap-system.org/doc/ref/chap37.html#X7D3B81CE87D6D429"><span class="RefLink">Reference: SLPOfElms</span></a>), and sets the size and a presentation.</p>
+
+<p><a id="X844409B77838F70B" name="X844409B77838F70B"></a></p>
+
+<h4>8.5 <span class="Heading">Installing a method</span></h4>
+
+<p>To let <strong class="pkg">recog</strong> use a method, add it to a method database with <code class="func">AddMethod</code> (<a href="chap5.html#X845DB71C806CADDC"><span class="RefLink">5.2-1</span></a>):</p>
+
+
+<div class="example"><pre>
+AddMethod(FindHomDbPerm, FindHomMethodsGeneric.TrivialGroup, 300);
+</pre></div>
+
+<p>The arguments are the database, the method, and its rank. The databases <code class="func">FindHomDbPerm</code> (<a href="chap5.html#X836B50947A46B1A5"><span class="RefLink">5.2-2</span></a>), <code class="func">FindHomDbMatrix</code> (<a href="chap5.html#X7CA5F5FA7E850885"><span class="RefLink">5.2-3</span></a>) and <code class="func">FindHomDbProjective</code> (<a href="chap5.html#X7A4F8342854507E3"><span class="RefLink">5.2-4</span></a>) hold the methods for permutation, matrix and projective groups. A method can be in several databases, with different ranks; the trivial group method is also installed by</p>
+
+
+<div class="example"><pre>
+AddMethod(FindHomDbMatrix, FindHomMethodsGeneric.TrivialGroup, 3100);
+</pre></div>
+
+
+<div class="example"><pre>
+AddMethod(FindHomDbProjective, FindHomMethodsGeneric.TrivialGroup, 3000);
+</pre></div>
+
+<p>Methods with higher rank are tried first. The right rank depends on the other methods in the database, which the tables in Chapter <a href="chap6.html#X78C5295B86AD0C66"><span class="RefLink">6</span></a> list. As a rule of thumb, methods which are fast or likely to apply should be tried before slow methods or methods which rarely apply. The ranks in a database must be distinct, also from those of the hints, see Section <a href="chap8.html#X7F5290E0811851C8"><span class="RefLink">8.6</span></a>.</p>
+
+<p>Document the method in a chunk named after its stamp, next to its definition:</p>
+
+
+<div class="example"><pre>
+#! @BeginChunk MyStamp
+#! Describe what the method does, and when it returns which value.
+#! @EndChunk
+</pre></div>
+
+<p>Building the manual with <code class="code">makedoc.g</code> then adds the method to Chapter <a href="chap6.html#X78C5295B86AD0C66"><span class="RefLink">6</span></a>, with its rank, its comment, and the place of its definition.</p>
+
+<p><a id="X7F5290E0811851C8" name="X7F5290E0811851C8"></a></p>
+
+<h4>8.6 <span class="Heading">Non-leaf methods</span></h4>
+
+<p>A non-leaf method finds a homomorphism <span class="Math">\varphi \colon G \to H</span> and stores it with <code class="code">SetHomom(ri, hom)</code>, see <code class="func">Homom</code> (<a href="chap4.html#X8273C2FC79FB6543"><span class="RefLink">4.2-7</span></a>). Then <code class="func">RecogniseGeneric</code> (<a href="chap4.html#X7BFEB34483548A89"><span class="RefLink">4.1-1</span></a>) recognises the image <span class="Math">H</span>, computes generators of the kernel <span class="Math">N</span>, recognises <span class="Math">N</span>, and derives the nice generators and the <code class="code">slpforelement</code> function of the node. Section <a href="chap4.html#X8577717D85D631C2"><span class="RefLink">4.3</span></a> lists the duties of such a method; the most common ones are:</p>
+
+
+<ul>
+<li><p>If <code class="code">hom</code> cannot handle every element of the group containing <span class="Math">G</span>, set <code class="func">validatehomominput</code> (<a href="chap4.html#X7FEEE37F858F614B"><span class="RefLink">4.2-20</span></a>) to a function that rejects the elements outside its source. Otherwise membership tests may give wrong answers or run into errors.</p>
+
+</li>
+<li><p>If the image needs other methods than <span class="Math">G</span>, for example because a matrix group is mapped to a permutation group, set <code class="func">methodsforimage</code> (<a href="chap4.html#X82F234BC853D1323"><span class="RefLink">4.2-19</span></a>) to the appropriate database.</p>
+
+</li>
+<li><p>By default the kernel is generated by the normal closure of a few random kernel elements, see <code class="func">findgensNmeth</code> (<a href="chap4.html#X81644C3A8064063F"><span class="RefLink">4.2-29</span></a>). If <code class="code">hom</code> is injective, set <code class="code">findgensNmeth(ri).method := FindKernelDoNothing</code>. Kernel elements which the method finds can be appended to <code class="func">gensN</code> (<a href="chap4.html#X7B7E9EAC7AACF8D8"><span class="RefLink">4.2-28</span></a>); they need a memory, see Section <a href="chap8.html#X8072F8B27B55D99D"><span class="RefLink">8.7</span></a>. If random elements may generate a proper subgroup of the kernel, set <code class="func">immediateverification</code> (<a href="chap4.html#X86A101E17F87F01F"><span class="RefLink">4.2-34</span></a>) to <code class="keyw">true</code>.</p>
+
+</li>
+</ul>
+<p>The following method restricts a permutation group to an orbit.</p>
+
+
+<div class="example"><pre>
+BindRecogMethod("FindHomMethodsPerm", "NonTransitive",
+"try to find non-transitivity and restrict to orbit",
+rec(validatesOrAlwaysValidInput := true),
+function(ri)
+    local G,hom,la,o;
+    G := Grp(ri);
+
+    # test whether we can do something:
+    if IsTransitive(G) then
+        return NeverApplicable;
+    fi;
+
+    # compute orbit of the largest moved point
+    la := LargestMovedPoint(G);
+    o := Orb(G,la,OnPoints);
+    Enumerate(o);
+    # compute homomorphism into Sym(o), i.e, restrict
+    # the permutation action of G to the orbit o
+    hom := OrbActionHomomorphism(G,o);
+    # hom cannot map a permutation which does not preserve o
+    Setvalidatehomominput(ri, {ri,p} -&gt; ForAll(o, x -&gt; (x^p in o)));
+    # store the homomorphism into the recognition node
+    SetHomom(ri,hom);
+
+    # random kernel elements may generate a proper subgroup of the kernel
+    Setimmediateverification(ri, true);
+
+    # indicate success
+    return Success;
+end);
+</pre></div>
+
+
+<div class="example"><pre>
+AddMethod(FindHomDbPerm, FindHomMethodsPerm.NonTransitive, 90);
+</pre></div>
+
+<p>The functions <code class="code">Orb</code> and <code class="code">OrbActionHomomorphism</code> come from the <strong class="pkg">orb</strong> package.</p>
+
+<p><a id="X7EF549B67F732619" name="X7EF549B67F732619"></a></p>
+
+<h5>8.6-1 <span class="Heading">Hints for image and kernel</span></h5>
+
+<p>A method often learns something that helps to recognise the image or the kernel. It can store such knowledge in the records <code class="func">InitialDataForImageRecogNode</code> (<a href="chap5.html#X868D75F87B0F33C5"><span class="RefLink">5.3-1</span></a>) and <code class="func">InitialDataForKernelRecogNode</code> (<a href="chap5.html#X868D75F87B0F33C5"><span class="RefLink">5.3-1</span></a>), whose components are copied into the node for the image or the kernel, respectively. Their component <code class="code">hints</code> is a method database whose methods are tried together with those of the database of the new node, ordered by rank; see Section <a href="chap5.html#X871C4F617FA73DF6"><span class="RefLink">5.3</span></a>.</p>
+
+<p>For example <a href="chap6.html#X811FC944788D9839"><span class="RefLink"><span class="Heading"><code class="code">ReducibleIso</code></span></span></a> conjugates a reducible matrix group into block lower triangular form, stores the blocks in the component <code class="code">blocks</code> of <code class="code">InitialDataForImageRecogNode(ri)</code>, and adds the following method to its <code class="code">hints</code> with rank 4000, so that the image tries it first.</p>
+
+
+<div class="example"><pre>
+BindRecogMethod("FindHomMethodsMatrix", "BlockLowerTriangular",
+"for a group generated by block lower triangular matrices",
+function(ri)
+  # This is only used coming from a hint, we know what to do:
+  # A base change was done to get block lower triangular shape.
+  # We first do the diagonal blocks, then the lower p-part:
+  local G,H,data,hom,newgens;
+  G := Grp(ri);
+  data := rec( blocks := ri!.blocks );
+  newgens := List(GeneratorsOfGroup(G),
+                  x-&gt;RECOG.HomOntoBlockDiagonal(data,x));
+  Assert(0, not fail in newgens);
+  H := GroupWithGenerators(newgens);
+  hom := GroupHomByFuncWithData(G,H,RECOG.HomOntoBlockDiagonal,data);
+  SetHomom(ri,hom);
+
+  # Now give hints downward:
+  InitialDataForImageRecogNode(ri).blocks := ri!.blocks;
+  AddMethod(InitialDataForImageRecogNode(ri).hints, FindHomMethodsMatrix.BlockDiagonal, 2000);
+  findgensNmeth(ri).method := RECOG.FindKernelLowerLeftPGroup;
+  findgensNmeth(ri).args := [];
+  AddMethod(InitialDataForKernelRecogNode(ri).hints, FindHomMethodsMatrix.LowerLeftPGroup, 2000);
+  InitialDataForKernelRecogNode(ri).blocks := ri!.blocks;
+  return Success;
+end);
+</pre></div>
+
+<p>The method maps each matrix to its block diagonal part. It computes the images of the generators first, as the image group is needed to define <code class="code">hom</code>. The image gets the hint <a href="chap6.html#X857BF1317CAAF260"><span class="RefLink"><span class="Heading"><code class="code">BlockDiagonal</code></span></span></a>, the kernel, a <span class="Math">p</span>-group of block lower unitriangular matrices, gets the hint <a href="chap6.html#X84E09FCF8527D74A"><span class="RefLink"><span class="Heading"><code class="code">LowerLeftPGroup</code></span></span></a>, and <code class="code">RECOG.FindKernelLowerLeftPGroup</code> computes kernel generators instead of the default normal closure. The function <code class="code">GroupHomByFuncWithData</code> comes from the <strong class="pkg">orb</strong> package.</p>
+
+<p><a id="X8072F8B27B55D99D" name="X8072F8B27B55D99D"></a></p>
+
+<h4>8.7 <span class="Heading">Elements with memory</span></h4>
+
+<p>An element with memory remembers how it was computed from a list of generators, and <code class="func">SLPOfElms</code> (<a href="https://docs.gap-system.org/doc/ref/chap37.html#X7D3B81CE87D6D429"><span class="RefLink">Reference: SLPOfElms</span></a>) turns this into an SLP; see Section <a href="https://docs.gap-system.org/doc/ref/chap37.html#X877AAF977A6C1F09"><span class="RefLink">Reference: Objects with Memory</span></a>. Methods use such elements to obtain <code class="code">slptonice</code> and kernel generators.</p>
+
+<p>Elements with memory can be multiplied, or passed together to <code class="func">SLPOfElms</code> (<a href="https://docs.gap-system.org/doc/ref/chap37.html#X7D3B81CE87D6D429"><span class="RefLink">Reference: SLPOfElms</span></a>), only if they stem from the same call of <code class="func">GeneratorsWithMemory</code> (<a href="https://docs.gap-system.org/doc/ref/chap37.html#X8310FFAC82CD7652"><span class="RefLink">Reference: GeneratorsWithMemory</span></a>). The generators of <code class="code">Grp(ri)</code> have no memory; the component <code class="code">ri!.gensHmem</code> holds them with memory. A method that needs elements with memory therefore uses <code class="code">ri!.gensHmem</code>, for example by working in <code class="code">Group(ri!.gensHmem)</code>, and not <code class="code">GroupWithMemory(Grp(ri))</code>, which starts a new, incompatible memory. In particular, elements appended to <code class="func">gensN</code> (<a href="chap4.html#X7B7E9EAC7AACF8D8"><span class="RefLink">4.2-28</span></a>) must stem from <code class="code">ri!.gensHmem</code>, because <code class="func">RecogniseGeneric</code> (<a href="chap4.html#X7BFEB34483548A89"><span class="RefLink">4.1-1</span></a>) computes <code class="func">gensNslp</code> (<a href="chap4.html#X82154EA88011654F"><span class="RefLink">4.2-33</span></a>) from them with <code class="func">SLPOfElms</code> (<a href="https://docs.gap-system.org/doc/ref/chap37.html#X7D3B81CE87D6D429"><span class="RefLink">Reference: SLPOfElms</span></a>).</p>
+
+<p>For random elements, call <code class="code">RandomElm(ri, stamp, true).el</code>, which returns an element with memory derived from <code class="code">ri!.gensHmem</code>, or <code class="code">RandomElm(ri, stamp, false).el</code> for one without memory. The <span class="Math">i</span>-th call with one stamp returns the same element as the <span class="Math">i</span>-th call with any other stamp, so methods tried at the same node share their random elements instead of computing new ones. Use <code class="func">StripMemory</code> (<a href="https://docs.gap-system.org/doc/ref/chap37.html#X783FCE658057D273"><span class="RefLink">Reference: StripMemory</span></a>) to remove the memory, for example before storing nice generators.</p>
+
+<p><a id="X7CA6E34A79B7FF2E" name="X7CA6E34A79B7FF2E"></a></p>
+
+<h4>8.8 <span class="Heading">Testing a method</span></h4>
+
+<p><code class="func">TryFindHomMethod</code> (<a href="chap4.html#X7AD4A7168016DF8F"><span class="RefLink">4.1-2</span></a>) runs a single method on a group, without method selection and recursion. To test a method in context, recognise groups with <code class="func">RecogniseGroup</code> (<a href="chap3.html#X853B4EE27AF57CD3"><span class="RefLink">3.2-1</span></a>) and view the result; the display shows the stamp of the method that succeeded at each node. The function <code class="code">RECOG.TestGroup(G, projective, size)</code> recognises <span class="Math">G</span>, checks its size, and checks <code class="func">SLPforElement</code> (<a href="chap4.html#X83167779869A3BF5"><span class="RefLink">4.2-15</span></a>) on random elements inside and outside <span class="Math">G</span>. The test files in <code class="code">tst/working</code> use it; <code class="code">tst/testquick.g</code> runs the quick ones.</p>
+
+
+<div class="chlinkprevnextbot">&nbsp;<a href="chap0.html">[Top of Book]</a>&nbsp;  <a href="chap0.html#contents">[Contents]</a>&nbsp;  &nbsp;<a href="chap7.html">[Previous Chapter]</a>&nbsp;  &nbsp;<a href="chapBib.html">[Next Chapter]</a>&nbsp;  </div>
+
+
+<div class="chlinkbot"><span class="chlink1">Goto Chapter: </span><a href="chap0.html">Top</a>  <a href="chap1.html">1</a>  <a href="chap2.html">2</a>  <a href="chap3.html">3</a>  <a href="chap4.html">4</a>  <a href="chap5.html">5</a>  <a href="chap6.html">6</a>  <a href="chap7.html">7</a>  <a href="chap8.html">8</a>  <a href="chapBib.html">Bib</a>  <a href="chapInd.html">Ind</a>  </div>
+
+<hr />
+<p class="foot">generated by <a href="https://www.math.rwth-aachen.de/~Frank.Luebeck/GAPDoc">GAPDoc2HTML</a></p>
+</body>
+</html>
