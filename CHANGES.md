@@ -1,6 +1,6 @@
 This file describes changes in the recog package.
 
-## Unreleased
+## 1.6.0 (2026-12-09)
 
 Requirements and interface:
 
@@ -39,25 +39,36 @@ New capabilities and speed-ups:
   isomorphism type and composition factors it found, and the function
   `CompositionFactorsOfRecogNode`. `DisplayCompositionFactors` now uses
   them and works for projective groups (issue #62, PR #589)
+- Use the black-box recognition of SL(d,q) in defining characteristic
+  too, so that non-natural representations such as the exterior square
+  of SL(5,q) no longer fall back to a stabiliser chain. It now also
+  works for PSL(3,q) with q = 25 and q = 121 (PRs #671, #674)
 
 Bug fixes:
 
 - Fixed many bugs in naming classical groups with `RecogniseClassical`
   and made it more reliable: it returned "unknown" for SL(d,q) with large
   q, named some proper subgroups as the full classical group, misread
-  groups containing scalars, and missed rare witnesses in dimension 4
+  groups containing scalars, missed rare witnesses in dimension 4, and did
+  not record the quadratic form of Omega+(d,q) and Omega-(d,q) for q odd
   (issue #492, PRs #368, #496, #497, #544, #545, #562, #571, #600, #604,
-  #605, #606, #607, #611, #617, #620, #621, #624, #627, #632)
+  #605, #606, #607, #611, #617, #620, #621, #624, #627, #632, #680)
 - Fixed many errors raised during recognition, e.g. "no 1st choice method
   found for `+`" over fields with more than 256 elements, failures of
   `TensorDecomposable` whenever it applied, and "Orbit too long" in
-  `StabilizerChainProj` (PRs #552, #580, #581, #582, #587, #588, #595,
-  #596, #598)
+  `StabilizerChainProj`, and "hash function not applicable" in
+  `SLPforElement` for an element stored unlike the generators of its group
+  (PRs #552, #580, #581, #582, #587, #588, #591, #595, #596, #598)
 - Fixed recognition trees with a wrong `Size`, missing kernel elements or
   wrong nice generators, among them the C3 and BlockScalar kernels, the
   lower left p-group kernel of projective groups, BlocksModScalars nodes
   and the PSL leaves (issue #503, PRs #505, #519, #557, #570, #573, #576,
   #590, #594, #597)
+- Fixed rare failures and wrong orders in the recognition of projective
+  groups, caused by scalars from a larger field in the `Subfield` method,
+  by trivial generators slowing the mixing of random elements, and by
+  socle generators misleading the test for the characteristic (PRs #666,
+  #669, #670)
 - Fixed the C6 method, which failed on some extraspecial normalisers and
   could then fall back to a stabiliser chain on 10^7 points (PRs #555,
   #583)
@@ -70,9 +81,12 @@ Testing and documentation:
 
 - `RECOG.TestGroup` checks the nice generators of every node and tries
   elements outside the group (PRs #428, #575)
+- Add a chapter on what recog can and cannot do, define the group of a
+  recognition node, cite the literature the manual uses, and credit all
+  contributors (PRs #635, #636, #638, #676)
 - Complete the chapter on writing recognition methods, and many
   corrections to the manual and method descriptions (PRs #548, #601, #602,
-  #613, #614, #616)
+  #613, #614, #616, #677, #678)
 
 ## 1.5.1 (2026-05-19)
 
