@@ -1,4 +1,4 @@
-#@local ri, lim
+#@local ri, rank, lim
 gap> START_TEST("ProjNameSporadic.tst");
 
 # NameSporadic stops sampling once M11 is the only plausible name
@@ -13,6 +13,15 @@ gap> ri := RecogNode(SL(4, 7), true);;
 gap> FindHomMethodsProjective.NameSporadic(ri) = NeverApplicable;
 true
 gap> ri!.randopt.NameSporadic < 50;
+true
+
+# NameSporadic runs before the methods that are expensive on sporadic groups
+gap> rank := name -> First(FindHomDbProjective,
+>                          m -> Stamp(m.method) = name).rank;;
+gap> ForAll(["ClassicalNatural", "Subfield", "C3C5", "C6", "D247",
+>            "AltSymBBByDegree", "SnAnUnknownDegree", "TensorDecomposable",
+>            "FindElmOfEvenNormal", "LowIndex"],
+>           name -> rank("NameSporadic") > rank(name));
 true
 
 # A hint whose stabiliser chain finds no orbit within the limit fails

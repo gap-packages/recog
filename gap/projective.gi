@@ -377,6 +377,9 @@ AddMethod(FindHomDbProjective, FindHomMethodsMatrix.ReducibleIso, 1200);
 
 AddMethod(FindHomDbProjective, FindHomMethodsProjective.NotAbsolutelyIrred, 1100);
 
+# Before the methods that spend long on sporadic groups without success.
+AddMethod(FindHomDbProjective, FindHomMethodsProjective.NameSporadic, 1075);
+
 AddMethod(FindHomDbProjective, FindHomMethodsProjective.ClassicalNatural, 1050);
 
 AddMethod(FindHomDbProjective, FindHomMethodsProjective.Subfield, 1000);
@@ -405,8 +408,6 @@ AddMethod(FindHomDbProjective, FindHomMethodsProjective.TensorDecomposable, 800)
 AddMethod(FindHomDbProjective, FindHomMethodsProjective.FindElmOfEvenNormal, 700);
 
 AddMethod(FindHomDbProjective, FindHomMethodsProjective.LowIndex, 600);
-
-AddMethod(FindHomDbProjective, FindHomMethodsProjective.NameSporadic, 580);
 
 AddMethod(FindHomDbProjective, FindHomMethodsProjective.ComputeSimpleSocle, 550);
 
