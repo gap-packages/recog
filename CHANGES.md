@@ -1,6 +1,6 @@
 This file describes changes in the recog package.
 
-## 1.6.0 (2026-12-08)
+## 1.6.0 (2026-12-09)
 
 Requirements and interface:
 
@@ -49,9 +49,10 @@ Bug fixes:
 - Fixed many bugs in naming classical groups with `RecogniseClassical`
   and made it more reliable: it returned "unknown" for SL(d,q) with large
   q, named some proper subgroups as the full classical group, misread
-  groups containing scalars, and missed rare witnesses in dimension 4
+  groups containing scalars, missed rare witnesses in dimension 4, and did
+  not record the quadratic form of Omega+(d,q) and Omega-(d,q) for q odd
   (issue #492, PRs #368, #496, #497, #544, #545, #562, #571, #600, #604,
-  #605, #606, #607, #611, #617, #620, #621, #624, #627, #632)
+  #605, #606, #607, #611, #617, #620, #621, #624, #627, #632, #680)
 - Fixed many errors raised during recognition, e.g. "no 1st choice method
   found for `+`" over fields with more than 256 elements, failures of
   `TensorDecomposable` whenever it applied, and "Orbit too long" in
