@@ -1561,12 +1561,60 @@ RECOG.NameSporadicData := MakeImmutable([
     rec(name := "Th",
         maximalOrdersOverset := [19, 20, 21, 24, 27, 28, 30, 31, 36, 39],
         maximalOrdersSubset := [19, 31, 39]),
+    # The automorphism groups and the Tits group: maximalOrdersOverset is the
+    # set of maximal element orders from the character table in CTblLib,
+    # maximalOrdersSubset those of them with probability at least 1/25.
+    rec(name := "M12.2",
+        maximalOrdersOverset := [8, 10, 11, 12],
+        maximalOrdersSubset := [8, 10, 11, 12]),
+    rec(name := "M22.2",
+        maximalOrdersOverset := [8, 10, 11, 12, 14],
+        maximalOrdersSubset := [8, 10, 11, 12, 14]),
+    rec(name := "J2.2",
+        maximalOrdersOverset := [10, 14, 15, 24],
+        maximalOrdersSubset := [10, 14, 15, 24]),
+    rec(name := "J3.2",
+        maximalOrdersOverset := [10, 15, 18, 19, 24, 34],
+        maximalOrdersSubset := [10, 15, 18, 19, 24, 34]),
+    rec(name := "HS.2",
+        maximalOrdersOverset := [8, 11, 12, 14, 20, 30],
+        maximalOrdersSubset := [8, 11, 12, 14, 20]),
+    rec(name := "McL.2",
+        maximalOrdersOverset := [9, 14, 20, 22, 24, 30],
+        maximalOrdersSubset := [14, 20, 22, 24]),
+    rec(name := "Suz.2",
+        maximalOrdersOverset := [13, 16, 18, 21, 22, 24, 28, 30, 40],
+        maximalOrdersSubset := [13, 16, 18, 21, 22, 24, 40]),
+    rec(name := "ON.2",
+        maximalOrdersOverset := [16, 20, 22, 24, 30, 31, 38, 56],
+        maximalOrdersSubset := [16, 20, 22, 24, 30, 38, 56]),
+    rec(name := "Fi22.2",
+        maximalOrdersOverset := [13, 16, 20, 22, 24, 30, 36, 42],
+        maximalOrdersSubset := [13, 16, 20, 22, 24, 30]),
+    rec(name := "He.2",
+        maximalOrdersOverset := [16, 17, 20, 24, 28, 30, 42],
+        maximalOrdersSubset := [16, 17, 20, 24, 42]),
+    rec(name := "HN.2",
+        maximalOrdersOverset := [18, 19, 24, 25, 28, 35, 40, 42, 44, 60],
+        maximalOrdersSubset := [18, 19, 24, 25, 40, 44]),
+    rec(name := "Fi24'.2",
+        maximalOrdersOverset := [16, 24, 29, 34, 36, 40, 45, 46, 54, 60, 66, 70, 78, 84],
+        maximalOrdersSubset := [24, 36, 46]),
+    rec(name := "2F4(2)'",
+        maximalOrdersOverset := [10, 12, 13, 16],
+        maximalOrdersSubset := [10, 12, 13, 16]),
+    rec(name := "2F4(2)'.2",
+        maximalOrdersOverset := [12, 13, 16, 20],
+        maximalOrdersSubset := [12, 13, 16, 20]),
 ]);
+RECOG.NameSporadicMaxOrder :=
+    Maximum(List(RECOG.NameSporadicData, d -> Maximum(d.maximalOrdersOverset)));
 #! @BeginChunk NameSporadic
-#! This method returns a list of sporadic simple groups that the group
-#! underlying <A>ri</A> could be. It does not recognise extensions of sporadic
-#! simple groups nor the Monster and the Baby Monster group. It is based on the
-#! Magma v2.24.10 function <C>RecognizeSporadic</C>.
+#! This method returns a list of sporadic simple groups, their automorphism
+#! groups and the groups <M>{}^2F_4(2)'</M> and <M>{}^2F_4(2)</M> that the
+#! group underlying <A>ri</A> could be. It does not recognise the Monster and
+#! the Baby Monster group. It is based on the Magma v2.24.10 function
+#! <C>RecognizeSporadic</C>.
 #! @EndChunk
 BindRecogMethod("FindHomMethodsProjective", "NameSporadic",
 "generate maximal orders",
@@ -1581,8 +1629,7 @@ function(ri)
     # Compute maximal orders. Maximal in the sense that it does not divide the
     # order of another group element.
     setOfOrders := AsSet(orders);
-    # All orders we look for are <= 67.
-    if Last(setOfOrders) > 67 then
+    if Last(setOfOrders) > RECOG.NameSporadicMaxOrder then
         return NeverApplicable;
     fi;
     maximalOrders := [];
