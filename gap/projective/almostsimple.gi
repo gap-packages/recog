@@ -165,7 +165,8 @@ InstallGlobalFunction( DoHintedStabChain, function(ri,G,hint)
             od;
             TriangulizeMat(b);
             fu := function() return RandomElm(ri,"StabChain",true).el; end;
-            opt := rec( Projective := true, RandomElmFunc := fu );
+            opt := rec( Projective := true, RandomElmFunc := fu,
+                        FailInsteadOfError := true );
             if Length(b) = 1 then
                 opt.Cand := rec( points := [b[1]], ops := [OnLines] );
             else
@@ -177,6 +178,10 @@ InstallGlobalFunction( DoHintedStabChain, function(ri,G,hint)
             Info(InfoRecog,2,"Computing hinted stabilizer chain for ",
                  hint.name," ...");
             S := StabilizerChain(gm,opt);
+            if not IsStabilizerChain(S) then
+                Info(InfoRecog,2,"Hinted stabilizer chain: ",S);
+                return TemporaryFailure;
+            fi;
             # Verify correctness by sifting original gens:
             # Actually, genss does not terminate if no group of this
             # size is found!
