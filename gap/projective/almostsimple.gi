@@ -634,6 +634,30 @@ RECOG.findchar:=function(ri,G,randelfunc)
 
 end;
 
+# Isomorphic simple groups of Lie type in two characteristics, named as in
+# RECOG.grouplist; the primed groups Sp4(2)', 2G2(3)' and G2(2)' appear
+# without the prime
+RECOG.LieTypeIsomorphisms := [
+    [ ["l",2,4], ["l",2,5] ],
+    [ ["l",2,7], ["l",3,2] ],
+    [ ["l",2,9], ["s",4,2] ],
+    [ ["l",2,8], ["2G2",3] ],
+    [ ["u",4,2], ["s",4,3], ["o",5,3] ],
+    [ ["u",3,3], ["G2",2] ],
+];
+
+# The characteristics in which the group named name, as in RECOG.grouplist,
+# is of Lie type
+RECOG.LieTypeCharacteristics := function(name)
+    local char, names;
+    char := n -> FactorsInt(n[Length(n)])[1];
+    names := First(RECOG.LieTypeIsomorphisms, l -> name in l);
+    if names = fail then
+        return [ char(name) ];
+    fi;
+    return Set(names, char);
+end;
+
 # just called for PSL (in FindHomMethodsProjective.ThreeLargeElOrders),
 # gives hints
 RECOG.MakePSL2Hint := function( name, G )
@@ -790,8 +814,11 @@ function(ri)
   p := RECOG.findchar(ri,ri!.simplesocle,RECOG.RandElFuncSimpleSocle);
   if p = Characteristic(ri!.field) then
       Info(InfoRecog,2,"ThreeLargeElOrders: defining characteristic p=",p);
+      Unbind(ri!.crossCharNames);
       return NeverApplicable; # FIXME: NeverApplicable here really correct?
   fi;
+  # for LieTypeNonConstr
+  ri!.crossCharNames := List(p, hint -> hint[3]);
   # Try all possibilities:
   Info(InfoRecog,2,"ThreeLargeElOrders: found ",p);
   for hint in p do
