@@ -138,4 +138,32 @@ gap> misses := Number([1..100], function(seed)
 > end);;
 gap> misses <= 2;
 true
+
+# 4_1.L3(4) in degree 8 over GF(5), see GitHub issue #683. ThreeLargeElOrders
+# finds L3(4), in characteristic 2, so LieTypeNonConstr must not name the
+# group in characteristic 5; it named it U3(5).
+gap> G := Group(Z(5)^0 * [
+> [ [3,3,0,3,3,2,4,0], [4,4,0,1,1,0,0,4], [1,2,4,4,0,1,0,0], [1,2,0,4,4,0,2,0],
+>   [2,2,2,3,3,3,3,4], [1,3,0,3,4,4,3,2], [1,4,1,4,1,3,3,3], [1,1,2,3,3,1,1,0] ],
+> [ [0,3,2,0,0,3,3,4], [2,0,0,0,0,2,0,0], [3,1,1,2,1,2,4,4], [0,3,1,1,4,3,1,0],
+>   [0,1,4,4,1,3,4,3], [2,0,1,0,0,4,0,0], [1,2,4,4,4,4,4,0], [2,2,1,4,3,0,4,4] ]
+> ]);;
+gap> ForAll([1..5], function(seed)
+>   local ri;
+>   ResetRandom(seed);
+>   ri := RecogNode(G, true);
+>   CallRecogMethod(FindHomMethodsProjective.ComputeSimpleSocle, ri);
+>   CallRecogMethod(FindHomMethodsProjective.ThreeLargeElOrders, ri);
+>   return CallRecogMethod(FindHomMethodsProjective.LieTypeNonConstr, ri)
+>          = NeverApplicable and not IsBound(ri!.lieType);
+> end);
+true
+gap> ri := RECOG.TestGroup(G, true, 20160);;
+
+# Simple groups of Lie type in two characteristics
+gap> List([ ["l",2,4], ["l",2,7], ["l",2,9], ["l",2,8], ["2G2",3], ["u",4,2],
+>           ["s",4,3], ["o",5,3], ["u",3,3], ["G2",2], ["l",3,4], ["F4",2] ],
+>         RECOG.LieTypeCharacteristics);
+[ [ 2, 5 ], [ 2, 7 ], [ 2, 3 ], [ 2, 3 ], [ 2, 3 ], [ 2, 3 ], [ 2, 3 ], 
+  [ 2, 3 ], [ 2, 3 ], [ 2, 3 ], [ 2 ], [ 2 ] ]
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);

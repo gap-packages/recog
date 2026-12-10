@@ -835,6 +835,16 @@ function(ri)
     q := Size(f);
     p := Characteristic(f);
 
+    # RECOG.LieType assumes characteristic p; ThreeLargeElOrders may have
+    # named the group in other characteristics only. An empty list of names
+    # says nothing.
+    if IsBound(ri!.crossCharNames) and not IsEmpty(ri!.crossCharNames) and
+       ForAll(ri!.crossCharNames,
+              name -> not p in RECOG.LieTypeCharacteristics(name)) then
+        Info(InfoRecog,2,"LieTypeNonConstr: not in characteristic ",p);
+        return NeverApplicable;
+    fi;
+
     count := 0;
     ords := Set(ri!.simplesoclerando);
     while true do   # will be left by return
