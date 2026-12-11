@@ -1,5 +1,5 @@
 #@local ExteriorSquare, Constituent, InBasis, ResetRandom, MethodsInTree, ExtSq
-#@local NoStabChain, OuterImage, SplitsOuter
+#@local NoStabChain, SwapFactors, OuterImage, SplitsOuter
 #@local g, mats, r, ri, oldInfoLevel
 gap> oldInfoLevel := InfoLevel(InfoRecog);;
 gap> SetInfoLevel(InfoRecog, 0);
@@ -148,7 +148,7 @@ gap> SplitsOuter := function(g, d, q, size)
 >   local ri;
 >   ri := RecogNode(g, true);
 >   return FindHomMethodsProjective.ComputeSimpleSocle(ri) = NeverApplicable
->          and SLCR.FindHomOuterDiagonal(ri, g, d, q) = Success
+>          and SLCR.FindHomOuter(ri, g, d, q) = Success
 >          and Size(OuterImage(ri)) = size;
 > end;;
 gap> ResetRandom(10);
@@ -169,36 +169,78 @@ gap> ForAll([7, 13], function(q)
 > end);
 true
 
-# A field automorphism is not mistaken for a diagonal one: GL(3,4) on
-# V (x) V^sigma, with the swap of the tensor factors
+# Field automorphisms: GL(3,4) on V (x) V^sigma, with the swap of the
+# tensor factors, which induces sigma. Projectively L3(4).S3, where sigma
+# inverts the diagonal automorphism of order 3.
+gap> SwapFactors := n -> PermutationMat(PermList(List([0 .. n^2-1],
+>                          i -> n * (i mod n) + QuoInt(i, n) + 1)), n^2);;
 gap> ResetRandom(4);
 gap> g := List(GeneratorsOfGroup(GL(3, 4)),
 >              m -> KroneckerProduct(m, List(m, r -> List(r, x -> x^2))));;
-gap> Add(g, PermutationMat(PermList(List([0 .. 8],
->                i -> 3 * (i mod 3) + QuoInt(i, 3) + 1)), 9, GF(4)));
+gap> Add(g, SwapFactors(3) * Z(2)^0);
 gap> g := InBasis(g);;
 gap> ri := RecogNode(g, true);;
 gap> FindHomMethodsProjective.ComputeSimpleSocle(ri) = NeverApplicable;
 true
-gap> SLCR.FindHomOuterDiagonal(ri, g, 3, 4) = TemporaryFailure;
+gap> SLCR.FindHomOuter(ri, g, 3, 4) = Success;
 true
+gap> StructureDescription(OuterImage(ri));
+"S3"
+gap> ri := RECOG.TestGroup(g, true, Size(PSL(3, 4)) * 6);;
+
+# The graph automorphism: GL(3,7) on the adjoint module, with the swap of
+# the factors of V (x) V^*, which induces the inverse transpose.
+# Projectively PGL(3,7).2 = L3(7).S3.
+gap> ResetRandom(5);
+gap> g := List(GeneratorsOfGroup(GL(3, 7)),
+>              m -> KroneckerProduct(m, TransposedMat(m^-1)));;
+gap> Add(g, SwapFactors(3) * Z(7)^0);
+gap> g := Constituent(g, 8);;
+gap> ri := RecogNode(g, true);;
+gap> FindHomMethodsProjective.ComputeSimpleSocle(ri) = NeverApplicable;
+true
+gap> SLCR.FindHomOuter(ri, g, 3, 7) = Success;
+true
+gap> StructureDescription(OuterImage(ri));
+"S3"
+gap> ri := RECOG.TestGroup(g, false, Size(PSL(3, 7)) * 6);;
+
+# GitHub issue #682: SL(2,11^3).3 in GL(8,11), on V (x) V^sigma (x)
+# V^(sigma^2), extended by the field automorphism; a C9 subgroup of Sp(8,11)
+gap> ResetRandom(6);
+gap> g := Group(Z(11)^0 * [
+> [ [0,0,0,0,0,0,0,1], [0,6,1,3,10,1,0,6], [0,9,5,3,7,2,2,0],
+>   [0,8,1,3,5,0,10,10], [0,5,6,7,6,6,5,10], [0,9,7,10,3,10,0,6],
+>   [0,8,4,5,10,7,3,5], [10,0,5,7,0,3,0,8] ],
+> [ [5,0,1,0,0,0,0,2], [4,5,10,3,4,3,9,1], [9,2,8,9,0,10,8,6],
+>   [6,2,5,6,6,8,6,3], [9,0,5,9,0,10,7,6], [10,2,7,1,6,10,3,2],
+>   [5,3,0,8,0,0,7,2], [6,0,0,4,4,3,1,2] ],
+> [ [7,0,9,0,1,7,0,5], [7,7,0,9,8,2,10,10], [8,9,6,0,2,4,9,5],
+>   [6,8,4,0,0,2,6,1], [2,0,7,3,0,5,9,4], [4,10,9,0,1,5,8,7],
+>   [4,5,3,3,5,1,9,5], [3,6,8,9,0,7,4,1] ] ]);;
+gap> SplitsOuter(g, 2, 1331, 3);
+true
+gap> ri := RECOG.TestGroup(g, false, 7073839080);;
 
 # A stabiliser chain whose orbits are short is cheaper than splitting off
-# the outer automorphisms: PGL(2,13) stays a single leaf.
+# the outer automorphisms: PGL(2,13) and L2(32).Z5 stay single leaves.
 gap> ResetRandom(14);
-gap> ri := RECOG.TestGroup(SO(3, 13), true, 2184);;
-gap> IsLeaf(ri) and IsBound(ri!.stabilizerchain);
+gap> ForAll([[SO(3, 13), 2184], [SO(-1, 4, 32), 2147481600]], function(l)
+>   local ri;
+>   ri := RECOG.TestGroup(l[1], true, l[2]);
+>   return IsLeaf(ri) and IsBound(ri!.stabilizerchain);
+> end);
 true
 
-# Black-box data that does not rewrite the socle is rejected: here it is
-# built on a conjugate of the group
+# Generators that do not normalise the socle are rejected: here those of a
+# conjugate of the group
 gap> ResetRandom(13);
 gap> g := Constituent(List(GeneratorsOfGroup(GL(3, 7)),
 >                    m -> KroneckerProduct(m, TransposedMat(m^-1))), 8);;
 gap> ri := RecogNode(g, true);;
 gap> FindHomMethodsProjective.ComputeSimpleSocle(ri) = NeverApplicable;
 true
-gap> SLCR.FindHomOuterDiagonal(ri, InBasis(GeneratorsOfGroup(g)), 3, 7)
+gap> SLCR.FindHomOuter(ri, InBasis(GeneratorsOfGroup(g)), 3, 7)
 >    = TemporaryFailure;
 true
 
