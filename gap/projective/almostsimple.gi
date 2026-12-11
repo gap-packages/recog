@@ -794,7 +794,9 @@ end;
 #! a short list of the possible isomorphism types of <A>G</A>. If a candidate
 #! is <M>PSL(d,q)</M> with <M>d \geq 3</M>, the method tries to recognise
 #! <A>G</A> constructively with the black box algorithm of
-#! <Cite Key="KS01"/>.
+#! <Cite Key="KS01"/>. If <A>G</A> is larger than <M>PSL(d,q)</M>, it
+#! splits off the outer automorphisms, unless a stabiliser chain with short
+#! orbits is cheaper.
 #!
 #! This method assumes that its input is neither alternating nor sporadic and
 #! that <Ref Func="ComputeSimpleSocle"/> has already been called.
@@ -831,9 +833,15 @@ function(ri)
                   res := DoHintedLowIndex(ri,G,hint);
               else   # we use Pete Brooksbank's methods
                   res := SLCR.FindHom(ri,G,2,name[3]);
+                  if res <> Success then
+                      res := SLCR.RecogniseOuter(ri,G,2,name[3]);
+                  fi;
               fi;
           else
               res := SLCR.FindHom(ri,G,name[2],name[3]);
+              if res <> Success then
+                  res := SLCR.RecogniseOuter(ri,G,name[2],name[3]);
+              fi;
           fi;
       else
           if Length(name) = 3 then

@@ -185,6 +185,55 @@ gap> ForAll([1..5], function(seed)
 > end);
 true
 
+# 4_1.L3(4).2 in SU(8,79), the C9 maximal subgroup that ClassicalMaximals
+# gives, see GitHub issue #683. SLCR.FindHomOuter splits off the outer
+# automorphism in cross characteristic, too. Entries are logarithms to the
+# base Z(79^2).
+gap> G := Group(List([
+> [ [2880,401,2762,312,1132,229,5685,2320],
+>   [1969,5067,1853,1697,4433,3251,4960,6075],
+>   [2805,2092,5391,3303,3474,4880,989,5611],
+>   [4307,4148,480,265,1600,6126,767,2068],
+>   [2432,2179,412,5200,2215,5097,3023,5928],
+>   [6037,1527,1360,1348,480,1569,2867,6038],
+>   [4932,2320,2073,3661,3212,3028,933,479],
+>   [5520,2748,2683,4928,3293,3195,5791,2880] ],
+> [ [3920,4274,4546,820,3816,843,1075,4326],
+>   [5484,5238,4364,4482,5593,3495,91,1976],
+>   [4904,1858,4346,4461,2091,2865,425,436],
+>   [3454,3930,5099,1851,2520,2987,2822,2183],
+>   [2520,2987,2885,5079,970,3911,1123,4950],
+>   [1411,51,5447,1467,2275,2680,4671,5449],
+>   [999,836,4524,2507,2938,2971,6012,620],
+>   [4065,4744,3156,5573,5459,738,5208,1517] ],
+> [ [3281,3232,2949,2453,2842,4100,405,470],
+>   [2114,4813,1345,2145,2488,1459,390,1575],
+>   [3140,4687,420,3425,4560,2310,3721,200],
+>   [5061,2180,4127,885,5830,5340,3892,658],
+>   [508,4157,1918,1830,2055,3035,1755,1127],
+>   [1130,3266,3750,2542,2333,2760,955,2871],
+>   [5271,470,2954,4703,4520,2893,367,268],
+>   [230,5349,2690,3472,1239,5480,5546,4139] ]
+> ], m -> List(m, r -> List(r, k -> Z(79^2)^k))));;
+gap> ResetRandom(6);
+gap> ri := RecogNode(G, true);;
+gap> FindHomMethodsProjective.ComputeSimpleSocle(ri) = NeverApplicable;
+true
+gap> SLCR.FindHomOuter(ri, G, 3, 4) = Success;
+true
+gap> Size(Group(List(GeneratorsOfGroup(G), x -> ImageElm(Homom(ri), x))));
+2
+gap> ri := RECOG.TestGroup(G, true, 40320);;
+
+# Its orbits are short, so recognition takes a stabiliser chain, unless the
+# limit for them is lowered
+gap> oldOuterOrbitLimit := SLCR.OuterOrbitLimit;;
+gap> SLCR.OuterOrbitLimit := 1;;
+gap> ri := RECOG.TestGroup(G, true, 40320);;
+gap> SLCR.OuterOrbitLimit := oldOuterOrbitLimit;;
+gap> [ri!.fhmethsel.successMethod, IsLeaf(ri)];
+[ "ThreeLargeElOrders", false ]
+
 # Simple groups of Lie type in two characteristics
 gap> List([ ["l",2,4], ["l",2,7], ["l",2,9], ["l",2,8], ["2G2",3], ["u",4,2],
 >           ["s",4,3], ["o",5,3], ["u",3,3], ["G2",2], ["l",3,4], ["F4",2] ],
