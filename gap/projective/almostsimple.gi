@@ -277,7 +277,7 @@ InstallGlobalFunction( DoHintedLowIndex, function(ri,G,hint)
                Length(s),", enumerating orbit...");
           if not IsBound(hint.subspacedims) or
              Length(s) in hint.subspacedims then
-              orb := Orb(G,s,OnSubspacesByCanonicalBasis,
+              orb := Orb(G,s,RECOG.OnSubspacesByCanonicalBasisOverField(fld),
                          rec(storenumbers := true,
                              hashlen := NextPrimeInt(2*orblenlimit)));
               Enumerate(orb,orblenlimit);

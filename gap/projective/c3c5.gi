@@ -869,7 +869,8 @@ function(ri)
       homsimg := BasisVectors(Basis(VectorSpace(f,Concatenation(homs))));
       homcomp := RECOG.MutableCopyMatOverField(homsimg,f);
       TriangulizeMat(homcomp);
-      o := Orb(G,homcomp,OnSubspacesByCanonicalBasis,rec(storenumbers := true));
+      o := Orb(G,homcomp,RECOG.OnSubspacesByCanonicalBasisOverField(f),
+               rec(storenumbers := true));
       Enumerate(o);
       a := OrbActionHomomorphism(G,o);
       SetHomom(ri,a);
