@@ -1,3 +1,12 @@
 Here we collect the original code sent by contributors.
 Everything which is in fact integrated into this package is then
 copied to the "gap" directory.
+
+What is left here:
+
+eamonn  Eamonn O'Brien's subgroup chains of sporadic groups, for base and
+        strong generating sets (GAP and Magma).
+frank   Frank Lübeck's data on defining-characteristic representations,
+        a guesser for q, and black-box recognition of SL(2,q) (sl2/).
+
+misc/steve holds the MinBlocks code of Steve Linton.
