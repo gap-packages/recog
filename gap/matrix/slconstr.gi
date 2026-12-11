@@ -19,6 +19,33 @@
 
 SLCR := rec();
 
+#############################################################################
+##
+## The identity and equality tests of the black-box group. A projective node
+## tests modulo scalars: then the code recognises PSL(d,q) in every cover,
+## including those that are no quotients of SL(d,q), like 4_1.L3(4). The
+## tests are global, not arguments of every function; SLCR.FindHom and
+## SLCR.SLSLPbb set them through SLCR.CallWithTests.
+SLCR.IsOne := IsOne;
+SLCR.IsEqual := \=;
+
+# Calls func with the tests set to isone and isequal
+SLCR.CallWithTests := function(isone, isequal, func, args)
+    local oldisone, oldisequal, res;
+    oldisone := SLCR.IsOne;
+    oldisequal := SLCR.IsEqual;
+    SLCR.IsOne := isone;
+    SLCR.IsEqual := isequal;
+    res := CallFuncList(func, args);
+    SLCR.IsOne := oldisone;
+    SLCR.IsEqual := oldisequal;
+    return res;
+end;
+
+SLCR.Position := {list, x} -> PositionProperty(list, y -> SLCR.IsEqual(y, x));
+SLCR.IsCentral := {G, x} ->
+    ForAll(GeneratorsOfGroup(G), g -> SLCR.IsEqual(g * x, x * g));
+
 ##################################
 ### routines for handling SLPs ###
 ##################################
@@ -79,7 +106,7 @@ SLCR.QgammaProg := {data, d, j, a} ->
 ## the flag "true" if and only if $n$ is the order of $r$.
 
 SLCR.BoundedOrder := {r, n, primes} ->
-    ForAll(primes, l -> not IsOne(r^(n/l)));
+    ForAll(primes, l -> not SLCR.IsOne(r^(n/l)));
 
 ###########################################################################
 ##
@@ -155,7 +182,7 @@ SLCR.MatrixOfEndo := function(T, p, e, s)
     matrixofs := [];
     for i in [0 .. e-1] do
         # the basis vectors of T are in positions p^i + 1
-        j := Position(T, T[p^i + 1]^s);
+        j := SLCR.Position(T, T[p^i + 1]^s);
         if j = fail then
             return fail;
         fi;
@@ -205,7 +232,7 @@ SLCR.FindGoodElement := function(bbg, p, e, d, limit)
         i := 1;
         repeat
             r := PseudoRandom(bbg);
-            if IsOne(r^12) and not IsOne(r^6) then
+            if SLCR.IsOne(r^12) and not SLCR.IsOne(r^6) then
                 Info(InfoRecog, 3, "SLCR.FindGoodElement with i=", i, "  limit=", limit);
                 return r^6;
             fi;
@@ -215,8 +242,8 @@ SLCR.FindGoodElement := function(bbg, p, e, d, limit)
         i := 1;
         repeat
             r := PseudoRandom(bbg);
-            if IsOne(r^4) then
-                if IsOne(r^2) then
+            if SLCR.IsOne(r^4) then
+                if SLCR.IsOne(r^2) then
                     Info(InfoRecog, 3, "SLCR.FindGoodElement with i=", i, "  limit=", limit);
                     return r;
                 else
@@ -246,7 +273,7 @@ SLCR.FindGoodElement := function(bbg, p, e, d, limit)
         repeat
             r := PseudoRandom(bbg);
             v := r^p;
-            if IsOne(v^z) and not IsOne(r^z) then
+            if SLCR.IsOne(v^z) and not SLCR.IsOne(r^z) then
                 if d = 3 then
                     # SLCR.SL3DataStructure needs only that r^z is a
                     # transvection. Write r = s*u with s semisimple and
@@ -255,24 +282,24 @@ SLCR.FindGoodElement := function(bbg, p, e, d, limit)
                     # r^z = u^z. This holds in SL(3,q) and in PSL(3,q).
                     # The ppd condition below can be impossible in
                     # PSL(3,q): for q = 25, the 3-part of q-1 is central.
-                    if not IsOne(v^3) then
+                    if not SLCR.IsOne(v^3) then
                         Info(InfoRecog, 3, "SLCR.FindGoodElement with i=", i, "  limit=", limit);
                         return r;
                     fi;
                 elif p = 2 and e*(d-2) = 6 then
-                    if (not IsOne(v^7) and not IsOne(v^9)) or
-                       (not IsOne(v^3) and IsOne(v^9)) then
+                    if (not SLCR.IsOne(v^7) and not SLCR.IsOne(v^9)) or
+                       (not SLCR.IsOne(v^3) and SLCR.IsOne(v^9)) then
                         Info(InfoRecog, 3, "SLCR.FindGoodElement with i=", i, "  limit=", limit);
                         return r;
                     fi;
                 elif e*(d-2) = 2 and p+1 = 2^Log(p+1, 2) then
                     # p is Mersenne prime
                     w := 2*z/2^PValuation(z, 2);
-                    if not IsOne(v^w) then #4/|v|
+                    if not SLCR.IsOne(v^w) then #4/|v|
                         Info(InfoRecog, 3, "SLCR.FindGoodElement with i=", i, "  limit=", limit);
                         return r;
                     fi;
-                elif not IsOne(v^psi) then
+                elif not SLCR.IsOne(v^psi) then
                     Info(InfoRecog, 3, "SLCR.FindGoodElement with i=", i, "  limit=", limit);
                     return r;
                 fi;
@@ -300,7 +327,7 @@ SLCR.SL4FindGoodElement := function(bbg, p, e, limit)
         i := 1;
         repeat
             r := PseudoRandom(bbg);
-            if IsOne(r^6) and not IsOne(r^3) and not IsOne(r^2) then
+            if SLCR.IsOne(r^6) and not SLCR.IsOne(r^3) and not SLCR.IsOne(r^2) then
                 Info(InfoRecog, 3, "SLCR.FindGoodElement with i=", i, "  limit=", limit);
                 return r;
             fi;
@@ -310,7 +337,7 @@ SLCR.SL4FindGoodElement := function(bbg, p, e, limit)
         i := 1;
         repeat
             r := PseudoRandom(bbg);
-            if IsOne(r^12) and not IsOne(r^4) and not IsCentral(bbg, r^6) then
+            if SLCR.IsOne(r^12) and not SLCR.IsOne(r^4) and not SLCR.IsCentral(bbg, r^6) then
                 Info(InfoRecog, 3, "SLCR.FindGoodElement with i=", i, "  limit=", limit);
                 return r;
             fi;
@@ -321,7 +348,7 @@ SLCR.SL4FindGoodElement := function(bbg, p, e, limit)
         repeat
             r := PseudoRandom(bbg);
             r := r^4;
-            if IsOne(r^15) and not IsOne(r^3) and not IsOne(r^5) then
+            if SLCR.IsOne(r^15) and not SLCR.IsOne(r^3) and not SLCR.IsOne(r^5) then
                 Info(InfoRecog, 3, "SLCR.FindGoodElement with i=", i, "  limit=", limit);
                 return r;
             fi;
@@ -332,7 +359,7 @@ SLCR.SL4FindGoodElement := function(bbg, p, e, limit)
         repeat
             r := PseudoRandom(bbg);
             r := r^8;
-            if IsOne(r^15) and not IsOne(r^3) and not IsOne(r^5) then
+            if SLCR.IsOne(r^15) and not SLCR.IsOne(r^3) and not SLCR.IsOne(r^5) then
                 Info(InfoRecog, 3, "SLCR.FindGoodElement with i=", i, "  limit=", limit);
                 return r;
             fi;
@@ -343,7 +370,7 @@ SLCR.SL4FindGoodElement := function(bbg, p, e, limit)
         repeat
             r := PseudoRandom(bbg);
             r := r^16;
-            if IsOne(r^153) and not IsOne(r^9) and not IsOne(r^17) then
+            if SLCR.IsOne(r^153) and not SLCR.IsOne(r^9) and not SLCR.IsOne(r^17) then
                 Info(InfoRecog, 3, "SLCR.FindGoodElement with i=", i, "  limit=", limit);
                 return r;
             fi;
@@ -353,9 +380,9 @@ SLCR.SL4FindGoodElement := function(bbg, p, e, limit)
         i := 1;
         repeat
             r := PseudoRandom(bbg);
-            if IsOne(r^(p*(q^2-1))) and not IsOne(r^(q^2-1))
-               and not IsOne(r^(8*p*(q+1)))
-               and not IsOne(r^(p*(q-1))) then
+            if SLCR.IsOne(r^(p*(q^2-1))) and not SLCR.IsOne(r^(q^2-1))
+               and not SLCR.IsOne(r^(8*p*(q+1)))
+               and not SLCR.IsOne(r^(p*(q-1))) then
                 Info(InfoRecog, 3, "SLCR.FindGoodElement with i=", i, "  limit=", limit);
                 return r;
             fi;
@@ -370,9 +397,9 @@ end;
 #F SLCR.CommutesWith( <a>, <b> )
 ##
 ## Returns true if and only if <a> and <b> commute. Cheaper than
-## IsOne(Comm(a, b)).
+## SLCR.IsOne(Comm(a, b)).
 
-SLCR.CommutesWith := {a, b} -> a*b = b*a;
+SLCR.CommutesWith := {a, b} -> SLCR.IsEqual(a*b, b*a);
 
 #############################################################################
 ##
@@ -399,13 +426,13 @@ SLCR.SL2Search := function(arg)
 
     while count < m do
         r := PseudoRandom(bbg);
-        if not IsOne(r) then
-            if not IsBound(out.tran) and IsOne(r^p) then
+        if not SLCR.IsOne(r) then
+            if not IsBound(out.tran) and SLCR.IsOne(r^p) then
                 out.tran := r;
             fi;
             if not IsBound(out.gen) then
                 if p = 2 then
-                    if IsOne(r^(p^e-1)) and
+                    if SLCR.IsOne(r^(p^e-1)) and
                        SLCR.BoundedOrder(r, p^e-1, primes) then
                         out.gen := r;
                     fi;
@@ -413,22 +440,22 @@ SLCR.SL2Search := function(arg)
                     # enough to find r of order (q-1)/2
                     r := r*r;
                     primes := Difference(primes, [2]);
-                    if IsOne(r^((p^e-1)/2)) and
+                    if SLCR.IsOne(r^((p^e-1)/2)) and
                        SLCR.BoundedOrder(r, (p^e-1)/2, primes) then
                         out.gen := r;
                     fi;
                 else
-                    if IsOne(r^(p^e-1)) and
+                    if SLCR.IsOne(r^(p^e-1)) and
                        SLCR.BoundedOrder(r, p^e-1, primes) then
                         out.gen := r;
-                    elif IsOne(r^((p^e-1)/2)) and
+                    elif SLCR.IsOne(r^((p^e-1)/2)) and
                          SLCR.BoundedOrder(r, (p^e-1)/2, primes) and
-                         not IsCentral(bbg, r^((p^e-1)/4)) then
+                         not SLCR.IsCentral(bbg, r^((p^e-1)/4)) then
                         out.gen := r;
                     fi;
                 fi; # p=2
             fi; # IsBound(out.gen)
-        fi; # not IsOne(r)
+        fi; # not SLCR.IsOne(r)
         count := count+1;
         if IsBound(out.tran) and IsBound(out.gen) then
             return out;
@@ -462,7 +489,7 @@ SLCR.ConstructTranGroup := function(bbg, tran, p, e)
         x := t^PseudoRandom(bbg);
         if not SLCR.CommutesWith(x, t) then
             count := count+1;
-        elif x in H then
+        elif SLCR.Position(H, x) <> fail then
             count := count+1;
         else
             SLCR.AppendTran(H, x, p);
@@ -732,7 +759,7 @@ SLCR.SLConjInQ := function(bbg, y, Qgamma, Q, Tgamma, T, j, p, e, boolean)
             z := SLCR.FirstImage(Tgamma, t -> b^t, normalizesQ);
         fi;
     else # a0 normalizes Qgamma^y
-        c := SLCR.FirstImage(Qgamma, a -> Comm(a0, a^y), x -> not IsOne(x));
+        c := SLCR.FirstImage(Qgamma, a -> Comm(a0, a^y), x -> not SLCR.IsOne(x));
         if c = fail then
             return fail;
         fi;
@@ -785,7 +812,7 @@ SLCR.SLLinearCombQ := function(T, t21, c, d, w)
     vec := [];
     for i in [2..d-1] do
         coord := Comm(wconj, t21);
-        k := Position(T, coord);
+        k := SLCR.Position(T, coord);
         if k = fail then
             return fail;
         elif k = 1 then
@@ -801,7 +828,7 @@ SLCR.SLLinearCombQ := function(T, t21, c, d, w)
     od;
 
     # find the coordinate of the first component
-    k := Position(T, copyw);
+    k := SLCR.Position(T, copyw);
     if k = fail then
         return fail;
     elif k = 1 then
@@ -892,6 +919,11 @@ SLCR.SLSLPbb := function(data, x, d)
     local p, e, q, bbg, W, rightslp, i, j, gens, xinv, Q, Qgamma, y, u, vec,
           mat, det, exp, slprog, smat, slp, W2, gcd, centprog;
 
+    if IsBound(data.isone) and not IsIdenticalObj(SLCR.IsOne, data.isone) then
+        return SLCR.CallWithTests(data.isone, data.isequal, SLCR.SLSLPbb,
+                                  [data, x, d]);
+    fi;
+
     p := data.prime;
     e := data.power;
     q := p^e;
@@ -978,13 +1010,9 @@ SLCR.SLSLPbb := function(data, x, d)
     fi;
     # now W acts trivially on Q
     W2 := W^(-q);
-    # In a projective node the group may contain scalars outside the socle;
-    # these are trivial there and need no program.
-    if IsBound(data.isone) and data.isone(W2) then
-        W := W * W2;
-    elif not IsOne(W2) then
+    if not SLCR.IsOne(W2) then
         gcd := Gcd(q-1, d);
-        i := First([1..gcd-1], n -> W2 = data.centre^n);
+        i := First([1..gcd-1], n -> SLCR.IsEqual(W2, data.centre^n));
         if i = fail then
             return fail;
         fi;
@@ -1107,7 +1135,7 @@ SLCR.SL2DataStructure := function(arg)
     else
         cslp := SLCR.PowerProg(data.sprog[2], (p^e - 1)/2);
         data.centre := ResultOfStraightLineProgram(cslp, List(data.gens, x -> x[1]));
-        if IsOne(data.centre) then
+        if SLCR.IsOne(data.centre) then
             data.centreprog := [];
         else
             data.centreprog := cslp;
@@ -1162,7 +1190,7 @@ SLCR.SL3ConstructQ := function(bbg, t, pp, e)
         r := PseudoRandom(bbg);
         u := t^r;
         cand := tinv * (u^(-1)) * t * u;
-        if not IsOne(cand) and ForAll(S, s -> SLCR.CommutesWith(s, cand)) then
+        if not SLCR.IsOne(cand) and ForAll(S, s -> SLCR.CommutesWith(s, cand)) then
             if Length(S) = 1 then
                 f := r;
                 u1 := u;
@@ -1171,7 +1199,7 @@ SLCR.SL3ConstructQ := function(bbg, t, pp, e)
                 Add(S, t1);
             else
                 t1new := Comm(u1, cand);
-                if not (t1new in T1) then
+                if SLCR.Position(T1, t1new) = fail then
                     SLCR.AppendTran(T1, t1new, p);
                 fi;
             fi;
@@ -1256,13 +1284,13 @@ SLCR.SLConstructBasisQ := function(data, Q, Qgamma, d, q)
     s := sinv^(-1);
     c := data.c[d-1];
     # find a nontrivial element of the first transvection group of Q
-    b1 := SLCR.FirstImage(Q, x -> Comm(x, t21), b -> not IsOne(b));
+    b1 := SLCR.FirstImage(Q, x -> Comm(x, t21), b -> not SLCR.IsOne(b));
     if b1 = fail then
         return fail;
     fi;
 
     # find a nontrivial element of the first transvection group of Qgamma
-    b1prime := SLCR.FirstImage(Qgamma, x -> Comm(x, t21invtran), b -> not IsOne(b));
+    b1prime := SLCR.FirstImage(Qgamma, x -> Comm(x, t21invtran), b -> not SLCR.IsOne(b));
     if b1prime = fail then
         return fail;
     fi;
@@ -1336,7 +1364,7 @@ SLCR.SLLabelPoint := function(bbg, h, data, p, e, d)
     else # label an element of Q
         for i in [1..d-1] do
             a := Qgamma[i]^h;
-            w := SLCR.FirstImage(Q{[1, 2]}, b -> Comm(a, b), x -> not IsOne(x));
+            w := SLCR.FirstImage(Q{[1, 2]}, b -> Comm(a, b), x -> not SLCR.IsOne(x));
             if w <> fail then
                 break;
             fi;
@@ -1383,7 +1411,7 @@ SLCR.SLExchangeL := function(data, Q, Qgamma, pQ)
 
     # Comm(Q[i], t21) is a nontrivial element of the first transvection group
     # of Q
-    i := PositionProperty(Q, x -> not IsOne(Comm(x, t21)));
+    i := PositionProperty(Q, x -> not SLCR.IsOne(Comm(x, t21)));
     if i = fail then
         return fail;
     fi;
@@ -1393,7 +1421,7 @@ SLCR.SLExchangeL := function(data, Q, Qgamma, pQ)
     trangp := [One(bbg)];
     repeat
         comm := Comm(pQ[(i-1)*e+j], t21);
-        if not (comm in trangp) then
+        if SLCR.Position(trangp, comm) = fail then
             SLCR.AppendTran(trangp, comm, p);
         fi;
         j := j+1;
@@ -1403,7 +1431,7 @@ SLCR.SLExchangeL := function(data, Q, Qgamma, pQ)
     fi;
 
     t31 := data.gens[2*e+1][1];
-    if not ForAll(Q, x -> (Comm(x, t31) in trangp)) then
+    if not ForAll(Q, x -> SLCR.Position(trangp, Comm(x, t31)) <> fail) then
         temp := Q;
         Q := Qgamma;
         Qgamma := temp;
@@ -1518,7 +1546,7 @@ SLCR.SLFinishConstruction := function(bbg, data2, data3, d)
         centgen := Z(q)^((q-1)/gcd) * IdentityMat(d, GF(q));
         centslp := SLCR.SLSLP(data2, centgen, d);
         data2.centre := ResultOfStraightLineProgram(centslp, List(data2.gens, x -> x[1]));
-        if IsOne(data2.centre) then
+        if SLCR.IsOne(data2.centre) then
             data2.centreprog := [];
         else
             data2.centreprog := centslp;
@@ -1727,7 +1755,7 @@ SLCR.SLDataStructure := function(bbg, p, e, d)
                 t := r^(p^(e*(d-2)) - 1);
                 repeat
                     u1 := t^PseudoRandom(bbg);
-                    if not IsOne(Comm(t, u1)^p) then
+                    if not SLCR.IsOne(Comm(t, u1)^p) then
                         u2 := t^PseudoRandom(bbg);
                         sl3 := SubgroupNC(bbg, [t, u1, u2]);
                         data1 := SLCR.QuickSL3DataStructure(sl3, p, e);
@@ -1771,7 +1799,7 @@ SLCR.SLDataStructure := function(bbg, p, e, d)
         i := 1;
         repeat
             u1 := t^PseudoRandom(bbg);
-            if not IsOne(Comm(t, u1)^p) then
+            if not SLCR.IsOne(Comm(t, u1)^p) then
                 u2 := t^PseudoRandom(bbg);
                 sl3 := SubgroupNC(bbg, [t, u1, u2]);
                 data1 := SLCR.QuickSL3DataStructure(sl3, p, e);
@@ -1872,7 +1900,8 @@ SLCR.FindHom := function(ri, G, d, q)
     fi;
     for i in [1 .. 10] do
         Info(InfoRecog, 2, "Trying constructive recognition...");
-        data := SLCR.SLDataStructure(GM, p, e, d);
+        data := SLCR.CallWithTests(isone(ri), isequal(ri),
+                                   SLCR.SLDataStructure, [GM, p, e, d]);
         if data = fail then
             continue;
         fi;
@@ -1880,6 +1909,7 @@ SLCR.FindHom := function(ri, G, d, q)
         # the projective order in a projective node
         data.centreOrder := OrderFunc(ri)(StripMemory(data.centre));
         data.isone := isone(ri);
+        data.isequal := isequal(ri);
         data2 := data;
         for y in gens do
             slp := SLCR.SLSLPbb(data, y, d);
@@ -2024,14 +2054,16 @@ SLCR.FindHomOuter := function(ri, G, d, q)
         data := ri!.slcrSocleData.data;
     else
         for i in [1 .. 10] do
-            data := SLCR.SLDataStructure(
-                Group(List(GeneratorsOfGroup(ri!.simplesocle), StripMemory)),
-                p, e, d);
+            data := SLCR.CallWithTests(isone(ri), isequal(ri),
+                SLCR.SLDataStructure,
+                [Group(List(GeneratorsOfGroup(ri!.simplesocle), StripMemory)),
+                 p, e, d]);
             if data = fail then
                 continue;
             fi;
             data.centreOrder := OrderFunc(ri)(data.centre);
             data.isone := isone(ri);
+            data.isequal := isequal(ri);
             if SLCR.RewritesSocle(ri, data, d) then
                 break;
             fi;
