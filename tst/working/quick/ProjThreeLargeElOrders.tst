@@ -13,9 +13,8 @@ gap> g := Group(Z(5)^0 * [
 gap> ri := RECOG.TestGroup(g, true, 660);;
 
 # 2.A8 in degree 8 over GF(5). Its element orders suggest L4(2) = A8, so
-# ThreeLargeElOrders tries the black-box recognition of SL(4,2). That cannot
-# succeed on a group with a centre and has to give up, so that another method
-# takes over.
+# ThreeLargeElOrders tries the black-box recognition of SL(4,2). It works
+# modulo scalars, see below; comparing matrices, it has to give up.
 gap> oldInfoLevel := InfoLevel(InfoRecog);;
 gap> SetInfoLevel(InfoRecog, 0);
 gap> ResetRandom := function(n)
@@ -159,6 +158,32 @@ gap> ForAll([1..5], function(seed)
 > end);
 true
 gap> ri := RECOG.TestGroup(G, true, 20160);;
+
+# In a projective node the black-box recognition of SL(d,q) compares modulo
+# scalars, so it covers 4_1.L3(4) and 2.A8 = 2.L4(2), which are no quotients
+# of SL(3,4) and SL(4,2): in 4_1.L3(4), lifts of commuting involutions of
+# L3(4) need not commute. Without the projective comparisons it must fail.
+gap> ForAll([1..5], function(seed)
+>   local ri;
+>   ResetRandom(seed);
+>   ri := RecogNode(G, true);
+>   return SLCR.FindHom(ri, G, 3, 4) = Success and Size(ri) = 20160;
+> end);
+true
+gap> ForAll([1..2], function(seed)
+>   ResetRandom(seed);
+>   return SLCR.FindHom(RecogNode(G, false), G, 3, 4) = TemporaryFailure;
+> end);
+true
+gap> G := Group(AtlasGenerators([ "2.A8", [ "2A8G1-f5r8B0.m1",
+>                                 "2A8G1-f5r8B0.m2" ], 1, 5 ]).generators);;
+gap> ForAll([1..5], function(seed)
+>   local ri;
+>   ResetRandom(seed);
+>   ri := RecogNode(G, true);
+>   return SLCR.FindHom(ri, G, 4, 2) = Success and Size(ri) = 20160;
+> end);
+true
 
 # Simple groups of Lie type in two characteristics
 gap> List([ ["l",2,4], ["l",2,7], ["l",2,9], ["l",2,8], ["2G2",3], ["u",4,2],
