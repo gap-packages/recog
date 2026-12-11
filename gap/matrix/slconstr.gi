@@ -1819,6 +1819,40 @@ SLCR.SLDataStructure := function(bbg, p, e, d)
     return data2;
 end;
 
+# Replace the elements with memory in data by plain ones
+SLCR.StripData := function(data)
+    local i, j;
+    for i in [1..Length(data.gens)] do
+        data.gens[i][1] := StripMemory(data.gens[i][1]);
+    od;
+    for i in [1..Length(data.trangp)] do
+        for j in [1..Length(data.trangp[i])] do
+            data.trangp[i][j] := StripMemory(data.trangp[i][j]);
+            data.trangpgamma[i][j] := StripMemory(data.trangpgamma[i][j]);
+        od;
+    od;
+    data.centre := StripMemory(data.centre);
+    data.c := StripMemory(data.c);
+    data.t21 := StripMemory(data.t21);
+    data.t21invtran := StripMemory(data.t21invtran);
+    data.sinv := StripMemory(data.sinv);
+end;
+
+# Whether data rewrites three random elements of the simple socle of the
+# node, that is, whether data is a constructive isomorphism for the socle
+SLCR.RewritesSocle := function(ri, data, d)
+    local genlist, s, slp;
+    genlist := List(data.gens, x -> StripMemory(x[1]));
+    for s in List([1 .. 3], j -> PseudoRandom(ri!.simplesocle)) do
+        slp := SLCR.SLSLPbb(data, s, d);
+        if slp = fail or
+           not isequal(ri)(s, ResultOfStraightLineProgram(slp, genlist)) then
+            return false;
+        fi;
+    od;
+    return true;
+end;
+
 # Here comes the code linking all this to the recog package:
 #! @BeginChunk SLCR.FindHom
 #! Given two integers d and q and a group G which must be isomorphic to SL(d,q),
@@ -1827,7 +1861,7 @@ end;
 #! TODO: find a better name.
 #! @EndChunk
 SLCR.FindHom := function(ri, G, d, q)
-    local GM, data, e, genlist, gens, i, j, leafdata, p, slp, y;
+    local GM, data, data2, e, genlist, gens, i, leafdata, p, slp, y;
     p := FactorsInt(q);
     e := Length(p);
     p := p[1];
@@ -1846,6 +1880,7 @@ SLCR.FindHom := function(ri, G, d, q)
         # the projective order in a projective node
         data.centreOrder := OrderFunc(ri)(StripMemory(data.centre));
         data.isone := isone(ri);
+        data2 := data;
         for y in gens do
             slp := SLCR.SLSLPbb(data, y, d);
             if slp = fail or
@@ -1860,27 +1895,22 @@ SLCR.FindHom := function(ri, G, d, q)
         fi;
         Info(InfoRecog, 2,
              "Constructive recognition did not cover all generators.");
+        # If the data is right for the socle, a generator lies outside it,
+        # and further tries cannot help. SLCR.FindHomOuterDiagonal takes
+        # the data from here.
+        if IsBound(ri!.simplesocle) and SLCR.RewritesSocle(ri, data2, d) then
+            Info(InfoRecog, 2, "G is larger than its socle PSL(", d, ",", q, ").");
+            SLCR.StripData(data2);
+            ri!.slcrSocleData := rec(data := data2, d := d, q := q);
+            return TemporaryFailure;
+        fi;
     od;
     if data = fail then
         return TemporaryFailure;
     fi;
     Info(InfoRecog, 2, "Constructive recognition: success!");
     genlist := List(data.gens, x -> x[1]);
-    # Now clean out the memory everywhere in data:
-    for i in [1..Length(data.gens)] do
-        data.gens[i][1] := StripMemory(data.gens[i][1]);
-    od;
-    for i in [1..Length(data.trangp)] do
-        for j in [1..Length(data.trangp[i])] do
-            data.trangp[i][j] := StripMemory(data.trangp[i][j]);
-            data.trangpgamma[i][j] := StripMemory(data.trangpgamma[i][j]);
-        od;
-    od;
-    data.centre := StripMemory(data.centre);
-    data.c := StripMemory(data.c);
-    data.t21 := StripMemory(data.t21);
-    data.t21invtran := StripMemory(data.t21invtran);
-    data.sinv := StripMemory(data.sinv);
+    SLCR.StripData(data);
 
     ri!.data := data;
     ri!.dimension := d;
@@ -1902,4 +1932,110 @@ end;
 
 SLPforElementFuncsMatrix.SLConstructive := function(ri, x)
     return SLCR.SLSLPbb(ri!.data, x, ri!.dimension);
+end;
+
+#############################################################################
+##
+## Groups with socle PSL(d,q) and diagonal outer automorphisms
+##
+## Let G act on the socle S = PSL(d,q) by inner and diagonal automorphisms.
+## Then x in G induces on the natural module of S the conjugation by some
+## h_x in GL(d,q), unique up to scalars, and x -> det(h_x) modulo d-th powers
+## is a homomorphism onto a subgroup of GF(q)^* / (GF(q)^*)^d, which is cyclic
+## of order gcd(d, q-1). Its kernel is S, projectively. SLCR.FindHom covers
+## only S itself, so G splits into this homomorphism and S.
+
+# The natural matrix of data.gens[i]
+SLCR.NaturalMat := function(data, d, i)
+    local m, t;
+    m := IdentityMat(d, GF(data.prime^data.power));
+    for t in data.gens[i][2] do
+        m[t[1], t[2]] := m[t[1], t[2]] + t[3];
+    od;
+    return m;
+end;
+
+# The image of x in Z/gcd(d,q-1), as a power of r.cyc, or fail if x does not
+# induce an inner-diagonal automorphism of the socle
+SLCR.HomOuterDiagonal := function(r, x)
+    local data, p, e, imgs, i, slp, m, z, iso;
+    data := r.data;
+    p := data.prime;
+    e := data.power;
+    imgs := [];
+    for i in r.roots do
+        slp := SLCR.SLSLPbb(data, data.gens[i][1]^x, r.d);
+        if slp = fail then
+            return fail;
+        fi;
+        m := ResultOfStraightLineProgram(slp, r.natgens);
+        # m is a transvection times a central scalar z; m^p = z^p
+        z := (m^p)[1,1]^(p^(e-1));
+        Add(imgs, m / z);
+    od;
+    iso := MTX.IsomorphismModules(r.natmodule, GModuleByMats(imgs, GF(p^e)));
+    if iso = fail then
+        return fail;
+    fi;
+    return r.cyc^(LogFFE(DeterminantMat(iso), Z(p^e)) mod r.gcd);
+end;
+
+SLCR.FindHomOuterDiagonal := function(ri, G, d, q)
+    local p, e, data, i, r, imgs, H;
+    r := rec(d := d, gcd := Gcd(d, q-1));
+    if r.gcd = 1 then
+        return TemporaryFailure;
+    fi;
+    p := FactorsInt(q);
+    e := Length(p);
+    p := p[1];
+
+    # The black-box data for the socle, from SLCR.FindHom or built on G.
+    # Since |G/S| divides gcd(d, q-1), the p-elements of G that the data
+    # consists of lie in S.
+    if IsBound(ri!.slcrSocleData) and ri!.slcrSocleData.d = d
+       and ri!.slcrSocleData.q = q then
+        data := ri!.slcrSocleData.data;
+    else
+        for i in [1 .. 10] do
+            data := SLCR.SLDataStructure(G, p, e, d);
+            if data = fail then
+                continue;
+            fi;
+            data.centreOrder := OrderFunc(ri)(data.centre);
+            data.isone := isone(ri);
+            if SLCR.RewritesSocle(ri, data, d) then
+                break;
+            fi;
+            data := fail;
+        od;
+        if data = fail then
+            return TemporaryFailure;
+        fi;
+    fi;
+
+    # The transvections at (d,j) and (j,d) with entries 1, rho, ...,
+    # rho^(e-1) generate SL(d,q). Entry 1 alone would give SL(d,p), which a
+    # field automorphism fixes, so it would pass for a diagonal one.
+    r.data := data;
+    r.natgens := List([1 .. Length(data.gens)], i -> SLCR.NaturalMat(data, d, i));
+    r.roots := Concatenation(List([1 .. d-1], j -> Concatenation(
+                   SLCR.QBase(d, j, e) + [1 .. e],
+                   SLCR.QgammaBase(d, j, e) + [1 .. e])));
+    r.natmodule := GModuleByMats(r.natgens{r.roots}, GF(q));
+    r.cyc := PermList(Concatenation([2 .. r.gcd], [1]));
+
+    imgs := List(GeneratorsOfGroup(G), x -> SLCR.HomOuterDiagonal(r, x));
+    if fail in imgs or ForAll(imgs, IsOne) then
+        return TemporaryFailure;
+    fi;
+    Info(InfoRecog, 2, "Found diagonal outer automorphisms of order ",
+         Order(Group(imgs)), " over PSL(", d, ",", q, ").");
+
+    # generators inducing inner automorphisms lie in the kernel
+    Append(gensN(ri), ri!.gensHmem{Positions(List(imgs, IsOne), true)});
+    H := GroupWithGenerators(imgs);
+    SetHomom(ri, GroupHomByFuncWithData(G, H, SLCR.HomOuterDiagonal, r));
+    Setmethodsforimage(ri, FindHomDbPerm);
+    return Success;
 end;
