@@ -1230,9 +1230,10 @@ function(recognise)
 
     # now try to find an invariant form
     if recognise.maybeDual then
-        dmodule := RECOG.GeneratorsWithoutScalarsDual(recognise.grp);
+        dmodule := RECOG.FormCandidatesDual(recognise.grp);
         if dmodule <> false then
-            form := RECOG.InvariantFormDual(module,dmodule);
+            form := RECOG.FirstInvariantForm(module, dmodule,
+                                             RECOG.InvariantFormDual);
             if form <> false then
                 Add( recognise.ClassicalForms,
                 BilinearFormByMatrix(form[2], field));
@@ -1250,9 +1251,10 @@ function(recognise)
     fi;
 
     if recognise.maybeFrobenius then
-        fmodule := RECOG.GeneratorsWithoutScalarsFrobenius(recognise.grp);
+        fmodule := RECOG.FormCandidatesFrobenius(recognise.grp);
         if fmodule <> false then
-            form := RECOG.InvariantFormFrobenius(module,fmodule);
+            form := RECOG.FirstInvariantForm(module, fmodule,
+                                             RECOG.InvariantFormFrobenius);
             if form <> false then
                 Add( recognise.ClassicalForms,
                      HermitianFormByMatrix(form[2], field));
