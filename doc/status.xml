@@ -129,9 +129,7 @@ subgroups other than scalars are not used.
 <Item>
   Constructive, with presentations. In natural action by
   <Ref Subsect="Giant" Style="Text"/>; in any representation of degree <M>n \geq 7</M> by
-  <Ref Subsect="SnAnUnknownDegree" Style="Text"/> <Cite Key="JLNP13"/>; on the fully
-  deleted permutation module by <Ref Subsect="AltSymBBByDegree" Style="Text"/>
-  <Cite Key="BLGN+05"/>.
+  <Ref Subsect="SnAnUnknownDegree" Style="Text"/> <Cite Key="JLNP13"/>.
 </Item>
 <Mark>Classical groups in natural representation</Mark>
 <Item>
