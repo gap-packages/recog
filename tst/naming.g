@@ -38,7 +38,7 @@ TestNaming := function(grpname, param...)
     G := CallFuncList(ValueGlobal(grpname), param);
     named := false;
     for i in [1..20] do
-        actual := RecogniseClassical(G);
+        actual := NameClassical(G);
         if actual.(target) = true then
             named := true;
         fi;
@@ -86,7 +86,7 @@ TestNamingMaximals := function(type, d, q, filter...)
     for k in [1..Length(maxes)] do
         M := maxes[k];
         for i in [1..5] do
-            ri := RecogniseClassical(M);
+            ri := NameClassical(M);
             if ri.(flag.(type)) = true and ri.q = fieldsize then
                 Print(type, "(", d, ",", q, "): maximal subgroup ", k,
                       " of order ", Size(M), " is named as the full group\n");

@@ -12,12 +12,12 @@ gap> H := Group(One(F) * [[0, 1, 0, 0], [-1, -1, 0, 0], [0, 0, 0, 1], [0, 0, -1,
 gap> Size(H);
 5040
 gap> HZ := Group(Concatenation(GeneratorsOfGroup(H), [Z(47^2) * One(H)]));;
-gap> ForAny([1 .. 10], i -> RecogniseClassical(HZ).isSUContained = true);
+gap> ForAny([1 .. 10], i -> NameClassical(HZ).isSUContained = true);
 false
 
 # SU(4,47) with scalars is still named
 gap> G := Group(Concatenation(GeneratorsOfGroup(SU(4, 47)), [Z(47^2) * One(HZ)]));;
-gap> ForAll([1 .. 5], i -> RecogniseClassical(G).isSUContained = true);
+gap> ForAll([1 .. 5], i -> NameClassical(G).isSUContained = true);
 true
 
 #

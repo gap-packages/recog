@@ -20,13 +20,15 @@ Requirements and interface:
 - A leaf method must now set the size of its node; recog raises an error
   naming the method instead of computing the size of the group (PR #640)
 - Remove the unused method `FindHomMethodsMatrix.NaturalSL` (PR #663)
+- Rename `RecogniseClassical` to `NameClassical`. The old name still
+  works (issue #291)
 
 New capabilities and speed-ups:
 
 - `SnAnUnknownDegree` implements the extensions by Conder and Holt and
   now recognises An and Sn of degree n >= 7 in any representation,
   instead of n >= 11 (PRs #265, #512)
-- Name the classical groups in dimension 2: `RecogniseClassical` left
+- Name the classical groups in dimension 2: `NameClassical` left
   `isSLContained` at "unknown" for every 2-dimensional group.
   `ClassicalNatural` now uses it in every dimension (issue #345,
   PRs #551, #579, #584)
@@ -46,7 +48,7 @@ New capabilities and speed-ups:
 
 Bug fixes:
 
-- Fixed many bugs in naming classical groups with `RecogniseClassical`
+- Fixed many bugs in naming classical groups with `NameClassical`
   and made it more reliable: it returned "unknown" for SL(d,q) with large
   q, named some proper subgroups as the full classical group, misread
   groups containing scalars, missed rare witnesses in dimension 4, and did

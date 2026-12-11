@@ -609,7 +609,7 @@ sub,subbasis,LowIndexri,test;
 
 # Is G a C8 group - i.e. Is G a classical group
  Info(ChiefTreeInfo, 2, "testing for classical group");
- classicalrec := RecogniseClassical(G);
+ classicalrec := NameClassical(G);
  name := IsGroupClassical(G,classicalrec);
 
  if name <> false and not IsNonSimpleClassical(name) then

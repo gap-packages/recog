@@ -29,7 +29,7 @@ gap> r.dimsReducible;
 # the witness NonGenericSymplectic needs for Sp(4,9). TestRandomElement only
 # looks for them once needE2 is set, so set it and draw elements by hand.
 gap> Reset(GlobalRandomSource, 1);; Reset(GlobalMersenneTwister, 1);;
-gap> r := RecogniseClassical(Group(g), rec(case := "symplectic"));;
+gap> r := NameClassical(Group(g), rec(case := "symplectic"));;
 gap> r.needE2 := true;;
 gap> for i in [1 .. 10] do FindHomMethodsClassical.TestRandomElement(r); od;
 gap> r.LS;

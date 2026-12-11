@@ -1,5 +1,5 @@
 #
-# RecogniseClassical must not name a maximal subgroup of a classical group as
+# NameClassical must not name a maximal subgroup of a classical group as
 # the full group; see TestNamingMaximals in tst/naming.g. The subgroups come
 # from the ClassicalMaximals package, which first shipped with GAP 4.16.
 #

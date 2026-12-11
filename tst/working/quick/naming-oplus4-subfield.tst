@@ -15,12 +15,12 @@ gap> x := IdentityMat(4, F);; x[1, 2] := Z(11^3);;
 gap> G := Group(List(GeneratorsOfGroup(Omega(1, 4, 11)), g -> g^x));;
 gap> FieldOfMatrixGroup(G) = F;
 true
-gap> ForAny([1 .. 10], i -> RecogniseClassical(G).isOmegaContained = true);
+gap> ForAny([1 .. 10], i -> NameClassical(G).isOmegaContained = true);
 false
 
 # Omega+(4,11^3) is still named
 gap> G := Group(List(GeneratorsOfGroup(Omega(1, 4, F)), g -> g^x));;
-gap> ForAll([1 .. 5], i -> RecogniseClassical(G).isOmegaContained = true);
+gap> ForAll([1 .. 5], i -> NameClassical(G).isOmegaContained = true);
 true
 
 #

@@ -6,7 +6,7 @@ gap> START_TEST("naming-su3.tst");
 # element h of order 6 becomes g = h*Z(9) of order 24, and g^12 = -1 is central
 gap> G := Group(Concatenation(GeneratorsOfGroup(SU(3, 3)),
 >                             [Z(9) * IdentityMat(3, GF(9))]));;
-gap> ForAll([1 .. 300], i -> RecogniseClassical(G).isSUContained = true);
+gap> ForAll([1 .. 300], i -> NameClassical(G).isSUContained = true);
 true
 
 #
