@@ -3049,8 +3049,16 @@ RECOG.Degree4ExtraRandomElements := function(recognise, ms, nrrandels)
 end;
 
 
-InstallGlobalFunction( RecogniseClassical,
-function( grp, arg... )
+#############################################################################
+##
+#F  RECOG.ClassicalNamingState( <grp>[, <opt>] )
+##
+##  Runs the naming algorithm on <grp> and returns its working record, of
+##  which RecogniseClassical returns the documented part. Besides the
+##  results it holds the evidence collected, the intermediate verdicts and
+##  the control flags of the methods in ClassicalMethDb.
+##
+RECOG.ClassicalNamingState := function( grp, arg... )
   local ret, recognise, opt, f, q, originalInfoLevel, db, defaultBudget, extra;
 
   f := FieldOfMatrixGroup(grp);
@@ -3183,93 +3191,36 @@ function( grp, arg... )
   # TODO: honor ret in some way?
 
   return recognise;
+end;
+
+InstallGlobalFunction( RecogniseClassical,
+function( grp, arg... )
+  local recognise, type;
+
+  recognise := CallFuncList(RECOG.ClassicalNamingState,
+                            Concatenation([grp], arg));
+
+  if recognise.isSLContained = true then
+      type := "linear";
+  elif recognise.isSpContained = true then
+      type := "symplectic";
+  elif recognise.isSUContained = true then
+      type := "unitary";
+  elif recognise.isOmegaContained = true then
+      type := recognise.QuadraticFormType;
+  else
+      type := "unknown";
+  fi;
+
+  return rec( type := type,
+              isSLContained := recognise.isSLContained,
+              isSpContained := recognise.isSpContained,
+              isSUContained := recognise.isSUContained,
+              isOmegaContained := recognise.isOmegaContained,
+              isReducible := recognise.isReducible,
+              ClassicalForms := recognise.ClassicalForms,
+              QuadraticForm := recognise.QuadraticForm,
+              QuadraticFormType := recognise.QuadraticFormType,
+              d := recognise.d,
+              field := recognise.field );
 end);
-
-# The following function pretty prints the output of RecogniseClassical.
-# This can be helpful when debugging it.
-InstallGlobalFunction( DisplayRecog, function( r )
-
-    local q0;
-
-           Print("Reducible : ", r.isReducible, "\n" );
-           Print("Forms: " );
-           if Length(r.ClassicalForms) = 0 then
-              Print("no form preserved\n"); # TODO is this correct?
-           elif Length(r.ClassicalForms)> 1 then
-              Print("Several Forms preserved\n");
-           elif IsTrivialForm( r.ClassicalForms[1] ) then
-              Print("linear i.e. no forms\n");
-           elif IsQuadraticForm(r.QuadraticForm) then
-              Print("quadratic form of type: ", r.QuadraticFormType, "\n");
-           elif IsSymplecticForm(r.ClassicalForms[1]) then
-              Print("symplectic\n");
-           elif IsHermitianForm( r.ClassicalForms[1] ) then
-              Print("unitary\n");
-           elif IsEllipticForm( r.ClassicalForms[1] ) then
-              Print("orthogonal minus\n");
-           elif IsParabolicForm( r.ClassicalForms[1] ) then
-              Print("orthogonal circle\n");
-           elif IsHyperbolicForm( r.ClassicalForms[1] ) then
-              Print("orthogonal plus\n");
-           fi;
-           if Length(r.E) > 0 then
-               Print("E : ", r.E, "\n" );
-           fi;
-           if Length(r.LE) > 0 then
-               Print("LE : ", r.LE, "\n" );
-           fi;
-           if Length(r.BE) > 0 then
-               Print("BE : ", r.BE, "\n" );
-           fi;
-           if Length(r.LS) > 0 then
-               Print("LS : ", r.LS, "\n" );
-           fi;
-           if Length(r.LB) > 0 then
-               Print("LB : ", r.LB, "\n" );
-           fi;
-           if Length(r.E2) > 0 then
-               Print("E2 : ", r.E2, "\n" );
-           fi;
-           if r.isNotMathieu <> "unknown" then
-               Print( "Mathieu ruled out: ", r.isNotMathieu, "\n");
-           fi;
-           if r.isNotAlternating <> "unknown" then
-               Print( "An ruled out: ", r.isNotAlternating, "\n");
-           fi;
-           if r.isNotPSL <> "unknown" then
-               Print( "PSL ruled out: ", r.isNotPSL, "\n");
-           fi;
-#           if Length(r.dimsReducible) > 0 then
-#               Print( "dimsred ", r.dimsReducible, "\n");
-#           fi;
-
-           if Length(r.orders) > 0 then
-               Print( "orders ", r.orders, "\n");
-           fi;
-           if Length(r.porders) > 0 then
-               Print( "porders ", r.porders, "\n");
-           fi;
-
-            if r.isSLContained = true then
-                Print("--------> contains SL(", r.d, ",", r.q, ")\n");
-            fi;
-
-            if r.isSpContained = true then
-                Print("--------> contains Sp(", r.d, ",", r.q, ")\n");
-            fi;
-
-
-            if r.isSUContained = true then
-                q0 := Characteristic(r.field)^(DegreeOverPrimeField(r.field)/2);
-                Print("--------> contains SU(", r.d, ",", q0, ")\n");
-            fi;
-
-            if r.isOmegaContained = true then
-                Print("--------> contains SO(", r.d, ",", r.q, ")\n");
-            fi;
-
-            if r.isReducible = true then
-                Print("--------> reducible + not classical \n");
-            fi;
-
-end );

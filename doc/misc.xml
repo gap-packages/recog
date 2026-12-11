@@ -7,10 +7,9 @@ This chapter describes various aspects of &recog; that did not fit elsewhere.
 <Heading>Naming of groups</Heading>
 
 For non-constructive recognition of classical matrix groups in their natural
-representation, the following functions are available.
+representation, the following function is available.
 
 <#Include Label="RecogniseClassical">
-<#Include Label="DisplayRecog">
 </Section>
 
 
