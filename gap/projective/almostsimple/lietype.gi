@@ -849,7 +849,7 @@ function(ri)
                 if res = Success then
                     return Success;
                 fi;
-                res := SLCR.FindHomOuterDiagonal(ri, G, r.n, r.q);
+                res := SLCR.RecogniseOuter(ri, G, r.n, r.q);
                 if res = Success then
                     return Success;
                 fi;

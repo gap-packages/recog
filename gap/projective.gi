@@ -154,10 +154,9 @@ end;
 #! group elements in terms of the nice generators is just sifting along
 #! the stabiliser chain.
 #! @EndChunk
-# TODO: merge FindHomMethodsPerm.StabilizerChainPerm and  FindHomMethodsProjective.StabilizerChainProj ?
-BindRecogMethod("FindHomMethodsProjective", "StabilizerChainProj",
-"last resort: compute a stabilizer chain (projectively)",
-function(ri)
+# The method StabilizerChainProj. It returns NeverApplicable if an orbit
+# of the chain is longer than limit, which may be infinity.
+RECOG.StabilizerChainProj := function(ri, limit)
   local Gm,S,SS,d,f,fu,opt,perms,q;
   d := ri!.dimension;
   f := ri!.field;
@@ -165,6 +164,9 @@ function(ri)
   fu := function() return RandomElm(ri,"StabilizerChainProj",true).el; end;
   opt := rec( Projective := true, RandomElmFunc := fu,
               FailInsteadOfError := true );
+  if limit <> infinity then
+      opt.OrbitLengthLimit := limit;
+  fi;
   Gm := GroupWithGenerators(ri!.gensHmem);
   S := StabilizerChain(Gm,opt);
 
@@ -195,7 +197,12 @@ function(ri)
       Setmethodsforimage(ri,FindHomDbPerm);
   fi;
   return Success;
-end);
+end;
+
+# TODO: merge FindHomMethodsPerm.StabilizerChainPerm and  FindHomMethodsProjective.StabilizerChainProj ?
+BindRecogMethod("FindHomMethodsProjective", "StabilizerChainProj",
+"last resort: compute a stabilizer chain (projectively)",
+ri -> RECOG.StabilizerChainProj(ri, infinity));
 
 RECOG.HomProjDet := function(data,m)
   local i, mm, x;

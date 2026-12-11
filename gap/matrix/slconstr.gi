@@ -2039,3 +2039,18 @@ SLCR.FindHomOuterDiagonal := function(ri, G, d, q)
     Setmethodsforimage(ri, FindHomDbPerm);
     return Success;
 end;
+
+# A stabiliser chain whose orbits have at most this length is cheaper than
+# SLCR.FindHomOuterDiagonal: recognising PGL(2,169) takes 0.4 s with the
+# chain and 0.9 s with the split, and the presentation from the split is
+# longer.
+SLCR.OuterOrbitLimit := 10000;
+
+# Recognise G, whose socle is PSL(d,q), by a stabiliser chain if its orbits
+# are short, else by SLCR.FindHomOuterDiagonal
+SLCR.RecogniseOuter := function(ri, G, d, q)
+    if RECOG.StabilizerChainProj(ri, SLCR.OuterOrbitLimit) = Success then
+        return Success;
+    fi;
+    return SLCR.FindHomOuterDiagonal(ri, G, d, q);
+end;

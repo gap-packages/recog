@@ -1,5 +1,5 @@
 #@local ExteriorSquare, Constituent, InBasis, ResetRandom, MethodsInTree, ExtSq
-#@local NoStabChain
+#@local NoStabChain, OuterImage, SplitsOuter
 #@local g, mats, r, ri, oldInfoLevel
 gap> oldInfoLevel := InfoLevel(InfoRecog);;
 gap> SetInfoLevel(InfoRecog, 0);
@@ -10,6 +10,10 @@ gap> ResetRandom := function(n)
 gap> NoStabChain := ri -> not "StabilizerChainProj" in MethodsInTree(ri);;
 gap> MethodsInTree := function(ri)
 >   local l;
+>   # other methods may compute a stabiliser chain of a matrix group, too
+>   if IsBound(ri!.stabilizerchain) and IsMatrixGroup(Grp(ri)) then
+>     return ["StabilizerChainProj"];
+>   fi;
 >   l := [ri!.fhmethsel.successMethod];
 >   if HasImageRecogNode(ri) then
 >     Append(l, MethodsInTree(ImageRecogNode(ri)));
@@ -136,20 +140,32 @@ gap> [r.family, r.n, r.q];
 
 # Diagonal outer automorphisms on modules where the determinant does not
 # see them: Sym^3 GL(3,7) and the adjoint module of GL(3,q), projectively
-# L3(q):3.
+# L3(q):3. Their orbits are short, so full recognition takes a stabiliser
+# chain instead.
+gap> OuterImage := ri -> Group(List(GeneratorsOfGroup(Grp(ri)),
+>                                   x -> ImageElm(Homom(ri), x)));;
+gap> SplitsOuter := function(g, d, q, size)
+>   local ri;
+>   ri := RecogNode(g, true);
+>   return FindHomMethodsProjective.ComputeSimpleSocle(ri) = NeverApplicable
+>          and SLCR.FindHomOuterDiagonal(ri, g, d, q) = Success
+>          and Size(OuterImage(ri)) = size;
+> end;;
 gap> ResetRandom(10);
 gap> g := List(GeneratorsOfGroup(GL(3, 7)),
 >              m -> KroneckerProduct(KroneckerProduct(m, m), m));;
-gap> ri := RECOG.TestGroup(Constituent(g, 10), false, Size(GL(3, 7)) / 3);;
-gap> NoStabChain(ri);
+gap> g := Constituent(g, 10);;
+gap> SplitsOuter(g, 3, 7, 3);
 true
+gap> ri := RECOG.TestGroup(g, false, Size(GL(3, 7)) / 3);;
 gap> ResetRandom(11);
 gap> ForAll([7, 13], function(q)
->   local mats, ri;
+>   local mats;
 >   mats := List(GeneratorsOfGroup(GL(3, q)),
 >                m -> KroneckerProduct(m, TransposedMat(m^-1)));
->   ri := RECOG.TestGroup(Constituent(mats, 8), false, Size(GL(3, q)) / (q - 1));
->   return NoStabChain(ri);
+>   mats := Constituent(mats, 8);
+>   RECOG.TestGroup(mats, false, Size(GL(3, q)) / (q - 1));
+>   return SplitsOuter(mats, 3, q, 3);
 > end);
 true
 
@@ -165,6 +181,13 @@ gap> ri := RecogNode(g, true);;
 gap> FindHomMethodsProjective.ComputeSimpleSocle(ri) = NeverApplicable;
 true
 gap> SLCR.FindHomOuterDiagonal(ri, g, 3, 4) = TemporaryFailure;
+true
+
+# A stabiliser chain whose orbits are short is cheaper than splitting off
+# the outer automorphisms: PGL(2,13) stays a single leaf.
+gap> ResetRandom(14);
+gap> ri := RECOG.TestGroup(SO(3, 13), true, 2184);;
+gap> IsLeaf(ri) and IsBound(ri!.stabilizerchain);
 true
 
 # Black-box data that does not rewrite the socle is rejected: here it is
