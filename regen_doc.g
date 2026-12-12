@@ -90,98 +90,99 @@ JoinWithAnd := function(words)
                          ", and ", words[n]);
 end;
 
-GenerateMethodsOutsideDatabasesTableXML := function()
-    local xmlfile, m;
-
-    xmlfile := OutputTextFile("doc/_methods_unused_table.xml", false);
-    SetPrintFormattingStatus(xmlfile, false);
-
-    PrintTo(xmlfile, "<Table Align=\"|l|l|l|\">\n");
-    AppendTo(xmlfile, "<Caption>Find homomorphism methods outside the ",
-             "method databases</Caption>\n");
-    AppendTo(xmlfile, "<HorLine/>\n");
-
-    for m in MethodsOutsideDatabases() do
-        AppendTo(xmlfile, "<Row>\n");
-        AppendTo(xmlfile, "<Item><C>", m[1], "</C></Item>\n");
-        AppendTo(xmlfile, "<Item>", Comment(ValueGlobal(m[2]).(m[1])), "</Item>\n");
-        AppendTo(xmlfile, "<Item><Ref Subsect=\"", m[1], "\"/></Item>\n");
-        AppendTo(xmlfile, "</Row>\n");
-        AppendTo(xmlfile, "<HorLine/>\n");
-    od;
-
-    AppendTo(xmlfile, "</Table>\n");
-
-    CloseStream(xmlfile);
-
+# Every generated piece is a chunk in an .autodoc file, so that AutoDoc sees
+# the method chunks inserted; doc/methods.autodoc inserts the pieces.
+BeginGeneratedChunk := function(stream, name)
+    AppendTo(stream, "@BeginChunk ", name, "\n");
 end;
 
-GenerateMethodsTableXML := function(shortname, desc, db)
-local xmlfile, meth;
+EndGeneratedChunk := function(stream)
+    AppendTo(stream, "@EndChunk\n\n");
+end;
 
-    xmlfile := Concatenation("doc/_methods_", shortname, "_table.xml");
-    xmlfile := OutputTextFile(xmlfile, false);
-    SetPrintFormattingStatus(xmlfile, false);
+GenerateMethodsOutsideDatabasesTable := function(stream)
+    local m;
 
-    PrintTo(xmlfile, "<Table Align=\"|l|l|l|l|\">\n");
-    AppendTo(xmlfile, "<Caption>", desc, " group find homomorphism methods</Caption>\n");
-    AppendTo(xmlfile, "<HorLine/>\n");
+    BeginGeneratedChunk(stream, "_methods_unused_table");
+    AppendTo(stream, "<Table Align=\"|l|l|l|\">\n");
+    AppendTo(stream, "<Caption>Find homomorphism methods outside the ",
+             "method databases</Caption>\n");
+    AppendTo(stream, "<HorLine/>\n");
+
+    for m in MethodsOutsideDatabases() do
+        AppendTo(stream, "<Row>\n");
+        AppendTo(stream, "<Item><C>", m[1], "</C></Item>\n");
+        AppendTo(stream, "<Item>", Comment(ValueGlobal(m[2]).(m[1])), "</Item>\n");
+        AppendTo(stream, "<Item><Ref Subsect=\"", m[1], "\"/></Item>\n");
+        AppendTo(stream, "</Row>\n");
+        AppendTo(stream, "<HorLine/>\n");
+    od;
+
+    AppendTo(stream, "</Table>\n");
+    EndGeneratedChunk(stream);
+end;
+
+GenerateMethodsTable := function(stream, shortname, desc, db)
+    local meth;
+
+    BeginGeneratedChunk(stream, Concatenation("_methods_", shortname, "_table"));
+    AppendTo(stream, "<Table Align=\"|l|l|l|l|\">\n");
+    AppendTo(stream, "<Caption>", desc, " group find homomorphism methods</Caption>\n");
+    AppendTo(stream, "<HorLine/>\n");
 
     SortBy(db, x -> -x.rank);
     for meth in db do
-        AppendTo(xmlfile, "<Row>\n");
-        AppendTo(xmlfile, "<Item>", meth.rank, "</Item>\n");
-        AppendTo(xmlfile, "<Item><C>", Stamp(meth.method), "</C></Item>\n");
-        AppendTo(xmlfile, "<Item>", Comment(meth.method), "</Item>\n");
-        AppendTo(xmlfile, "<Item><Ref Subsect=\"", Stamp(meth.method), "\"/></Item>\n");
-        AppendTo(xmlfile, "</Row>\n");
-        AppendTo(xmlfile, "<HorLine/>\n");
+        AppendTo(stream, "<Row>\n");
+        AppendTo(stream, "<Item>", meth.rank, "</Item>\n");
+        AppendTo(stream, "<Item><C>", Stamp(meth.method), "</C></Item>\n");
+        AppendTo(stream, "<Item>", Comment(meth.method), "</Item>\n");
+        AppendTo(stream, "<Item><Ref Subsect=\"", Stamp(meth.method), "\"/></Item>\n");
+        AppendTo(stream, "</Row>\n");
+        AppendTo(stream, "<HorLine/>\n");
     od;
 
-    AppendTo(xmlfile, "</Table>\n");
-
-    CloseStream(xmlfile);
-
+    AppendTo(stream, "</Table>\n");
+    EndGeneratedChunk(stream);
 end;
 
-GenerateMethodsListXML := function(shortname, db)
-    local xmlfile, dbsWhichUseMethod, meth;
+GenerateMethodsList := function(stream, shortname, db)
+    local dbsWhichUseMethod, meth;
 
-    xmlfile := Concatenation("doc/_methods_", shortname, "_list.xml");
-    xmlfile := OutputTextFile(xmlfile, false);
-    SetPrintFormattingStatus(xmlfile, false);
-
+    BeginGeneratedChunk(stream, Concatenation("_methods_", shortname, "_list"));
     for meth in Set(RecNames(db)) do
-        AppendTo(xmlfile, "<Subsection Label=\"", meth, "\">\n");
-        AppendTo(xmlfile, "<Heading><C>", meth, "</C></Heading>\n");
+        AppendTo(stream, "<Subsection Label=\"", meth, "\">\n");
+        AppendTo(stream, "<Heading><C>", meth, "</C></Heading>\n");
         # Where is this method used?
-        AppendTo(xmlfile, "This method is defined in <F>", PlaceDefiningMethod(db, meth), "</F>.");
-        AppendTo(xmlfile, "<P/>\n");
+        AppendTo(stream, "This method is defined in <F>", PlaceDefiningMethod(db, meth), "</F>.");
+        AppendTo(stream, "<P/>\n");
         dbsWhichUseMethod := DbsWhichUseMethod(db, meth);
         if not IsEmpty(dbsWhichUseMethod) then
-            AppendTo(xmlfile, "This method is used for recognizing ",
+            AppendTo(stream, "This method is used for recognizing ",
                      JoinWithAnd(dbsWhichUseMethod), " groups.");
         else
-            AppendTo(xmlfile, "This method is in no method database, so only ",
+            AppendTo(stream, "This method is in no method database, so only ",
                      "other methods call it, directly or through a hint (see ",
                      "Section <Ref Sect=\"hintsystem\"/>).");
         fi;
-        AppendTo(xmlfile, "<P/>\n");
-        AppendTo(xmlfile, "<#Include Label=\"", meth, "\">\n");
-        AppendTo(xmlfile, "</Subsection>\n");
-   od;
-
-    CloseStream(xmlfile);
-
+        AppendTo(stream, "<P/>\n");
+        AppendTo(stream, "@InsertChunk ", meth, "\n");
+        AppendTo(stream, "</Subsection>\n");
+    od;
+    EndGeneratedChunk(stream);
 end;
 
-GenerateMethodsTableXML("matrix", "Matrix", FindHomDbMatrix);
-GenerateMethodsTableXML("perm", "Permutation", FindHomDbPerm);
-GenerateMethodsTableXML("proj", "Projective", FindHomDbProjective);
+stream := OutputTextFile("doc/_methods.autodoc", false);
+SetPrintFormattingStatus(stream, false);
 
-GenerateMethodsOutsideDatabasesTableXML();
+GenerateMethodsTable(stream, "matrix", "Matrix", FindHomDbMatrix);
+GenerateMethodsTable(stream, "perm", "Permutation", FindHomDbPerm);
+GenerateMethodsTable(stream, "proj", "Projective", FindHomDbProjective);
 
-GenerateMethodsListXML("generic", FindHomMethodsGeneric);
-GenerateMethodsListXML("matrix", FindHomMethodsMatrix);
-GenerateMethodsListXML("perm", FindHomMethodsPerm);
-GenerateMethodsListXML("proj", FindHomMethodsProjective);
+GenerateMethodsOutsideDatabasesTable(stream);
+
+GenerateMethodsList(stream, "generic", FindHomMethodsGeneric);
+GenerateMethodsList(stream, "matrix", FindHomMethodsMatrix);
+GenerateMethodsList(stream, "perm", FindHomMethodsPerm);
+GenerateMethodsList(stream, "proj", FindHomMethodsProjective);
+
+CloseStream(stream);

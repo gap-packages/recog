@@ -23,6 +23,7 @@ doc/chooser.html
 
 # ignore generated XML files:
 /doc/_*.xml
+/doc/_*.autodoc
 /doc/recog.xml
 /doc/title.xml
 
