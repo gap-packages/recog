@@ -355,6 +355,14 @@ RECOG.LeafDataForHint := function(name)
   return data;
 end;
 
+# LeafData for the sporadic simple group <name> with ATLAS standard
+# generators as nice generators (RECOG.RybaLeaf). <proven> says whether a
+# presentation showed that these generate <name> modulo scalars.
+RECOG.LeafDataRyba := function(name, proven)
+  return rec( type := "simple", proven := proven, nicegens := "ATLAS",
+              factors := [ RECOG.SimpleFactor("Spor", [ name ]) ] );
+end;
+
 InstallMethod( LeafData, "for a leaf whose method set no data",
   [ IsRecogNode and IsLeaf and IsReady ],
   function(ri)

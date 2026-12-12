@@ -319,7 +319,9 @@ InstallTrueMethod( IsRecogInfoForAlmostSimpleGroup, IsRecogInfoForSimpleGroup );
 ##         <M>S_n</M> and <M>A_n</M> used by <Ref Attr="StdPresentation"/>),
 ##         <C>"SL"</C> (the standard generators of <M>SL(d,q)</M> of
 ##         <Ref Subsect="ClassicalNatural" Style="Text"/>, in some basis
-##         and up to scalars) or
+##         and up to scalars),
+##         <C>"ATLAS"</C> (standard generators of the ATLAS of Group
+##         Representations, up to scalars) or
 ##         <C>"SLCR"</C> (the generators found by the black-box
 ##         constructive recognition of <M>SL(d,q)</M>).
 ##     </Item>

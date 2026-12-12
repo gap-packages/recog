@@ -1922,6 +1922,10 @@ end;
 #! the Baby Monster group. It is based on the Magma v2.24.10 function
 #! <C>RecognizeSporadic</C>, but samples element orders only until each
 #! other name is unlikely, at most 500 of them.
+#! For a name in <C>RECOG.RybaNames</C> it first tries a leaf whose nice
+#! generators are the ATLAS standard generators, with membership by
+#! the reduction to involution centralisers of Holmes, Linton, O'Brien,
+#! Ryba and Wilson (J. Group Theory 11, 2008); otherwise it uses a hint.
 #! @EndChunk
 BindRecogMethod("FindHomMethodsProjective", "NameSporadic",
 "generate maximal orders",
@@ -1933,6 +1937,13 @@ function(ri)
         return names;
     fi;
     for name in names do
+        if name in RECOG.RybaNames then
+            Info(InfoRecog, 2, "Trying involution centralisers for ", name,
+                 "...");
+            if RECOG.RybaLeaf(ri, name) = Success then
+                return Success;
+            fi;
+        fi;
         Info(InfoRecog, 2, "Trying hint for ", name,
              "...");
         res := LookupHintForSimple(ri, Grp(ri), name);
