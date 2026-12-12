@@ -1,4 +1,4 @@
-#@local G, std, r, slp, x, ok, ri, oldInfoLevel
+#@local G, std, r, slp, x, ok, ri, oldInfoLevel, lim
 gap> START_TEST("ProjSporadicRyba.tst");
 gap> oldInfoLevel := InfoLevel(InfoRecog);;
 gap> SetInfoLevel(InfoRecog, 0);
@@ -54,5 +54,15 @@ gap> ForAll([1 .. 10], function(i)
 >              SLPforElement(ri, x), std) / x) <> false;
 > end);
 true
+
+# NameSporadic falls back to the leaf when the hint fails
+gap> ri := RecogNode(G, true);;
+gap> lim := GENSS.OrbitLengthLimit;;
+gap> GENSS.OrbitLengthLimit := 10;;
+gap> FindHomMethodsProjective.NameSporadic(ri) = Success;
+true
+gap> GENSS.OrbitLengthLimit := lim;;
+gap> ri!.comment;
+"M11 (Ryba)"
 gap> SetInfoLevel(InfoRecog, oldInfoLevel);
 gap> STOP_TEST("ProjSporadicRyba.tst");

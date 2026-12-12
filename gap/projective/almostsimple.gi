@@ -1925,7 +1925,8 @@ end;
 #! For a name in <C>RECOG.RybaNames</C> it first tries a leaf whose nice
 #! generators are the ATLAS standard generators, with membership by
 #! the reduction to involution centralisers of Holmes, Linton, O'Brien,
-#! Ryba and Wilson (J. Group Theory 11, 2008); otherwise it uses a hint.
+#! Ryba and Wilson (J. Group Theory 11, 2008). Otherwise it uses a hint,
+#! and the leaf only if the hint fails.
 #! @EndChunk
 BindRecogMethod("FindHomMethodsProjective", "NameSporadic",
 "generate maximal orders",
@@ -1949,6 +1950,10 @@ function(ri)
         res := LookupHintForSimple(ri, Grp(ri), name);
         if res = Success then return Success; fi;
         Info(InfoRecog, 2, "This did not work.");
+        if not name in RECOG.RybaNames and RECOG.RybaLeaf(ri, name) = Success
+        then
+            return Success;
+        fi;
     od;
     return NeverApplicable;
 end);
