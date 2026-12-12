@@ -74,7 +74,8 @@
 ##    - If a batch of involutions reaches the last involution, i.e. the `B`-th
 ##      one, we start with the first involution in the next round.
 ##    - After a batch of involutions was completely processed, we return
-##      `SnAnTryLater` and exit the recognition method in the lazy variant.
+##      `SnAnTryLater`. The lazy variant exits the recognition method after
+##      `RECOG.SnAnBatchesPerCall` such batches.
 ##    - However, as in the vanilla implementation, we return
 ##      `TemporaryFailure` if for all `B` involutions either `C` conjugates have
 ##      been tested in total or `T` conjugates were proven not to commute with the
@@ -1208,6 +1209,8 @@ RECOG.SnAnCacheUpperBoundForDegree := function(ri)
     cache.N := N;
 end;
 
+RECOG.SnAnBatchesPerCall := 3;
+
 # Lazy variant of RECOG.RecogniseSnAnEager. The difference is, that we give up at an earlier
 # point, i.e. we try out other recognition methods, before we continue.
 # In order to achieve this, we cache some important values for further
@@ -1223,7 +1226,14 @@ RECOG.RecogniseSnAnLazy := function(ri)
     if N = TemporaryFailure or N = NeverApplicable then
         return N;
     fi;
-    tmp := RECOG.RecogniseSnAnSingleIteration(ri, 1, N);  # TODO: allow varying the 1 ?
+    # One batch fails for about 5% of inputs An and Sn; the methods tried
+    # next can cost a hundred times more than a batch.
+    for a in [1 .. RECOG.SnAnBatchesPerCall] do
+        tmp := RECOG.RecogniseSnAnSingleIteration(ri, 1, N);  # TODO: allow varying the 1 ?
+        if tmp <> SnAnTryLater then
+            break;
+        fi;
+    od;
     if tmp = TemporaryFailure then
         RECOG.SnAnResetCache(ri);
     elif tmp = SnAnTryLater then
