@@ -409,17 +409,25 @@ end;
 # c^(g^2) have exactly one point, say alpha, in common, then this function
 # returns whether alpha is a fixed point of r.
 RECOG.IsFixedPoint := function(ri, g, c, r)
-    local
-        # respectively c ^ (g ^ i)
-        cg, cg2, cg3, cg4,
-        # temporary holder of H1, H2
-        temp,
-        # (sets of) elements of G
-        H1, H2, x1, x2, x3,
-        # helper function
+    local cs, gInv, i;
+    g := StripMemory(g);
+    r := StripMemory(r);
+    gInv := g ^ -1;
+    cs := [StripMemory(c)];
+    for i in [2 .. 5] do
+        cs[i] := gInv * cs[i - 1] * g;
+    od;
+    return RECOG.IsFixedPointOfConjugates(ri, cs, r, r ^ -1);
+end;
+
+# The work of RECOG.IsFixedPoint, without memory, for cs = [c ^ (g ^ i) :
+# i in [0 .. 4]] and rInv = r ^ -1. AdjustCycle calls it for consecutive
+# conjugates of c and the same r, so it passes them in instead of
+# conjugating anew; the 3-cycles in cs are inverted by squaring.
+RECOG.IsFixedPointOfConjugates := function(ri, cs, r, rInv)
+    local c, cg, cg2, cg3, cg4, cg3Inv, cg4Inv, H1, H2, x1, x2, x3,
         commutesWithAtMostOne;
-    # Helper function
-    commutesWithAtMostOne := function(ri, x, H)
+    commutesWithAtMostOne := function(x, H)
         local nrTrivialComm, h;
         nrTrivialComm := 0;
         for h in H do
@@ -432,25 +440,33 @@ RECOG.IsFixedPoint := function(ri, g, c, r)
         od;
         return true;
     end;
-    cg := c ^ g;
-    cg2 := cg ^ g;
-    cg3 := cg2 ^ g;
-    cg4 := cg3 ^ g;
-    H1 := [ c ^ 2, c ^ cg, ~[2] ^ cg3, ~[3] ^ cg3, ~[4] ^ cg4 ];
+    c := cs[1];
+    cg := cs[2];
+    cg2 := cs[3];
+    cg3 := cs[4];
+    cg4 := cs[5];
+    cg3Inv := cg3 ^ 2;
+    cg4Inv := cg4 ^ 2;
+    H1 := [c ^ 2, cg ^ 2 * c * cg];
+    H1[3] := cg3Inv * H1[2] * cg3;
+    H1[4] := cg3Inv * H1[3] * cg3;
+    H1[5] := cg4Inv * H1[4] * cg4;
     # Test whether an element of the set X commutes with at least
     # two elements of H1.
-    x1 := c ^ r;
-    if not commutesWithAtMostOne(ri, x1, H1) then return false; fi;
-    x2 := cg2 ^ r;
-    if not commutesWithAtMostOne(ri, x2, H1) then return false; fi;
-    x3 := ((cg2 ^ cg3) ^ cg4) ^ r;
-    if not commutesWithAtMostOne(ri, x3, H1) then return false; fi;
+    x1 := rInv * c * r;
+    if not commutesWithAtMostOne(x1, H1) then return false; fi;
+    x2 := rInv * cg2 * r;
+    if not commutesWithAtMostOne(x2, H1) then return false; fi;
+    x3 := rInv * cg4Inv * cg3Inv * cg2 * cg3 * cg4 * r;
+    if not commutesWithAtMostOne(x3, H1) then return false; fi;
     # Test whether an element of the set X commutes with at least
     # two elements of H2.
-    H2 := [c, cg, ~[2] ^ cg3, ~[3] ^ cg3, ~[4] ^ cg4];
-    if not commutesWithAtMostOne(ri, x1, H2) then return false; fi;
-    if not commutesWithAtMostOne(ri, x2, H2) then return false; fi;
-    if not commutesWithAtMostOne(ri, x3, H2) then return false; fi;
+    H2 := [c, cg, cg3Inv * cg * cg3];
+    H2[4] := cg3Inv * H2[3] * cg3;
+    H2[5] := cg4Inv * H2[4] * cg4;
+    if not commutesWithAtMostOne(x1, H2) then return false; fi;
+    if not commutesWithAtMostOne(x2, H2) then return false; fi;
+    if not commutesWithAtMostOne(x3, H2) then return false; fi;
     return true;
 end;
 
@@ -484,10 +500,10 @@ RECOG.AdjustCycle := function(ri, g, c, r, k)
         success,
         # integer, loop variable over [1 .. k]
         j,
-        # element of G, loop variable
-        t,
         # conjugating element
-        x;
+        x,
+        # without memory: g, r, their inverses, conjugates of c
+        gs, gInv, rs, rInv, ts;
     # According to the paper we have:
     # F := { 1 <= j <= k | RECOG.IsFixedPoint(g, c ^ (g ^ (j - 3)), r) = true }
     # f1 := smallest number in F
@@ -499,11 +515,17 @@ RECOG.AdjustCycle := function(ri, g, c, r, k)
     f1 := fail;
     f2 := fail;
     m := fail;
-    t := c ^ (g ^ -3);
+    # ts[j] = c ^ (g ^ (j - 3)), without memory, extended as needed
+    gs := StripMemory(g);
+    gInv := gs ^ -1;
+    rs := StripMemory(r);
+    rInv := rs ^ -1;
+    ts := [gs * gs * StripMemory(c) * gInv * gInv];
     for j in [1 .. k] do
-        # invariant: t = c ^ (g ^ (j - 3))
-        t := t ^ g;
-        if RECOG.IsFixedPoint(ri, g, t, r) then
+        while Length(ts) < j + 4 do
+            Add(ts, gInv * ts[Length(ts)] * gs);
+        od;
+        if RECOG.IsFixedPointOfConjugates(ri, ts{[j .. j + 4]}, rs, rInv) then
             if j <= 4 then
                 F4[j] := true;
             fi;
@@ -608,15 +630,22 @@ end;
 # points in the storage cycle sTilde until we have found two different points.
 # Then we append these to g.
 RECOG.AppendPoints := function(ri, g, c, r, s, k, k0)
-    local gTilde, sTilde, kTilde, gc2, x, j;
+    local gTilde, sTilde, kTilde, c2, gc2, rs, rInv, xs, x, j;
     gTilde := g;
     sTilde := s;
     kTilde := k;
-    x := c;
+    c2 := c ^ 2;
+    # The loop runs without memory; x is computed with memory only for the
+    # few points it stores or appends.
+    gc2 := StripMemory(gTilde * c2);
+    rs := StripMemory(r);
+    rInv := rs ^ -1;
+    xs := StripMemory(c);
     for j in [1 .. k0 - 1] do
-        # invariant: x = c ^ (r ^ j)
-        x := x ^ r;
-        if docommute(ri)(x, gTilde * c ^ 2) then
+        # invariant: xs = c ^ (r ^ j)
+        xs := rInv * xs * rs;
+        if docommute(ri)(xs, gc2) then
+            x := c ^ (r ^ j);
             # If sTilde doesn't already store a point, then store x.
             if isone(ri)(sTilde) then
                 sTilde := x;
@@ -625,6 +654,7 @@ RECOG.AppendPoints := function(ri, g, c, r, s, k, k0)
             if not isone(ri)(sTilde) and not isequal(ri)(sTilde, x) then
                 kTilde := kTilde + 2;
                 gTilde := gTilde * sTilde ^ (x ^ 2);
+                gc2 := StripMemory(gTilde * c2);
                 sTilde := One(gTilde);
             fi;
         fi;
