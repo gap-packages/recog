@@ -18,3 +18,15 @@ false
 gap> SetInfoLevel(InfoRecog_MethSel, levelMethSel);
 gap> SetInfoLevel(InfoRecog, level);
 gap> GENSS.OrbitLengthLimit := limit;;
+
+# The generators of 2.M22 126a over GF(25) have all their entries in GF(5),
+# so the start subspace of the hinted orbit is stored over GF(5), its images
+# under the standard generators over GF(25). The orbit must still hash them.
+gap> info := First(AllAtlasGeneratingSetInfos("2.M22", IsMatrixGroup, true),
+>                  i -> i.repname = "2M22G1-f25r126aB0");;
+gap> G := AtlasGroup(info.identifier);;
+gap> hint := rec(name := "M22", usemax := [1], size := 443520, issimple := true);;
+gap> Reset(GlobalMersenneTwister, 1);; Reset(GlobalRandomSource, 1);;
+gap> ri := RecogNode(G, true);;
+gap> DoHintedStabChain(ri, G, hint) = Success;
+true
