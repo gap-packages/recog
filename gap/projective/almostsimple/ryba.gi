@@ -52,7 +52,16 @@ RECOG.RybaCentraliserOrders := rec(
 # The names for which NameSporadic tries RECOG.RybaLeaf before the hints.
 RECOG.RybaNames := [ "J4", "ON", "Th", "HN", "Ly", "Fi23", "Fi24'" ];
 
-RECOG.RybaOrder := x -> ProjectiveOrder(StripMemory(x))[1];
+# StripMemory of a matrix without memory returns an uncompressed copy,
+# which makes arithmetic over GF(3) about 30 times slower.
+RECOG.RybaStrip := function(x)
+    if IsObjWithMemory(x) then
+        return x!.el;
+    fi;
+    return x;
+end;
+
+RECOG.RybaOrder := x -> ProjectiveOrder(RECOG.RybaStrip(x))[1];
 
 # An invariant of the conjugacy class of the involution <t> modulo scalars
 # from the field <F>: with t^2 = s^2 * 1, the dimensions of the s- and the
@@ -60,7 +69,7 @@ RECOG.RybaOrder := x -> ProjectiveOrder(StripMemory(x))[1];
 # <F>, both have half the dimension.
 RECOG.RybaInvolutionInvariant := function(F, t)
     local s, a;
-    t := StripMemory(t);
+    t := RECOG.RybaStrip(t);
     s := RootFFE(F, (t^2)[1, 1], 2);
     if s = fail then
         return [NrRows(t) / 2];
@@ -70,7 +79,7 @@ RECOG.RybaInvolutionInvariant := function(F, t)
 end;
 
 RECOG.RybaEqualModScalars := function(a, b)
-    return RECOG.IsScalarMat(StripMemory(a) / StripMemory(b)) <> false;
+    return RECOG.IsScalarMat(RECOG.RybaStrip(a) / RECOG.RybaStrip(b)) <> false;
 end;
 
 # Bray elements per round of a centraliser, and the most rounds
@@ -121,7 +130,7 @@ RECOG.RybaStore := function(r, c, elms)
     slp := IntegratedStraightLineProgram([r.basisslp, slp]);
     r.basisslp := RestrictOutputsOfSLP(slp, [1 .. n + Length(elms)]);
     pos := [n + 1 .. n + Length(elms)];
-    Append(r.basis, List(elms, StripMemory));
+    Append(r.basis, List(elms, RECOG.RybaStrip));
     c.mem{pos} := elms;
     return pos;
 end;
@@ -137,7 +146,7 @@ RECOG.RybaNewCentraliser := function(r, c, t)
             i -> RECOG.CentralisingElementOfInvolution(c.pr, RECOG.RybaOrder,
                                                       t)));
         ri := RecogniseProjectiveGroup(GroupWithGenerators(
-                  List(cgens, StripMemory)));
+                  List(cgens, RECOG.RybaStrip)));
         if IsReady(ri) then
             order := Size(ri);
             Info(InfoRecog, 2, "Ryba: centraliser from ", Length(cgens),
@@ -160,7 +169,7 @@ end;
 # stored centraliser <cent>; fail otherwise.
 RECOG.RybaSolveInCentraliser := function(c, cent, u)
     local slp, m;
-    slp := SLPforElement(cent.ri, StripMemory(u));
+    slp := SLPforElement(cent.ri, RECOG.RybaStrip(u));
     if slp = fail then
         return fail;
     fi;
@@ -256,20 +265,20 @@ RECOG.RybaAttempt := function(r, g)
         fi;
     fi;
     cent := r.cents[1];
-    t := StripMemory(c.mem[cent.t]);
+    t := RECOG.RybaStrip(c.mem[cent.t]);
 
-    zh := RECOG.RybaInvolutionFrom(r, c, x -> g * StripMemory(x));
+    zh := RECOG.RybaInvolutionFrom(r, c, x -> g * RECOG.RybaStrip(x));
     if zh = fail then
         return fail;
     fi;
     z := zh[1];
     h := zh[2];
-    ya := RECOG.RybaInvolutionFrom(r, c, x -> z^StripMemory(x) * t);
+    ya := RECOG.RybaInvolutionFrom(r, c, x -> z^RECOG.RybaStrip(x) * t);
     if ya = fail then
         return fail;
     fi;
     a := ya[2];
-    z := z^StripMemory(a);
+    z := z^RECOG.RybaStrip(a);
 
     ymem := RECOG.RybaSolveInCentraliser(c, cent, ya[1]);
     if ymem = fail then
@@ -280,7 +289,7 @@ RECOG.RybaAttempt := function(r, g)
         return fail;
     fi;
     ghmem := RECOG.RybaSolveInCentraliserOf(r, c, zmem,
-                 (g * StripMemory(h))^StripMemory(a));
+                 (g * RECOG.RybaStrip(h))^RECOG.RybaStrip(a));
     if ghmem = fail then
         return fail;
     fi;
@@ -328,7 +337,7 @@ RECOG.RybaLeaf := function(ri, name)
         return TemporaryFailure;
     fi;
     std := std.gens;
-    plain := List(std, StripMemory);
+    plain := List(std, RECOG.RybaStrip);
 
     # A presentation proves that <std> generates <name> modulo scalars; the
     # check program only tests some relations. Both must be for the
