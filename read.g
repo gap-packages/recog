@@ -21,6 +21,7 @@ ReadPackage("recog","gap/base/recognition.gi");
 ReadPackage("recog","gap/base/leafdata.gi");
 ReadPackage("recog","gap/base/kernel.gi");
 ReadPackage("recog","gap/base/projective.gi");
+ReadPackage("recog","gap/base/projmat.gi");
 ReadPackage("recog","gap/base/presentation.gi");
 
 # Some tools
