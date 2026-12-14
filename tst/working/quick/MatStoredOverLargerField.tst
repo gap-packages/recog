@@ -158,6 +158,13 @@ gap> ForAll([false, true], projective ->
 >      and FindsSLP(Compressed(GF(4)), Plain, projective));
 true
 
+# The same for a projective matrix, as GoProjective passes kernel elements
+# to its image.
+gap> ri := RecogniseGroup(SL(3,5));;
+gap> x := ProjectiveMatrix(List(PseudoRandom(SL(3,5)), ShallowCopy));;
+gap> Is8BitMatrixRep(Matrix(RECOG.StoreLikeGroup(ImageRecogNode(ri), x)));
+true
+
 # nothing to do if the storage fits, or if there is no compressed
 # representation
 gap> TryMethod := G -> CallRecogMethod(

@@ -205,20 +205,34 @@ RECOG.StoreLikeMatrices := function(f, gens, x)
 end;
 
 # Returns the element x stored like the generators of the group of ri. A
-# matrix passed to a node of projective matrices stands for one.
+# matrix passed to a node of projective matrices stands for one; the
+# representative of a projective matrix is stored like theirs.
 RECOG.StoreLikeGroup := function(ri, x)
-  local gens;
-  if not IsMatrix(x) or not IsBound(ri!.field) or not IsFinite(ri!.field) then
+  local gens, m, y;
+  if not (IsMatrix(x) or IsProjectiveMatrix(x)) or not IsBound(ri!.field)
+     or not IsFinite(ri!.field) then
       return x;
   fi;
   gens := GeneratorsOfGroup(Grp(ri));
-  if Length(gens) > 0 and IsProjectiveMatrix(gens[1]) then
+  if Length(gens) = 0 or not IsProjectiveMatrix(gens[1]) then
+      if not IsMatrix(x) then
+          return x;
+      fi;
+      return RECOG.StoreLikeMatrices(ri!.field, gens, x);
+  fi;
+  if IsMatrix(x) then
       return ProjectiveMatrixNC(
                  RECOG.StoreLikeMatrices(ri!.field,
                      GeneratorsOfGroup(RECOG.MatrixGrp(ri)), x),
                  BlockRanges(gens[1]));
   fi;
-  return RECOG.StoreLikeMatrices(ri!.field, gens, x);
+  m := Matrix(x);
+  y := RECOG.StoreLikeMatrices(ri!.field,
+           GeneratorsOfGroup(RECOG.MatrixGrp(ri)), m);
+  if IsIdenticalObj(y, m) then
+      return x;
+  fi;
+  return ProjectiveMatrixNC(y, BlockRanges(x));
 end;
 
 # Returns the matrix x compressed over data.field, or fail if x has an entry
