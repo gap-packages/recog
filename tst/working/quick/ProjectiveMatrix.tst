@@ -99,11 +99,11 @@ Error, <M> must be defined over a finite field
 gap> ProjectiveMatrix(Z(7)^0 * [[1,2,3]]);
 Error, <M> must be a non-empty square matrix
 gap> ProjectiveMatrix(M, [ [ 1 .. 3 ], [ 4 ] ]);
-Error, <M> must be block diagonal with respect to <blocks>
+Error, <M> must be block diagonal with respect to <ranges>
 gap> ProjectiveMatrix(M, [ [ 3, 4 ], [ 1, 2 ] ]);
-Error, <blocks> must be a partition of [1..4] into ranges, in order
+Error, <ranges> must be a partition of [1..4] into ranges, in order
 gap> ProjectiveMatrix(M, [ [ 1 .. 2 ] ]);
-Error, <blocks> must be a partition of [1..4] into ranges, in order
+Error, <ranges> must be a partition of [1..4] into ranges, in order
 
 # Mixing with matrices, vectors and other block ranges is an error
 gap> N := ProjectiveMatrix(M);;

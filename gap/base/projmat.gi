@@ -33,29 +33,29 @@ RECOG.ProjectiveMatrixMixed := function(arg...)
 end;
 
 InstallGlobalFunction( ProjectiveMatrixNC,
-  function(M, blocks...)
+  function(M, ranges...)
     local fam, diag;
-    if Length(blocks) = 0 then
-      blocks := [ [ 1 .. NrRows(M) ] ];
+    if Length(ranges) = 0 then
+      ranges := [ [ 1 .. NrRows(M) ] ];
     else
-      blocks := blocks[1];
+      ranges := ranges[1];
     fi;
     # Characteristic(M) goes through BaseDomain, which scans all entries of
     # a plain list matrix.
     fam := GET_FROM_SORTED_CACHE(RECOG.ProjectiveMatrixFamilies,
                Characteristic(M[1,1]), RECOG.NewProjectiveMatrixFamily);
-    if Length(blocks) = 1 then
+    if Length(ranges) = 1 then
       # The block is all of <M>: Immutable returns an immutable <M> itself,
       # where ExtractSubMatrix would copy it.
       diag := [ Immutable(M) ];
     else
-      diag := List(blocks, b -> ExtractSubMatrix(M, b, b));
+      diag := List(ranges, b -> ExtractSubMatrix(M, b, b));
     fi;
-    return Objectify( fam!.type, [ MakeImmutable(diag), Immutable(blocks) ] );
+    return Objectify( fam!.type, [ MakeImmutable(diag), Immutable(ranges) ] );
   end );
 
 InstallGlobalFunction( ProjectiveMatrix,
-  function(M, blocks...)
+  function(M, ranges...)
     local d, R, b, i;
     if not IsMatrixOrMatrixObj(M) then
       ErrorNoReturn("<M> must be a matrix");
@@ -72,26 +72,26 @@ InstallGlobalFunction( ProjectiveMatrix,
       ErrorNoReturn("<M> must be invertible");
     fi;
 
-    if Length(blocks) = 0 then
+    if Length(ranges) = 0 then
       return ProjectiveMatrixNC(M);
     fi;
-    blocks := blocks[1];
-    if not (IsList(blocks) and ForAll(blocks, b -> IsList(b) and
+    ranges := ranges[1];
+    if not (IsList(ranges) and ForAll(ranges, b -> IsList(b) and
             not IsEmpty(b) and b = [ b[1] .. Last(b) ])
-            and Concatenation(blocks) = [ 1 .. d ]) then
-      ErrorNoReturn("<blocks> must be a partition of [1..", d,
+            and Concatenation(ranges) = [ 1 .. d ]) then
+      ErrorNoReturn("<ranges> must be a partition of [1..", d,
                     "] into ranges, in order");
     fi;
-    blocks := List(blocks, b -> [ b[1] .. Last(b) ]);
-    for b in blocks do
+    ranges := List(ranges, b -> [ b[1] .. Last(b) ]);
+    for b in ranges do
       for i in b do
         if PositionNonZeroInRow(M, i) < b[1] or
            PositionNonZeroInRow(M, i, Last(b)) <= d then
-          ErrorNoReturn("<M> must be block diagonal with respect to <blocks>");
+          ErrorNoReturn("<M> must be block diagonal with respect to <ranges>");
         fi;
       od;
     od;
-    return ProjectiveMatrixNC(M, blocks);
+    return ProjectiveMatrixNC(M, ranges);
   end );
 
 InstallMethod( BlockRanges, [ IsProjectiveMatrixRep ], pm -> pm![2] );
