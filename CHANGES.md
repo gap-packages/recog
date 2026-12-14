@@ -1,5 +1,15 @@
 This file describes changes in the recog package.
 
+## Unreleased
+
+New capabilities and speed-ups:
+
+- Recognise the sporadic groups Ly, J4, HN, ON and Th constructively,
+  with the ATLAS standard generators as nice generators and membership by
+  the reduction to involution centralisers of Holmes, Linton, O'Brien,
+  Ryba and Wilson; their stabiliser chain hints did not finish
+  (issue #157, PR #694)
+
 ## 1.6.0 (2026-12-09)
 
 Requirements and interface:
