@@ -14,21 +14,16 @@
 ##
 #############################################################################
 
-# One family per characteristic, as for matrices. Entries are
-# [ characteristic, family ].
-RECOG.ProjectiveMatrixFamilies := [];
+# One family per characteristic, as for matrices. Never flushed: an element
+# made after a flush would get a new family and no longer combine with older
+# ones.
+RECOG.ProjectiveMatrixFamilies := NEW_SORTED_CACHE(false);
 
-RECOG.ProjectiveMatrixFamily := function(p)
-  local r, fam;
-  for r in RECOG.ProjectiveMatrixFamilies do
-    if r[1] = p then
-      return r[2];
-    fi;
-  od;
+RECOG.NewProjectiveMatrixFamily := function()
+  local fam;
   fam := NewFamily( "ProjectiveMatrixFamily", IsProjectiveMatrix );
   fam!.type := NewType( fam,
       IsProjectiveMatrixRep and IsNoImmediateMethodsObject );
-  Add( RECOG.ProjectiveMatrixFamilies, [ p, fam ] );
   return fam;
 end;
 
@@ -47,7 +42,8 @@ InstallGlobalFunction( ProjectiveMatrixNC,
     fi;
     # Characteristic(M) goes through BaseDomain, which scans all entries of
     # a plain list matrix.
-    fam := RECOG.ProjectiveMatrixFamily(Characteristic(M[1,1]));
+    fam := GET_FROM_SORTED_CACHE(RECOG.ProjectiveMatrixFamilies,
+               Characteristic(M[1,1]), RECOG.NewProjectiveMatrixFamily);
     if Length(blocks) = 1 then
       # The block is all of <M>: Immutable returns an immutable <M> itself,
       # where ExtractSubMatrix would copy it.
