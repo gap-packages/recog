@@ -30,6 +30,8 @@
 DeclareCategory( "IsProjectiveMatrix",
     IsMultiplicativeElementWithInverse and IsAssociativeElement );
 DeclareCategoryCollections( "IsProjectiveMatrix" );
+DeclareSynonym( "IsProjectiveMatrixGroup",
+    IsProjectiveMatrixCollection and IsGroup );
 
 # Slot 1 is the immutable list of diagonal blocks, as arithmetic returned
 # them: normalising scalars costs more than a product at small dimension.

@@ -282,7 +282,7 @@ CallFuncList( function()
                   "use recognition instead");
   end;
 
-  G := IsGroup and IsProjectiveMatrixCollection;
+  G := IsProjectiveMatrixGroup;
   InstallMethod( Size, [ G ], SUM_FLAGS, refuse );
   InstallMethod( Enumerator, [ G ], SUM_FLAGS, refuse );
   InstallMethod( AsList, [ G ], SUM_FLAGS, refuse );

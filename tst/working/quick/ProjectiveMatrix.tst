@@ -145,6 +145,8 @@ cteristic and block ranges
 # Groups: generation works, enumeration is refused
 gap> G := Group(a, b^2);
 <group with 2 generators>
+gap> IsProjectiveMatrixGroup(G);
+true
 gap> IsOne(One(G)) and One(G) = One(a);
 true
 gap> Size(G);
