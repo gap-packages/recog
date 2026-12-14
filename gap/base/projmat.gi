@@ -29,7 +29,7 @@ end;
 
 RECOG.ProjectiveMatrixMixed := function(arg...)
   ErrorNoReturn("a projective matrix combines only with projective ",
-                "matrices of its characteristic and scalar blocks");
+                "matrices of its characteristic and block ranges");
 end;
 
 InstallGlobalFunction( ProjectiveMatrixNC,
@@ -94,11 +94,11 @@ InstallGlobalFunction( ProjectiveMatrix,
     return ProjectiveMatrixNC(M, blocks);
   end );
 
-InstallMethod( ScalarBlocks, [ IsProjectiveMatrixRep ], pm -> pm![2] );
+InstallMethod( BlockRanges, [ IsProjectiveMatrixRep ], pm -> pm![2] );
 
-InstallMethod( ScalarBlocks,
+InstallMethod( BlockRanges,
   [ IsProjectiveMatrix and IsObjWithMemory ],
-  m -> ScalarBlocks(StripMemory(m)) );
+  m -> BlockRanges(StripMemory(m)) );
 
 InstallMethod( DiagonalBlocks, [ IsProjectiveMatrixRep ], pm -> pm![1] );
 

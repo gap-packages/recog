@@ -12,15 +12,18 @@
 ##
 ##  Projective matrices, experimental; see issue #82.
 ##
-##  A projective matrix wraps an invertible square matrix <M> over a finite
-##  field and a *scalar structure*: a partition of [1..d] into contiguous
-##  blocks. It stands for <M> modulo the block scalar matrices, the diagonal
-##  matrices that are constant on each block; <M> must be block diagonal. A
-##  single block gives PGL(d,q).
+##  A projective matrix wraps an invertible block diagonal matrix <M> over a
+##  finite field, together with the ranges of its diagonal blocks: a
+##  partition of [1..d] into ranges, such as [ [1..3], [4..5] ]. It stands
+##  for <M> modulo the diagonal matrices that are scalar on each range. The
+##  single range [ [1..d] ] gives PGL(d,q).
 ##
-##  IsOne, = and Order are those of the quotient. Entries are not accessible:
-##  DiagonalBlocks(<pm>) returns representatives of the blocks, Matrix(<pm>)
-##  their block diagonal matrix.
+##  IsOne, = and Order are those of the quotient. Entries depend on the
+##  representative, so there is no access to them; instead
+##  - BlockRanges(<pm>) returns the ranges,
+##  - DiagonalBlocks(<pm>) the diagonal blocks of a representative, one
+##    matrix per range, each defined up to a scalar,
+##  - Matrix(<pm>) the block diagonal matrix of these blocks.
 ##
 #############################################################################
 
@@ -37,8 +40,8 @@ DeclareRepresentation( "IsProjectiveMatrixRep",
 # ProjectiveMatrix( <M>[, <blocks>] )
 DeclareGlobalFunction( "ProjectiveMatrix" );
 # Elements built with one immutable <blocks> share it, so that comparing
-# their structures stops at identity.
+# their ranges stops at identity.
 DeclareGlobalFunction( "ProjectiveMatrixNC" );
 
-DeclareOperation( "ScalarBlocks", [ IsProjectiveMatrix ] );
+DeclareOperation( "BlockRanges", [ IsProjectiveMatrix ] );
 DeclareOperation( "DiagonalBlocks", [ IsProjectiveMatrix ] );

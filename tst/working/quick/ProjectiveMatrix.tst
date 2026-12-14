@@ -34,7 +34,7 @@ gap> IsMutable(Matrix(a));
 false
 gap> IsEqualProjective(Matrix(b), M);
 true
-gap> ScalarBlocks(a);
+gap> BlockRanges(a);
 [ [ 1 .. 3 ] ]
 
 # A scalar from a larger field
@@ -66,7 +66,7 @@ gap> ForAll(DivisorsInt(Order(c)), k -> IsOne(c ^ k) = (k = Order(c)));
 true
 gap> c * d = c^2 and (c < c^2) <> (c^2 < c);
 true
-gap> ScalarBlocks(c);
+gap> BlockRanges(c);
 [ [ 1, 2 ], [ 3, 4 ] ]
 gap> DiagonalBlocks(c) = List(B, b -> ExtractSubMatrix(M, b, b));
 true
@@ -105,42 +105,42 @@ Error, <blocks> must be a partition of [1..4] into ranges, in order
 gap> ProjectiveMatrix(M, [ [ 1 .. 2 ] ]);
 Error, <blocks> must be a partition of [1..4] into ranges, in order
 
-# Mixing with matrices, vectors and other scalar structures is an error
+# Mixing with matrices, vectors and other block ranges is an error
 gap> N := ProjectiveMatrix(M);;
 gap> IsIdenticalObj(FamilyObj(N), FamilyObj(c));
 true
 gap> N = c;
 Error, a projective matrix combines only with projective matrices of its chara\
-cteristic and scalar blocks
+cteristic and block ranges
 gap> N * c;
 Error, a projective matrix combines only with projective matrices of its chara\
-cteristic and scalar blocks
+cteristic and block ranges
 gap> c = M;
 Error, a projective matrix combines only with projective matrices of its chara\
-cteristic and scalar blocks
+cteristic and block ranges
 gap> M = c;
 Error, a projective matrix combines only with projective matrices of its chara\
-cteristic and scalar blocks
+cteristic and block ranges
 gap> c * M;
 Error, a projective matrix combines only with projective matrices of its chara\
-cteristic and scalar blocks
+cteristic and block ranges
 gap> M * c;
 Error, a projective matrix combines only with projective matrices of its chara\
-cteristic and scalar blocks
+cteristic and block ranges
 gap> M[1] * c;
 Error, a projective matrix combines only with projective matrices of its chara\
-cteristic and scalar blocks
+cteristic and block ranges
 gap> c < M;
 Error, a projective matrix combines only with projective matrices of its chara\
-cteristic and scalar blocks
+cteristic and block ranges
 gap> N < c;
 Error, a projective matrix combines only with projective matrices of its chara\
-cteristic and scalar blocks
+cteristic and block ranges
 gap> c = fail;
 false
 gap> a * ProjectiveMatrix(One(GF(5)) * [[1,1,0],[0,1,0],[0,0,1]]);
 Error, a projective matrix combines only with projective matrices of its chara\
-cteristic and scalar blocks
+cteristic and block ranges
 
 # Groups: generation works, enumeration is refused
 gap> G := Group(a, b^2);
@@ -166,7 +166,7 @@ gap> Order(m[1]) = Order(a) and IsOne(m[1] ^ Order(a));
 true
 gap> ResultOfStraightLineProgram(SLPOfElm(x * m[1]), [ a, b ]) = a;
 true
-gap> ScalarBlocks(x);
+gap> BlockRanges(x);
 [ [ 1 .. 3 ] ]
 
 #
