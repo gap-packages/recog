@@ -115,12 +115,16 @@ InstallGlobalFunction( DoHintedStabChain, function(ri,G,hint)
         Info(InfoRecog,1,"Check your AtlasRep installation!");
         return TemporaryFailure;
     fi;
-    gm := Group(ri!.gensHmem);
+    # The programs and genss compute with matrices; their memory is that of
+    # the node's elements.
+    gm := Group(List(ri!.gensHmem, RECOG.MatrixWithMemory));
     gm!.pseudorandomfunc := [rec(
-       func := function(ri) return RandomElm(ri,"StdGens",true).el; end,
+       func := function(ri)
+         return RECOG.MatrixWithMemory(RandomElm(ri,"StdGens",true).el);
+       end,
        args := [ri])];
     Info(InfoRecog,2,"Finding standard generators with bbox program...");
-    stdgens := RunBBoxProgram(finder.program,gm,ri!.gensHmem,
+    stdgens := RunBBoxProgram(finder.program,gm,GeneratorsOfGroup(gm),
                               rec( orderfunction := RECOG.ProjectiveOrder ) );
     if stdgens = fail or stdgens = "timeout" then
         Info(InfoRecog,2,"Stdgens finder did not succeed for ",hint.name);
@@ -164,7 +168,9 @@ InstallGlobalFunction( DoHintedStabChain, function(ri,G,hint)
                 # Some must be in the socle, so this terminates with break!
             od;
             TriangulizeMat(b);
-            fu := function() return RandomElm(ri,"StabChain",true).el; end;
+            fu := function()
+              return RECOG.MatrixWithMemory(RandomElm(ri,"StabChain",true).el);
+            end;
             opt := rec( Projective := true, RandomElmFunc := fu );
             if Length(b) = 1 then
                 opt.Cand := rec( points := [b[1]], ops := [OnLines] );
@@ -206,6 +212,9 @@ InstallGlobalFunction( DoHintedLowIndex, function(ri,G,hint)
 
   Info(InfoRecog,2,"Got hint for group, trying LowIndex...");
 
+  if IsProjectiveMatrixCollection(G) then
+      G := RECOG.MatrixGrp(ri);
+  fi;
   fld := ri!.field;
   d := ri!.dimension;
   triesinnerlimit := RECOG.ParseNumber(hint.triesforgens,d,"1d");
@@ -299,7 +308,7 @@ InstallGlobalFunction( DoHintedLowIndex, function(ri,G,hint)
                       Info(InfoRecog,2,"Found orbit of length ",
                            Length(orb)," - not a block system.");
                   fi;
-                  SetHomom(ri,hom);
+                  SetHomom(ri,RECOG.HomOnRepresentatives(ri,hom));
                   Setmethodsforimage(ri,FindHomDbPerm);
                   return Success;
               fi;
@@ -725,6 +734,10 @@ function(ri)
       Info(InfoRecog,2,"ComputeSimpleSocle: giving up.");
       return TemporaryFailure;
   fi;
+  # The socle is kept as matrices: findchar acts on vectors.
+  if IsProjectiveMatrixCollection(G) then
+      soclegens := List(soclegens, Matrix);
+  fi;
   ri!.simplesocle := Group(soclegens);
   ri!.simplesoclepr := ProductReplacer(ri!.simplesocle);
   # The cache of random elements, from which findchar takes element orders,
@@ -799,7 +812,7 @@ function(ri)
       name := hint[3];
       if name[1] = "l" then  # Handle PSL specially
           if name[2] = 2 then
-              hint := RECOG.MakePSL2Hint(name,G);
+              hint := RECOG.MakePSL2Hint(name,RECOG.MatrixGrp(ri));
               if hint <> fail then
                   res := DoHintedLowIndex(ri,G,hint);
               else   # we use Pete Brooksbank's methods
@@ -959,6 +972,9 @@ end);
 # returns a permutation
 RECOG.HomFDPM := function(data,x)
   local r;
+  if IsProjectiveMatrix(x) then
+      x := Matrix(x);
+  fi;
   r := RECOG.FindPermutation(data.cob*x*data.cobi,data.fdpm);
   if r = fail then
       return fail;
@@ -1002,7 +1018,7 @@ function(ri)
   # We first try the deleted permutation module method:
   if d >= 6 then
       Info(InfoRecog,3,"Trying deleted permutation module method...");
-      r := RECOG.RecogniseFDPM(G,f,1/10);
+      r := RECOG.RecogniseFDPM(RECOG.MatrixGrp(ri),f,1/10);
       if r <> fail and IsRecord(r) then
           # Now make a homomorphism object:
           newgens := List(GeneratorsOfGroup(G),
@@ -1329,6 +1345,9 @@ RECOG.SporadicsWorkers := [];
 # 120 otherwise fail
 RECOG.RuleOutSmallProjOrder := function(m)
   local l,o,v;
+  if IsProjectiveMatrix(m) then
+      m := Matrix(m);
+  fi;
   if IsPerm(m) then
       o := Order(m);
       if o > 119 then

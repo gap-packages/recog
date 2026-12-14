@@ -379,7 +379,7 @@ RECOG.GroupOfLeafForSeries := function(ri)
                     "factors in LeafData(<ri>) nor a stabiliser chain");
   fi;
   P := Group(ActionOnOrbit(ri!.stabilizerchain!.orb,
-                           GeneratorsOfGroup(Grp(ri))));
+                           GeneratorsOfGroup(RECOG.MatrixGrp(ri))));
   if Size(P) <> Size(ri) then
       ErrorNoReturn("the first orbit of the stabiliser chain of the leaf ",
                     "<ri> is not faithful");

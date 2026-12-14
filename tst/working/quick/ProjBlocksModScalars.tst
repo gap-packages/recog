@@ -33,12 +33,13 @@ true
 
 # The top BlocksModScalars node covers all blocks.
 gap> r := nodes[1];;
-gap> x := MutableCopyMat(One(Grp(r)));;
+gap> x := MutableCopyMat(Matrix(One(Grp(r))));;
 gap> for i in [1 .. Length(r!.blocks)] do
 >     for j in r!.blocks[i] do
 >         x[j, j] := z^i;
 >     od;
 > od;
+gap> x := ProjectiveMatrix(x, r!.blocks);;
 gap> isone(r)(x);
 true
 gap> h := GeneratorsOfGroup(Grp(r))[1];;

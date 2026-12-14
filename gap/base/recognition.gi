@@ -52,7 +52,8 @@ RECOG_ViewObj := function( level, ri )
     if HasSize(ri) then
         Print(" Size=",Size(ri));
     fi;
-    if HasGrp(ri) and IsMatrixGroup(Grp(ri)) then
+    if HasGrp(ri) and (IsMatrixGroup(Grp(ri)) or
+                       IsProjectiveMatrixCollection(Grp(ri))) then
         Print(" Dim=",ri!.dimension);
         Print(" Field=",Size(ri!.field));
     fi;
@@ -99,6 +100,9 @@ InstallGlobalFunction( RecogniseMatrixGroup,
 
 InstallGlobalFunction( RecogniseProjectiveGroup,
   function(G)
+    if IsMatrixGroup(G) then
+        G := RECOG.ProjectiveGroupOfMatrixGroup(G);
+    fi;
     return RecogniseGeneric(G, FindHomDbProjective, "", rec());
   end);
 
@@ -154,7 +158,8 @@ InstallMethod( RecogNode,
           # this is eventually handed down to the kernel
     SetInitialDataForImageRecogNode(ri,rec(hints := []));
           # this is eventually handed down to the image
-    if projective then
+    # Projective matrices test modulo scalars themselves.
+    if projective and not IsProjectiveMatrixCollection(H) then
         Setisone(ri,IsOneProjective);
         Setisequal(ri,IsEqualProjective);
         SetOrderFunc(ri, RECOG.ProjectiveOrder);
@@ -181,6 +186,9 @@ InstallMethod( RecogNode,
     if IsMatrixGroup(H) then
         ri!.field := FieldOfMatrixGroup(H);
         ri!.dimension := DimensionOfMatrixGroup(H);
+    elif IsProjectiveMatrixCollection(H) then
+        ri!.field := FieldOfMatrixGroup(RECOG.MatrixGrp(ri));
+        ri!.dimension := DimensionOfMatrixGroup(RECOG.MatrixGrp(ri));
     fi;
     ri!.pr := ProductReplacer(GeneratorsOfGroup(H));
     ri!.gensHmem := GeneratorsWithMemory(GeneratorsOfGroup(H));
@@ -892,9 +900,15 @@ InstallGlobalFunction( CalcStdPresentationGenericLeaf,
             # However, this case can only arise at a leaf node if all
             # blocks have size 1, and in this case Size(ri) = 1.
             # Hence this case was already covered above.
-            proj := ProjectiveActionHomomorphismMatrixGroup(Grp(ri));
+            proj := ProjectiveActionHomomorphismMatrixGroup(
+                        RECOG.MatrixGrp(ri));
             G := Image(proj);
-            gens := List(NiceGens(ri), a -> ImageElm(proj, a));
+            gens := List(NiceGens(ri), function(a)
+                      if IsProjectiveMatrix(a) then
+                          a := Matrix(a);
+                      fi;
+                      return ImageElm(proj, a);
+                    end);
         else
             G := Grp(ri);
             gens := NiceGens(ri);
@@ -941,8 +955,10 @@ InstallGlobalFunction( CalcStdPresentationGenericNonLeaf,
     # Natural homomorphisms from/to the free groups.
     # Note: embFrFac*epiTot maps generator of frFrac to
     # the chosen preimage in pregensfac(ri)
+    # Without the assertion that the images lie in Grp(ri): membership is
+    # what recognition decides, and groups of projective matrices refuse it.
     epiTot := GroupHomomorphismByImagesNC(
-        frTot, Grp(ri), frTotGens, NiceGens(ri)
+        frTot, Grp(ri), frTotGens, NiceGens(ri) : noassert
     );
     embFrFac := GroupHomomorphismByImagesNC(
         frFac, frTot, frFacGens, frTotGens{[1..rankFac]}
@@ -1125,7 +1141,7 @@ end;
 # 'optionlist' is an optional list of options overriding
 # RECOG.TestGroupOptions
 RECOG.TestGroup := function(g,proj,size, optionlist...)
-  local l,r,ri,s,x,count,lvl,seed,gens,supergroup, options;
+  local l,r,ri,s,x,count,lvl,seed,gens,supergroup, options, matgrp, wrap;
   count := 0;
   
   options := ShallowCopy(RECOG.TestGroupOptions);
@@ -1137,6 +1153,15 @@ RECOG.TestGroup := function(g,proj,size, optionlist...)
         fi;
         options.(r) := optionlist[1].(r);
     od;
+  fi;
+
+  # A projective root holds projective matrices; so do its tests.
+  matgrp := g;
+  wrap := IdFunc;
+  if proj and IsMatrixGroup(g) then
+      g := RECOG.ProjectiveGroupOfMatrixGroup(g);
+      wrap := x -> ProjectiveMatrixNC(x,
+                       BlockRanges(GeneratorsOfGroup(g)[1]));
   fi;
 
   lvl:=InfoLevel(InfoRecog);
@@ -1227,8 +1252,9 @@ RECOG.TestGroup := function(g,proj,size, optionlist...)
 
   if IsPermGroup(g) then
     supergroup := SymmetricGroup(LargestMovedPoint(g) + 2);
-  elif IsMatrixGroup(g) then
-    supergroup := GL(DimensionOfMatrixGroup(g), DefaultFieldOfMatrixGroup(g));
+  elif IsMatrixGroup(matgrp) then
+    supergroup := GL(DimensionOfMatrixGroup(matgrp),
+                     DefaultFieldOfMatrixGroup(matgrp));
   else
     supergroup := fail;
   fi;
@@ -1238,7 +1264,7 @@ RECOG.TestGroup := function(g,proj,size, optionlist...)
     repeat
         count := count + 1;
         #Print(".\c");
-        x := PseudoRandom(supergroup);
+        x := wrap(PseudoRandom(supergroup));
         s := SLPforElement(ri,x);
         if s <> fail and not isequal(ri)(ResultOfStraightLineProgram(s,l),x) then
             Print("ALARM: set count to -1 to skip test!\n");

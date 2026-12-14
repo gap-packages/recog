@@ -44,7 +44,7 @@ gap> SLPforElement(ri, Z(4) * x);
 fail
 gap> ri := RecogniseProjectiveGroup(G);;
 gap> slp := SLPforElement(ri, Z(4) * x);;
-gap> IsEqualProjective(ResultOfStraightLineProgram(slp, NiceGens(ri)), x);
+gap> ResultOfStraightLineProgram(slp, NiceGens(ri)) = ProjectiveMatrix(x);
 true
 gap> y := List(x, ShallowCopy);; y[1,1] := y[1,1] + Z(4);;
 gap> SLPforElement(ri, y);
@@ -144,6 +144,9 @@ gap> FindsSLP := function(storeGens, storeElement, projective)
 >   fi;
 >   x := PseudoRandom(G);
 >   slp := SLPforElement(ri, storeElement(x));
+>   if projective then
+>     x := ProjectiveMatrix(x);
+>   fi;
 >   return slp <> fail
 >     and isequal(ri)(ResultOfStraightLineProgram(slp, NiceGens(ri)), x);
 > end;;

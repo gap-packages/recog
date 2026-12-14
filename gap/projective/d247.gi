@@ -257,7 +257,8 @@ RECOG.SortOutReducibleNormalSubgroup :=
         # Note that we already checked for semilinear, so we know that
         # the irreducible N-submodule is absolutely irreducible!
         # Now we believe to have a tensor decomposition:
-        conjgensG := List(GeneratorsOfGroup(G),x->r.t * x * r.ti);
+        conjgensG := List(GeneratorsOfGroup(RECOG.MatrixGrp(ri)),
+                          x->r.t * x * r.ti);
         kro := List(conjgensG,g->RECOG.IsKroneckerProduct(g,r));
         if not ForAll(kro, k -> k[1]) then
             Info(InfoRecog,1,"VERY, VERY, STRANGE!");
@@ -273,7 +274,8 @@ RECOG.SortOutReducibleNormalSubgroup :=
             return TemporaryFailure;
         fi;
 
-        H := GroupWithGenerators(conjgensG);
+        H := GroupWithGenerators(List(conjgensG, x -> ProjectiveMatrixNC(x,
+                 Immutable([ [ 1 .. ri!.dimension ] ]))));
         r.stamp := "D247";
         hom := GroupHomByFuncWithData(G,H,RECOG.HomDoBaseChange,r);
         SetHomom(ri,hom);
@@ -300,7 +302,8 @@ RECOG.SortOutReducibleNormalSubgroup :=
     homsimg := BasisVectors(Basis(VectorSpace(f,Concatenation(homs))));
     homcomp := RECOG.MutableCopyMatOverField(homsimg,f);
     TriangulizeMat(homcomp);
-    o := Orb(G,homcomp,RECOG.OnSubspacesByCanonicalBasisOverField(f),
+    o := Orb(RECOG.MatrixGrp(ri),homcomp,
+             RECOG.OnSubspacesByCanonicalBasisOverField(f),
              rec(storenumbers := true));
     Enumerate(o,QuoInt(ri!.dimension,Length(homcomp)));
     if not IsClosed(o) then
@@ -320,8 +323,8 @@ RECOG.SortOutReducibleNormalSubgroup :=
     # gap> Grp(ImageRecogNode(ImageRecogNode(ri)));
     # Group([ (1,2,3,4,5,6,7), (1,2,3) ])
 
-    a := OrbActionHomomorphism(G,o);
-    SetHomom(ri,a);
+    a := OrbActionHomomorphism(RECOG.MatrixGrp(ri),o);
+    SetHomom(ri,RECOG.HomOnRepresentatives(ri,a));
     Setmethodsforimage(ri,FindHomDbPerm);
     ri!.comment := "D2Imprimitive";
     Setimmediateverification(ri,true);
@@ -395,7 +398,7 @@ function(ri)
     local H,a,basis,collf,conjgensG,count,dim,hom,homcomp,homs,homsimg,i,
           kro,m,mm,mult,ngens,nngens,o,orb,pr,r,subdim,y,z;
     ngens := FastNormalClosure(G,[x],4);
-    m := GModuleByMats(ngens,f);
+    m := GModuleByMats(List(ngens,Matrix),f);
     if MTX.IsIrreducible(m) then
         if not ispower then
             Info(InfoRecog,4,"Dimension is no power!");
@@ -405,16 +408,16 @@ function(ri)
         count := 0;
         #n := GroupWithGenerators(ngens);
         pr := ProductReplacer(ngens);
-        y := RECOG.InvolutionJumper(pr,RECOG.ProjectiveOrder,x,200,false);
+        y := RECOG.InvolutionJumper(pr,Order,x,200,false);
         if y = fail then
             return TemporaryFailure;
         fi;
         for i in [1..3] do
-            z := RECOG.InvolutionJumper(pr,RECOG.ProjectiveOrder,y,200,false);
+            z := RECOG.InvolutionJumper(pr,Order,y,200,false);
             if z <> fail then y := z; fi;
         od;
         nngens := FastNormalClosure(ngens,[y],2);
-        mm := GModuleByMats(nngens,f);
+        mm := GModuleByMats(List(nngens,Matrix),f);
         if not MTX.IsIrreducible(mm) then
             return RECOG.SortOutReducibleSecondNormalSubgroup(ri,G,nngens,mm);
         fi;
@@ -428,7 +431,7 @@ function(ri)
   Info(InfoRecog,2,"D247: Trying the involution jumper 9 times..."); # FIXME: don't hardcode '9'
   f := ri!.field;
   ispower := Length(RECOG.IsPower(ri!.dimension)) > 0;
-  x := RECOG.InvolutionSearcher(ri!.pr,RECOG.ProjectiveOrder,100);
+  x := RECOG.InvolutionSearcher(ri!.pr,Order,100);
   if x = fail then
       Info(InfoRecog,2,"Did not find an involution! Giving up.");
       return TemporaryFailure;
@@ -440,7 +443,7 @@ function(ri)
       if res in [Success,NeverApplicable] then
           return res;
       fi;
-      x := RECOG.InvolutionJumper(ri!.pr,RECOG.ProjectiveOrder,x,100,true);
+      x := RECOG.InvolutionJumper(ri!.pr,Order,x,100,true);
       if x = fail then
           if InfoLevel(InfoRecog) >= 2 then Print("\n"); fi;
           Info(InfoRecog,2,"Involution Jumper failed, giving up!");

@@ -1139,7 +1139,7 @@ end;
 
 RECOG.SnAnUpperBoundForDegree := function(ri)
     local G, N, p, d, M;
-    G := Grp(ri);
+    G := RECOG.MatrixGrp(ri);
     # Compute an upper bound N for the degree n of the candidate An or Sn.
     if IsPermGroup(G) then
         # We assume that G is primitive and not a giant in natural representation.
@@ -1266,7 +1266,7 @@ function(ri)
     # should normally be the case here, as the `ReducibleIso` recognition
     # method normally has a higher rank than this one and thus runs first.
     # But better safe than sorry, and enforce this here
-    if IsMatrixGroup(Grp(ri)) and not RECOG.IsIrreducible(ri) then
+    if IsMatrixGroup(RECOG.MatrixGrp(ri)) and not RECOG.IsIrreducible(ri) then
         return NeverApplicable;
     fi;
 

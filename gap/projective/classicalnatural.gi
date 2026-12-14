@@ -373,6 +373,7 @@ end;
 
 SLPforElementFuncsProjective.PSL2 := function(ri,x)
   local det,pos,root,s,slp,y;
+  x := Matrix(x);
   ri!.fakegens.count := ri!.fakegens.count + 1;
   if ri!.fakegens.count > 1000 then
       ri!.fakegens := RECOG.InitSLfake(ri!.field,2);
@@ -447,6 +448,7 @@ end;
 # Express an element of PSL_d as an slp in terms of standard generators.
 SLPforElementFuncsProjective.PSLd := function(ri,x)
   local det,pos,root,s,slp,y;
+  x := Matrix(x);
   ri!.fakegens.count := ri!.fakegens.count + 1;
   if ri!.fakegens.count > 1000 then
       ri!.fakegens := RECOG.InitSLfake(ri!.field,ri!.dimension);
@@ -523,14 +525,14 @@ function(ri)
   RECOG.SetPseudoRandomStamp(g,"ClassicalNatural");
 
   # First check whether we are applicable:
-  classical := RecogniseClassical(g);
+  classical := RecogniseClassical(RECOG.MatrixGrp(ri));
   if classical.isSLContained <> true then
       Info(InfoRecog,2,"ClassicalNatural: Is not PSL.");
       return TemporaryFailure; # FIXME: TemporaryFailure here really correct?
   fi;
 
   # Now get rid of nasty determinants:
-  gens := ShallowCopy(GeneratorsOfGroup(g));
+  gens := ShallowCopy(GeneratorsOfGroup(RECOG.MatrixGrp(ri)));
   changed := false;
   gcd := Gcdex(d,q-1);
   for i in [1..Length(gens)] do
@@ -552,9 +554,10 @@ function(ri)
       pr := ProductReplacer(GeneratorsOfGroup(gm),rec(maxdepth := 500));
       gm!.pseudorandomfunc := [rec( func := Next, args := [pr] )];
   else
-      gm := Group(ri!.gensHmem);
+      gm := Group(List(ri!.gensHmem, RECOG.MatrixWithMemory));
       gm!.pseudorandomfunc := [rec(func := function(ri,name,bool)
-                                      return RandomElm(ri,name,bool).el;
+                                      return RECOG.MatrixWithMemory(
+                                                 RandomElm(ri,name,bool).el);
                                     end,
                             args := [ri,"ClassicalNatural",true])];
   fi;
@@ -603,7 +606,8 @@ function(ri)
           ext := DegreeOverPrimeField(f);
           stdg := RECOG.MakeSL_StdGens(p,ext,d,d);
           SetNiceGens(ri,List(StripMemory(stdg.all),
-                      x->std.basi*x*std.bas));
+                      x->ProjectiveMatrixNC(std.basi*x*std.bas,
+                             BlockRanges(GeneratorsOfGroup(g)[1]))));
           ri!.fakegens := RECOG.InitSLfake(f,d);
           ri!.fakegens.count := 0;
           ri!.comment := "PSLd";
