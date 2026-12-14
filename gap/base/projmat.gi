@@ -158,8 +158,8 @@ InstallMethod( Display,
     Display(Matrix(pm));
   end );
 
-# Loops rather than List and ForAll, and no helper function: at d = 10 over
-# GF(2), each costs a sixth to half a product.
+# The code below uses loops rather than List and ForAll, and no helper
+# function: at d = 10 over GF(2), each costs a sixth to half a product.
 #
 # New objects take the family's type, not TypeObj(a): that carries the
 # properties already computed for <a>, such as IsOne. They share the ranges
