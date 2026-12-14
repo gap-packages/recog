@@ -5,7 +5,7 @@ This file describes changes in the recog package.
 - Add projective matrices, experimental: `ProjectiveMatrix(M)` stands for
   the matrix `M` modulo scalars, or modulo one scalar per diagonal block,
   and its `IsOne`, `=` and `Order` ignore these scalars. Recognition does
-  not use them yet (issue #82)
+  not use them yet (issue #82, PR #690)
 
 ## 1.6.0 (2026-12-09)
 
