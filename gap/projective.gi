@@ -377,7 +377,8 @@ AddMethod(FindHomDbProjective, FindHomMethodsMatrix.ReducibleIso, 1200);
 
 AddMethod(FindHomDbProjective, FindHomMethodsProjective.NotAbsolutelyIrred, 1100);
 
-# Before the methods that spend long on sporadic groups without success.
+# Before ClassicalNatural, Subfield and C3C5, which on a sporadic group can
+# take long and then fail.
 AddMethod(FindHomDbProjective, FindHomMethodsProjective.NameSporadic, 1075);
 
 AddMethod(FindHomDbProjective, FindHomMethodsProjective.ClassicalNatural, 1050);

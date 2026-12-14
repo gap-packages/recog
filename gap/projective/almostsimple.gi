@@ -139,9 +139,9 @@ InstallGlobalFunction( DoHintedStabChain, function(ri,G,hint)
         else
             maxes := hint.usemax;
         fi;
-        # Where the subgroup of index 2 is reducible, its orbit has length 2
-        # and leaves the chain to genss, which may find no short orbit: try
-        # it last.
+        # Try the maximal subgroup of index 2 last. If it is reducible, its
+        # orbit has length 2, so genss must build the chain for that subgroup
+        # on its own and may find no short orbit.
         last := Filtered(maxes, function(max)
             s := AtlasProgram(hint.name, max);
             return s <> fail and hint.size = 2 * s.size;
@@ -1501,8 +1501,9 @@ function(ri)
   return NeverApplicable; # FIXME: NeverApplicable here really correct?
 end);
 
-# Data for the function NameSporadic. A group fits an entry if the set of
-# maximal elements, under divisibility, of the element orders seen
+# Data for the function NameSporadic. The maximal orders are the element
+# orders seen that divide no other element order seen. A group fits an entry
+# if the set of maximal orders
 # - is contained in maximalOrdersOverset,
 # - contains maximalOrdersSubset,
 # - has length elements if length is bound, and
@@ -1914,9 +1915,10 @@ RECOG.NameSporadicNames := function(nextOrder)
 end;
 
 #! @BeginChunk NameSporadic
-#! This method returns a list of sporadic simple groups, their automorphism
-#! groups and the groups <M>{}^2F_4(2)'</M> and <M>{}^2F_4(2)</M> that the
-#! group underlying <A>ri</A> could be. It does not recognise the Monster and
+#! This method returns a list of names of the sporadic simple groups that the
+#! group underlying <A>ri</A> could be. It also checks for the automorphism
+#! groups of sporadic groups and for <M>{}^2F_4(2)'</M> and
+#! <M>{}^2F_4(2)</M>. It does not recognise the Monster and
 #! the Baby Monster group. It is based on the Magma v2.24.10 function
 #! <C>RecognizeSporadic</C>, but samples element orders only until each
 #! other name is unlikely, at most 500 of them.

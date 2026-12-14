@@ -33,8 +33,8 @@ gap> LookupHintForSimple(ri, Grp(ri), "M11") = TemporaryFailure;
 true
 gap> GENSS.OrbitLengthLimit := lim;;
 
-# The hint for G.2 skips the maximal subgroup G: where G is reducible, its
-# orbit of length 2 leaves the whole chain to genss, which finds no short orbit
+# The hint for G.2 tries the maximal subgroup G last. Here G is reducible, so
+# its orbit has length 2 and genss would have to find the chain on its own.
 gap> ri := RecogNode(AtlasGroup("HS.2", Dimension, 22, Characteristic, 2), true);;
 gap> GENSS.OrbitLengthLimit := 1000;;
 gap> LookupHintForSimple(ri, Grp(ri), "HS.2") = Success;
