@@ -1,4 +1,4 @@
-#@local B, D, F, G, M, N, a, b, c, d, m, x
+#@local B, D, F, G, M, N, a, b, c, d, m, s, x
 gap> START_TEST("ProjectiveMatrix.tst");
 
 # One block: matrices modulo scalars
@@ -81,6 +81,16 @@ projective matrix on blocks [ [ 1 .. 2 ], [ 3 .. 4 ] ]:
  3 1 . .
  . . 1 3
  . . 2 1
+gap> Print(a, "\n");
+ProjectiveMatrix( [ [ Z(7)^0, Z(7)^2, 0*Z(7) ], [ 0*Z(7), Z(7)^0, Z(7) ], 
+  [ Z(7)^4, 0*Z(7), Z(7)^0 ] ] )
+gap> Print(c, "\n");
+ProjectiveMatrix( [ [ Z(7)^0, Z(7)^2, 0*Z(7), 0*Z(7) ], 
+  [ Z(7), Z(7)^0, 0*Z(7), 0*Z(7) ], [ 0*Z(7), 0*Z(7), Z(7)^0, Z(7) ], 
+  [ 0*Z(7), 0*Z(7), Z(7)^2, Z(7)^0 ] ], [ [ 1 .. 2 ], [ 3 .. 4 ] ] )
+gap> s := "";; PrintTo(OutputTextString(s, false), c);;
+gap> EvalString(s) = c;
+true
 
 # The input stays mutable
 gap> N := MutableCopyMatrix(D * M);;
@@ -92,6 +102,8 @@ gap> ProjectiveMatrix(M, [ [ 1, 2 ], [ 3, 4 ] ]) = c;
 true
 
 # Invalid input
+gap> ProjectiveMatrix(5);
+Error, <M> must be a matrix
 gap> ProjectiveMatrix(Z(7)^0 * [[1,2],[2,4]]);
 Error, <M> must be invertible
 gap> ProjectiveMatrix([[1,2],[3,4]]);
