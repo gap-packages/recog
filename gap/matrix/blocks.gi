@@ -162,9 +162,7 @@ RECOG.IsDiagonalBlockOfMatrix := function(m, poss)
 end;
 
 
-# Homomorphism used by these recognition methods:
-# - FindHomMethodsMatrix.BlockScalar
-# - FindHomMethodsProjective.BlocksModScalars
+# Homomorphism used by FindHomMethodsMatrix.BlockScalar.
 RECOG.HomToDiagonalBlock := function(data,el)
   # Verify el is in the domain of definition of this homomorphism.
   # Assuming the recognition result is correct, this is of course always

@@ -21,8 +21,9 @@ SLPforElementFuncsProjective.TrivialGroup_BlocksModScalars := function(ri,g)
     return StraightLineProgramNC( [ [1,0] ], 1 );
 end;
 
-# Identity, equality and order at BlocksModScalars nodes: each diagonal block
-# in <blocks> may differ by its own scalar; entries outside them are ignored.
+# Identity, equality and order of matrices modulo one scalar per diagonal
+# block in <blocks>; entries outside them are ignored. misc/bench-projmat.g
+# compares projective matrices with them.
 RECOG.IsOneBlocksModScalars := function(blocks, x)
   if IsObjWithMemory(x) then
       x := x!.el;
