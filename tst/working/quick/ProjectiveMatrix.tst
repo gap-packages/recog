@@ -170,6 +170,10 @@ gap> ResultOfStraightLineProgram(SLPOfElm(x * m[1]), [ a, b ]) = a;
 true
 gap> BlockRanges(x);
 [ [ 1 .. 3 ] ]
+gap> DiagonalBlocks(x) = DiagonalBlocks(StripMemory(x));
+true
+gap> Matrix(x) = Matrix(StripMemory(x));
+true
 
 #
 gap> STOP_TEST("ProjectiveMatrix.tst");

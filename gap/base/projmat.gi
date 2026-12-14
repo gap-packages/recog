@@ -96,11 +96,21 @@ InstallGlobalFunction( ProjectiveMatrix,
 
 InstallMethod( BlockRanges, [ IsProjectiveMatrixRep ], pm -> pm![2] );
 
+InstallMethod( DiagonalBlocks, [ IsProjectiveMatrixRep ], pm -> pm![1] );
+
+# Elements with memory get IsProjectiveMatrix from their family, but not the
+# representation.
 InstallMethod( BlockRanges,
   [ IsProjectiveMatrix and IsObjWithMemory ],
   m -> BlockRanges(StripMemory(m)) );
 
-InstallMethod( DiagonalBlocks, [ IsProjectiveMatrixRep ], pm -> pm![1] );
+InstallMethod( DiagonalBlocks,
+  [ IsProjectiveMatrix and IsObjWithMemory ],
+  m -> DiagonalBlocks(StripMemory(m)) );
+
+InstallOtherMethod( Matrix,
+  [ IsProjectiveMatrix and IsObjWithMemory ],
+  m -> Matrix(StripMemory(m)) );
 
 InstallOtherMethod( Matrix,
   [ IsProjectiveMatrixRep ],
