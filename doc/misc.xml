@@ -48,7 +48,9 @@ gap> BlockRanges(c);
 
 <#Include Label="IsProjectiveMatrix">
 <#Include Label="ProjectiveMatrix">
+<#Include Label="ProjectiveMatrixByBlocks">
 <#Include Label="BlockRanges">
+<#Include Label="FieldOfProjectiveGroup">
 </Section>
 
 

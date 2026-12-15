@@ -101,6 +101,48 @@ true
 gap> ProjectiveMatrix(M, [ [ 1, 2 ], [ 3, 4 ] ]) = c;
 true
 
+# Projective matrices with a single block share their ranges
+gap> IsIdenticalObj(BlockRanges(a), BlockRanges(b^2)) and
+>    IsIdenticalObj(BlockRanges(a),
+>                   BlockRanges(ProjectiveMatrix(Matrix(b), [ [ 1 .. 3 ] ])));
+true
+
+# Normal forms
+gap> NormalFormOfProjectiveMatrix(a) = NormalFormOfProjectiveMatrix(b);
+true
+gap> N := NormalFormOfProjectiveMatrix(d);;
+gap> N = NormalFormOfProjectiveMatrix(c) and not IsMutable(N);
+true
+gap> List(B, r -> N[r[1], r[1]]);
+[ Z(7)^0, Z(7)^0 ]
+gap> N := Z(2)^0 * [ [ 1, 1 ], [ 0, 1 ] ];;
+gap> NormalFormOfProjectiveMatrix(ProjectiveMatrix(Z(4) * N)) = N;
+true
+
+# Diagonal blocks
+gap> DiagonalBlock(c, 2) = ExtractSubMatrix(M, B[2], B[2]);
+true
+gap> ProjectiveMatrixByBlocks(DiagonalBlocks(d)) = c;
+true
+gap> x := ProjectiveMatrixByBlocks(DiagonalBlocks(c), BlockRanges(c));;
+gap> x = c and IsIdenticalObj(BlockRanges(x), BlockRanges(c));
+true
+gap> IsIdenticalObj(BlockRanges(ProjectiveMatrixByBlocks([ Matrix(a) ])),
+>                   BlockRanges(a));
+true
+gap> ProjectiveMatrixByBlocks(DiagonalBlocks(c), [ [ 1 .. 3 ], [ 4 ] ]);
+Error, <ranges> must be the ranges of the blocks
+gap> ProjectiveMatrixByBlocks([ ]);
+Error, <blocks> must be a non-empty list of matrices
+gap> ProjectiveMatrixByBlocks([ Z(7)^0 * [ [ 1, 2 ] ] ]);
+Error, <blocks> must be a list of non-empty square matrices
+gap> ProjectiveMatrixByBlocks([ [ [ 1 ] ] ]);
+Error, <blocks> must be defined over finite fields
+gap> ProjectiveMatrixByBlocks([ [ [ Z(7) ] ], [ [ Z(5) ] ] ]);
+Error, <blocks> must have one characteristic
+gap> ProjectiveMatrixByBlocks([ Z(7)^0 * [ [ 1, 2 ], [ 2, 4 ] ] ]);
+Error, <blocks> must be invertible
+
 # Invalid input
 gap> ProjectiveMatrix(5);
 Error, <M> must be a matrix
@@ -170,6 +212,13 @@ nstead
 gap> AsList(G);
 Error, refusing to enumerate a group of projective matrices; use recognition i\
 nstead
+gap> [ FieldOfProjectiveGroup(G), DimensionOfProjectiveGroup(G) ];
+[ GF(7), 3 ]
+gap> FieldOfProjectiveGroup(Group(ProjectiveMatrix(Z(49) * Matrix(a))));
+GF(7^2)
+gap> G := Group([ ], One(c));;
+gap> [ FieldOfProjectiveGroup(G), DimensionOfProjectiveGroup(G) ];
+[ GF(7), 4 ]
 
 # Memory
 gap> m := GeneratorsWithMemory([ a, b ]);;
@@ -184,7 +233,9 @@ gap> BlockRanges(x);
 [ [ 1 .. 3 ] ]
 gap> DiagonalBlocks(x) = DiagonalBlocks(StripMemory(x));
 true
-gap> Matrix(x) = Matrix(StripMemory(x));
+gap> Matrix(x) = Matrix(StripMemory(x)) and
+>    DiagonalBlock(x, 1) = DiagonalBlock(StripMemory(x), 1) and
+>    NormalFormOfProjectiveMatrix(m[1]) = NormalFormOfProjectiveMatrix(b);
 true
 
 #
