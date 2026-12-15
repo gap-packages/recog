@@ -214,6 +214,9 @@ true
 # centre of SL(3,4) has order 3 and consists of scalars.
 gap> blackBoxSL := function(g, projective, d, q)
 >   local ri;
+>   if projective then
+>     g := RECOG.ProjectiveGroup(g);
+>   fi;
 >   ri := RecogNode(g, projective);
 >   repeat
 >   until SLCR.FindHom(ri, g, d, q) = Success;
@@ -331,7 +334,7 @@ gap> Collected(List(CompositionFactorsOfRecogNode(ri), f -> f.name));
 [ [ "A5", 1 ], [ "C2", 3 ] ]
 gap> RECOG.CheckLeafData(ri);
 true
-gap> ri := RecogNode(GL(2,5), true, rec());;
+gap> ri := RecogNode(RECOG.ProjectiveGroup(GL(2,5)), true, rec());;
 gap> SetSize(ri, 120); SetFilterObj(ri, IsLeaf); SetFilterObj(ri, IsReady);
 gap> CompositionFactorsOfRecogNode(ri);
 Error, the projective leaf <ri> has neither composition factors in LeafData(<r\

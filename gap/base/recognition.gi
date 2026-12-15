@@ -158,16 +158,12 @@ InstallMethod( RecogNode,
           # this is eventually handed down to the kernel
     SetInitialDataForImageRecogNode(ri,rec(hints := []));
           # this is eventually handed down to the image
-    # Projective matrices test modulo scalars themselves.
-    if projective and not IsProjectiveMatrixCollection(H) then
-        Setisone(ri,IsOneProjective);
-        Setisequal(ri,IsEqualProjective);
-        SetOrderFunc(ri, RECOG.ProjectiveOrder);
-    else
-        Setisone(ri,IsOne);
-        Setisequal(ri,\=);
-        SetOrderFunc(ri, Order);
+    if projective and not IsProjectiveMatrixGroup(H) then
+        ErrorNoReturn("a projective node must hold projective matrices");
     fi;
+    Setisone(ri,IsOne);
+    Setisequal(ri,\=);
+    SetOrderFunc(ri, Order);
     Setdocommute(ri, function(x,y)
       local a,b;
       a := StripMemory(x);
@@ -903,12 +899,7 @@ InstallGlobalFunction( CalcStdPresentationGenericLeaf,
             proj := ProjectiveActionHomomorphismMatrixGroup(
                         RECOG.MatrixGrp(ri));
             G := Image(proj);
-            gens := List(NiceGens(ri), function(a)
-                      if IsProjectiveMatrix(a) then
-                          a := Matrix(a);
-                      fi;
-                      return ImageElm(proj, a);
-                    end);
+            gens := List(NiceGens(ri), a -> ImageElm(proj, Matrix(a)));
         else
             G := Grp(ri);
             gens := NiceGens(ri);

@@ -17,7 +17,8 @@ gap> data := rec(hints := []);;
 gap> data.t := re.basis.blocks.blocks;;
 gap> data.blocksize := 8 / re.basis.blocks.ell;;
 gap> AddMethod(data.hints, FindHomMethodsProjective.DoBaseChangeForBlocks, 2000);;
-gap> ri := RecogniseGeneric(k, FindHomDbProjective, "", data);;
+gap> ri := RecogniseGeneric(RECOG.ProjectiveGroup(k), FindHomDbProjective, "",
+>                          data);;
 gap> IsReady(ri);
 true
 gap> h := Group(List(GeneratorsOfGroup(k), RECOG.HomBackToMats));;
