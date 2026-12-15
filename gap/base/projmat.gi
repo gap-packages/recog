@@ -387,5 +387,5 @@ InstallMethod( FieldOfProjectiveGroup, [ IsProjectiveMatrixGroup ],
   G -> FieldOfMatrixList(Concatenation(List(RECOG.GeneratorsOrOne(G),
                                             DiagonalBlocks))) );
 
-InstallMethod( DimensionOfProjectiveGroup, [ IsProjectiveMatrixGroup ],
+InstallMethod( DegreeOfProjectiveGroup, [ IsProjectiveMatrixGroup ],
   G -> Sum(DiagonalBlocks(RECOG.GeneratorsOrOne(G)[1]), NrRows) );

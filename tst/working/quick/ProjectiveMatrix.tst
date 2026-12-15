@@ -223,12 +223,12 @@ nstead
 gap> AsList(G);
 Error, refusing to enumerate a group of projective matrices; use recognition i\
 nstead
-gap> [ FieldOfProjectiveGroup(G), DimensionOfProjectiveGroup(G) ];
+gap> [ FieldOfProjectiveGroup(G), DegreeOfProjectiveGroup(G) ];
 [ GF(7), 3 ]
 gap> FieldOfProjectiveGroup(Group(ProjectiveMatrix(Z(49) * Matrix(a))));
 GF(7^2)
 gap> G := Group([ ], One(c));;
-gap> [ FieldOfProjectiveGroup(G), DimensionOfProjectiveGroup(G) ];
+gap> [ FieldOfProjectiveGroup(G), DegreeOfProjectiveGroup(G) ];
 [ GF(7), 4 ]
 
 # Memory
