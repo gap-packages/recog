@@ -214,6 +214,11 @@ gap> IsProjectiveMatrixGroup(G);
 true
 gap> IsOne(One(G)) and One(G) = One(a);
 true
+gap> Group(a, c);
+Error, usage: Group(<gen>,...), Group(<gens>), Group(<gens>,<id>)
+gap> List([ [ a, c ], [ c, c^2 ], GeneratorsWithMemory([ a, b ]), G ],
+>         IsGeneratorsOfMagmaWithInverses);
+[ false, true, true, false ]
 gap> Size(G);
 Error, refusing to enumerate a group of projective matrices; use recognition i\
 nstead

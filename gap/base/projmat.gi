@@ -345,9 +345,19 @@ CallFuncList( function()
   od;
 end, [] );
 
-# Projective matrices are invertible by construction.
-InstallTrueMethod( IsGeneratorsOfMagmaWithInverses,
-                   IsProjectiveMatrixCollection );
+# Projective matrices are invertible by construction. As matrices must have
+# one dimension to generate a group, projective matrices must have the same
+# block sizes.
+InstallMethod( IsGeneratorsOfMagmaWithInverses,
+  [ IsProjectiveMatrixCollection ],
+  function(gens)
+    local sizes;
+    if not IsList(gens) then
+      return false;
+    fi;
+    sizes := List(DiagonalBlocks(gens[1]), NrRows);
+    return ForAll(gens, x -> List(DiagonalBlocks(x), NrRows) = sizes);
+  end );
 
 # Errors instead of the generic group methods, which would enumerate the
 # group. Recognise the group instead.
