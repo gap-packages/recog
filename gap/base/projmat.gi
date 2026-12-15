@@ -181,16 +181,43 @@ InstallMethod( DiagonalBlock, [ IsProjectiveMatrixRep, IsPosInt ],
 # The immutable block diagonal matrix with the diagonal blocks <blocks> at
 # the ranges <ranges>.
 RECOG.BlockDiagonalMatrix := function(blocks, ranges)
-  local d, M, i, k;
+  local F, E, template, d, M, i, k;
   if Length(blocks) = 1 then
     return Immutable(blocks[1]);
   fi;
+
+  # The blocks may be stored over different fields, for example GF(2) and
+  # GF(4). The result is stored like a block whose base domain contains
+  # those of all blocks, or over their join if there is no such block.
+  F := BaseDomain(blocks[1]);
+  template := blocks[1];
+  for i in [ 2 .. Length(blocks) ] do
+    E := BaseDomain(blocks[i]);
+    if IsSubset(F, E) then
+      continue;
+    elif IsSubset(E, F) then
+      template := blocks[i];
+    else
+      template := fail;
+      E := GF(Characteristic(F) ^ Lcm(DegreeOverPrimeField(F),
+                                      DegreeOverPrimeField(E)));
+    fi;
+    F := E;
+  od;
+
   d := Last(Last(ranges));
-  M := ZeroMatrix(d, d, blocks[1]);
+  if template = fail then
+    M := NullMat(d, d, F);
+  else
+    M := ZeroMatrix(d, d, template);
+  fi;
   for i in [ 1 .. Length(blocks) ] do
     k := [ 1 .. Length(ranges[i]) ];
     CopySubMatrix(blocks[i], M, k, ranges[i], k, ranges[i]);
   od;
+  if template = fail then
+    return ImmutableMatrix(F, M);
+  fi;
   return MakeImmutable(M);
 end;
 

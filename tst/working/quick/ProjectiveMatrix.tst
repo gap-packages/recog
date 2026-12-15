@@ -1,4 +1,4 @@
-#@local B, D, F, G, M, N, a, b, c, d, m, s, x
+#@local B, D, F, G, M, N, a, b, c, d, m, m2, m4, m8, s, x
 gap> START_TEST("ProjectiveMatrix.tst");
 
 # One block: matrices modulo scalars
@@ -142,6 +142,19 @@ gap> ProjectiveMatrixByBlocks([ [ [ Z(7) ] ], [ [ Z(5) ] ] ]);
 Error, <blocks> must have one characteristic
 gap> ProjectiveMatrixByBlocks([ Z(7)^0 * [ [ 1, 2 ], [ 2, 4 ] ] ]);
 Error, <blocks> must be invertible
+
+# Blocks stored over different fields
+gap> m2 := ImmutableMatrix(GF(2), Z(2)^0 * [ [ 1, 1 ], [ 0, 1 ] ]);;
+gap> m4 := ImmutableMatrix(GF(4), [ [ Z(4), 0*Z(2) ], [ 0*Z(2), Z(2)^0 ] ]);;
+gap> m8 := ImmutableMatrix(GF(8), [ [ Z(8), 0*Z(2) ], [ 0*Z(2), Z(2)^0 ] ]);;
+gap> List([ [ m2, m4 ], [ m4, m2 ], [ m2, m4, m8 ] ], function(l)
+>      local x, n;
+>      x := ProjectiveMatrixByBlocks(l);
+>      n := NormalFormOfProjectiveMatrix(x);
+>      return [ Matrix(x) = DirectSumMat(l), Size(BaseDomain(Matrix(x))),
+>               ForAll(BlockRanges(x), r -> IsOne(n[r[1], r[1]])) ];
+>    end);
+[ [ true, 4, true ], [ true, 4, true ], [ true, 64, true ] ]
 
 # Invalid input
 gap> ProjectiveMatrix(5);
