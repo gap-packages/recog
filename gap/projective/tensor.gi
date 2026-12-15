@@ -83,7 +83,7 @@ RECOG.FindTensorDecomposition := function(G,N)
   gensn := GeneratorsOfGroup(N);
   # FIXME: necessary:?
   #if IsObjWithMemory(gensn[1]) then
-  #    gensn := StripMemory(gensn);
+  #    gensn := RECOG.StripMemory(gensn);
   #fi;
   m := [GModuleByMats(gensn,f)];
   n := [MTX.ProperSubmoduleBasis(m[1])];

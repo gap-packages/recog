@@ -93,7 +93,7 @@ function(ri)
                primeskernel := primes{[cut+1..Length(primes)]},
                orderfunc := Order );
   decompositionData := List(gensm, x-> RECOG.DecomposeNilpotent(data,x));
-  gensfac := List(decompositionData,x -> StripMemory(x[2]));
+  gensfac := List(decompositionData,x -> RECOG.StripMemory(x[2]));
   gensker := List(decompositionData,x -> x[1]);
   ri!.decompositionExponents := List(decompositionData, x -> x[3]);
   H := GroupWithGenerators(gensfac);

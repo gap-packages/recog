@@ -75,15 +75,8 @@ BindRecogMethod("FindHomMethodsMatrix", "GoProjective",
 function(ri)
   local hom,q;
   Info(InfoRecog,2,"Going projective...");
-  # Not StripMemory: on a matrix without memory it maps over the rows and
-  # returns a plain list.
   hom := GroupHomByFuncWithData(Grp(ri), RECOG.ProjectiveGroup(Grp(ri)),
-             function(data, x)
-               if IsObjWithMemory(x) then
-                   x := x!.el;
-               fi;
-               return ProjectiveMatrixNC(x);
-             end, rec());
+             {data, x} -> ProjectiveMatrixNC(RECOG.StripMemory(x)), rec());
   SetHomom(ri,hom);
   # Now give hints downward:
   Setmethodsforimage(ri,FindHomDbProjective);

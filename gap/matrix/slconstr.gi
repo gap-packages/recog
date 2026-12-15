@@ -1844,11 +1844,11 @@ SLCR.FindHom := function(ri, G, d, q)
         fi;
         genlist := List(data.gens, x -> x[1]);
         # the projective order in a projective node
-        data.centreOrder := Order(StripMemory(data.centre));
+        data.centreOrder := Order(RECOG.StripMemory(data.centre));
         for y in gens do
             slp := SLCR.SLSLPbb(data, y, d);
             if slp = fail or
-               StripMemory(y) <> ResultOfStraightLineProgram(slp, genlist) then
+               RECOG.StripMemory(y) <> ResultOfStraightLineProgram(slp, genlist) then
                 data := fail;
                 break;
             fi;
@@ -1866,25 +1866,25 @@ SLCR.FindHom := function(ri, G, d, q)
     genlist := List(data.gens, x -> x[1]);
     # Now clean out the memory everywhere in data:
     for i in [1..Length(data.gens)] do
-        data.gens[i][1] := StripMemory(data.gens[i][1]);
+        data.gens[i][1] := RECOG.StripMemory(data.gens[i][1]);
     od;
     for i in [1..Length(data.trangp)] do
         for j in [1..Length(data.trangp[i])] do
-            data.trangp[i][j] := StripMemory(data.trangp[i][j]);
-            data.trangpgamma[i][j] := StripMemory(data.trangpgamma[i][j]);
+            data.trangp[i][j] := RECOG.StripMemory(data.trangp[i][j]);
+            data.trangpgamma[i][j] := RECOG.StripMemory(data.trangpgamma[i][j]);
         od;
     od;
-    data.centre := StripMemory(data.centre);
-    data.c := StripMemory(data.c);
-    data.t21 := StripMemory(data.t21);
-    data.t21invtran := StripMemory(data.t21invtran);
-    data.sinv := StripMemory(data.sinv);
+    data.centre := RECOG.StripMemory(data.centre);
+    data.c := RECOG.StripMemory(data.c);
+    data.t21 := RECOG.StripMemory(data.t21);
+    data.t21invtran := RECOG.StripMemory(data.t21invtran);
+    data.sinv := RECOG.StripMemory(data.sinv);
 
     ri!.data := data;
     ri!.dimension := d;
     Setslpforelement(ri, SLPforElementFuncsMatrix.SLConstructive);
     SetFilterObj(ri, IsLeaf);
-    SetNiceGens(ri, StripMemory(genlist));
+    SetNiceGens(ri, RECOG.StripMemory(genlist));
     Setslptonice(ri, SLPOfElms(genlist));
 
     # G is a quotient of SL(d,q) by a central subgroup, and data.centre is the

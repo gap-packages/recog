@@ -129,7 +129,7 @@ end;
 # `R` is a list of `logInt2N + 1` random elements of `Grp(ri)`.
 RECOG.HeuristicThreeCycleTest := function(ri, c, logInt2N, R)
     local r, y, y2, y3, yTo5, k;
-    c := StripMemory(c);
+    c := RECOG.StripMemory(c);
     if not IsOne(c ^ 3) then
         return false;
     fi;
@@ -198,7 +198,7 @@ RECOG.ThreeCycleCandidatesIterator := function(ri, constants)
     # list containing the constructed involutions t_i in steps 2 & 3
     involutions := EmptyPlist(B);
 
-    R := List([1 .. logInt2N + 1], k -> StripMemory(RandomElm(ri, "SnAnUnknownDegree", true)!.el));
+    R := List([1 .. logInt2N + 1], k -> RECOG.StripMemory(RandomElm(ri, "SnAnUnknownDegree", true)!.el));
 
     # Counters
     curInvolutionPos := 1;
@@ -367,13 +367,13 @@ end;
 RECOG.BolsteringElements := function(ri, cWithMem, eps, N)
     local result, R, S, nrPrebolsteringElms, i, c, rWithMem, r, cr, cr2;
     result := [];
-    c := StripMemory(cWithMem);
+    c := RECOG.StripMemory(cWithMem);
     R := Int(Ceil(7 / 4 * Log(Float(eps ^ -1))));
     S := 7 * N * R;
     # find pre-bolstering elements
     for i in [0 .. S] do
         rWithMem := RandomElm(ri, "SnAnUnknownDegree", true)!.el;
-        r := StripMemory(rWithMem);
+        r := RECOG.StripMemory(rWithMem);
         # test whether r is pre-bolstering
         cr := c ^ r;
         cr2 := cr ^ r;
@@ -827,8 +827,8 @@ RECOG.SnAnStandardGenerators := function(ri, g, c, k, eps, N)
         cTilde := s;
     fi;
     if RECOG.SatisfiesAnPresentation(ri,
-                                     StripMemory(gTilde),
-                                     StripMemory(cTilde),
+                                     RECOG.StripMemory(gTilde),
+                                     RECOG.StripMemory(cTilde),
                                      kTilde) then
         return [gTilde, cTilde, kTilde];
     else
@@ -973,7 +973,7 @@ end;
 RECOG.ConstructSnAnIsomorphism := function(ri, n, stdGensAnWithMemory)
     local stdGensAn, sieve, gImage, foundOddPermutation, slp, eval,
         hWithMemory, bWithMemory, stdGensSnWithMemory, b, h, g;
-    stdGensAn := StripMemory(stdGensAnWithMemory);
+    stdGensAn := RECOG.StripMemory(stdGensAnWithMemory);
     Assert(0, Length(stdGensAn) = 2);
     # Construct sieve. In <Cite Key="Con12"/>, Section 3.4, sieve is called E.
     # In <Cite Key="JLNP13"/> sieve is called `xi`.
@@ -990,11 +990,11 @@ RECOG.ConstructSnAnIsomorphism := function(ri, n, stdGensAnWithMemory)
     # was computed correctly.
     for g in ri!.gensHmem do
         if n < 11 then
-            gImage := RECOG.FindImageSnAnSmallDegree(ri, n, StripMemory(g),
+            gImage := RECOG.FindImageSnAnSmallDegree(ri, n, RECOG.StripMemory(g),
                                                      stdGensAn[1], stdGensAn[2],
                                                      sieve);
         else
-            gImage := RECOG.FindImageAn(ri, n, StripMemory(g),
+            gImage := RECOG.FindImageAn(ri, n, RECOG.StripMemory(g),
                                         stdGensAn[1], stdGensAn[2],
                                         sieve[1], sieve[2]);
         fi;
@@ -1008,7 +1008,7 @@ RECOG.ConstructSnAnIsomorphism := function(ri, n, stdGensAnWithMemory)
         slp := RECOG.SLPforAn(n, gImage);
         eval := ResultOfStraightLineProgram(slp,
                                             [stdGensAn[2], stdGensAn[1]]);
-        if eval <> StripMemory(g) then return fail; fi;
+        if eval <> RECOG.StripMemory(g) then return fail; fi;
     od;
     if not foundOddPermutation then
         return rec(type := "An",
@@ -1026,8 +1026,8 @@ RECOG.ConstructSnAnIsomorphism := function(ri, n, stdGensAnWithMemory)
         bWithMemory := hWithMemory * bWithMemory;
     fi;
     stdGensSnWithMemory := [bWithMemory, hWithMemory];
-    b := StripMemory(bWithMemory);
-    h := StripMemory(hWithMemory);
+    b := RECOG.StripMemory(bWithMemory);
+    h := RECOG.StripMemory(hWithMemory);
     if not RECOG.SatisfiesSnPresentation(ri, n, b, h) then
         return fail;
     fi;
@@ -1036,18 +1036,18 @@ RECOG.ConstructSnAnIsomorphism := function(ri, n, stdGensAnWithMemory)
     fi;
     for g in ri!.gensHmem do
         if n < 11 then
-            gImage := RECOG.FindImageSnAnSmallDegree(ri, n, StripMemory(g),
+            gImage := RECOG.FindImageSnAnSmallDegree(ri, n, RECOG.StripMemory(g),
                                                      stdGensAn[1], stdGensAn[2],
                                                      sieve);
         else
-            gImage := RECOG.FindImageSn(ri, n, StripMemory(g),
+            gImage := RECOG.FindImageSn(ri, n, RECOG.StripMemory(g),
                                         b, h,
                                         sieve[1], sieve[2]);
         fi;
         if gImage = fail then return fail; fi;
         slp := RECOG.SLPforSn(n, gImage);
         eval := ResultOfStraightLineProgram(slp, [h, b]);
-        if eval <> StripMemory(g) then return fail; fi;
+        if eval <> RECOG.StripMemory(g) then return fail; fi;
     od;
     return rec(type := "Sn",
                isoData := rec(stdGens:=[b, h], stdGensAn:=stdGensAn, sieve:=sieve, degree:=n),

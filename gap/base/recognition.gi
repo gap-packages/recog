@@ -142,12 +142,24 @@ InstallGlobalFunction( TryFindHomMethod,
     fi;
   end );
 
+# StripMemory as in GAP after gap-system/gap#6969: a list is mapped only
+# if its first entry has memory. GAP's StripMemory before that maps over
+# every list, so it turns a matrix without memory into a plain list of rows.
+RECOG.StripMemory := function(x)
+  if IsObjWithMemory(x) then
+    return x!.el;
+  elif IsList(x) and IsBound(x[1]) and IsObjWithMemory(x[1]) then
+    return List(x, RECOG.StripMemory);
+  fi;
+  return x;
+end;
+
 # Whether <x> and <y> commute. Their memory is stripped first, so that the
 # products do not extend the shared program.
 RECOG.DoCommute := function(x, y)
   local a, b;
-  a := StripMemory(x);
-  b := StripMemory(y);
+  a := RECOG.StripMemory(x);
+  b := RECOG.StripMemory(y);
   return a * b = b * a;
 end;
 
@@ -326,7 +338,7 @@ InstallMethod( GetElmOrd, "for a recognition node and a record",
             r.order := ri!.rando[r.nr];
         fi;
     else
-        x := StripMemory(r.el);
+        x := RECOG.StripMemory(r.el);
         r.order := Order(x);
     fi;
   end );
@@ -614,7 +626,7 @@ InstallGlobalFunction( RecogniseGeneric,
         # Now we want to have preimages of the new generators in the image:
         Info(InfoRecog,2,"Calculating preimages of nice generators.");
         ri!.pregensfacwithmem := CalcNiceGens(rifac, ri!.gensHmem);
-        Setpregensfac(ri, StripMemory(ri!.pregensfacwithmem));
+        Setpregensfac(ri, RECOG.StripMemory(ri!.pregensfacwithmem));
 
         # Now create the kernel generators with the stored method:
         succ := CallFuncList(findgensNmeth(ri).method,
@@ -669,7 +681,7 @@ InstallGlobalFunction( RecogniseGeneric,
         SlotUsagePattern(gensNslp(ri));
 
         # This is now in terms of the generators of H!
-        N := Group(StripMemory(gensN(ri)));
+        N := Group(RECOG.StripMemory(gensN(ri)));
 
         Add(depthString,'K');
         riker := RecogniseGeneric( N, methoddb, depthString, InitialDataForKernelRecogNode(ri) );
@@ -1038,7 +1050,7 @@ InstallOtherMethod( \in, "for a group element and a recognition node",
     else
         gens := NiceGens(ri);
         if IsObjWithMemory(gens[1]) then
-            gens := StripMemory(gens);
+            gens := RECOG.StripMemory(gens);
         fi;
         return el = ResultOfStraightLineProgram(slp,gens);
     fi;

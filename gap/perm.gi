@@ -491,7 +491,7 @@ function(ri)
     SetFilterObj(ri,IsLeaf);
     # the labels are the identity followed by the pcgs
     SetLeafData(ri,RECOG.LeafDataPcgs(
-        List(StripMemory(AsList(pcgs)), x -> Position(S.labels,x)),
+        List(RECOG.StripMemory(AsList(pcgs)), x -> Position(S.labels,x)),
         RelativeOrders(pcgs)));
     SetSize(G,SizeStabChain(S));
     SetSize(ri,SizeStabChain(S));

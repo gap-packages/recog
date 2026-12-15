@@ -132,7 +132,7 @@ InstallGlobalFunction( DoHintedStabChain, function(ri,G,hint)
     fi;
     stdgens := stdgens.gens;
     #Setslptostd(ri,SLPOfElms(stdgens));
-    #SetStdGens(ri,StripMemory(stdgens));
+    #SetStdGens(ri,RECOG.StripMemory(stdgens));
     if IsBound(hint.usemax) then
         if IsBound(hint.brauercharelm) then
             elm := ResultOfStraightLineProgram(hint.brauercharelm,stdgens);
@@ -151,7 +151,7 @@ InstallGlobalFunction( DoHintedStabChain, function(ri,G,hint)
                 return TemporaryFailure;
             fi;
             maxgens := ResultOfStraightLineProgram(s.program,
-                                                   StripMemory(stdgens));
+                                                   RECOG.StripMemory(stdgens));
             m := GModuleByMats(maxgens,ri!.field);
             if MTX.IsIrreducible(m) then
                 Info(InfoRecog,2,"Found irreducible submodule!");
