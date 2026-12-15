@@ -1,4 +1,4 @@
-#@local B, D, F, G, M, N, a, b, c, d, m, m2, m4, m8, s, x
+#@local B, D, F, G, M, N, a, b, c, d, e, f, m, m2, m4, m8, s, x
 gap> START_TEST("ProjectiveMatrix.tst");
 
 # One block: matrices modulo scalars
@@ -43,6 +43,15 @@ gap> ProjectiveMatrix(Z(4) * M) = ProjectiveMatrix(M);
 true
 gap> Order(ProjectiveMatrix(Z(4) * M));
 2
+
+# Matrix objects that are no lists, here over GF(257), become list matrices,
+# so that they combine with those from IdentityMat
+gap> e := ProjectiveMatrix(IdentityMat(2, GF(257)));;
+gap> f := ProjectiveMatrix(IdentityMatrix(GF(257), 2));;
+gap> e = f and IsOne(e * f) and IsPlistRep(Matrix(f));
+true
+gap> ProjectiveMatrixByBlocks([ IdentityMatrix(GF(257), 2) ]) = e;
+true
 
 # Two blocks: block diagonal matrices modulo block scalars
 gap> B := [ [ 1 .. 2 ], [ 3 .. 4 ] ];;
@@ -213,6 +222,8 @@ gap> G := Group(a, b^2);
 gap> IsProjectiveMatrixGroup(G);
 true
 gap> IsOne(One(G)) and One(G) = One(a);
+true
+gap> IsFinite(G) and IsFinite(Group(One(a)));
 true
 gap> Group(a, c);
 Error, usage: Group(<gen>,...), Group(<gens>), Group(<gens>,<id>)

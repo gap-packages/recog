@@ -70,6 +70,16 @@ InstallGlobalFunction( ProjectiveMatrixByBlocksNC,
   blocks -> Objectify( RECOG.ProjectiveMatrixFamily(blocks[1])!.type,
                        [ Immutable(blocks) ] ) );
 
+# The matrix object <M> over the field <R> as a list matrix: GAP neither
+# compares nor multiplies matrix objects that are no lists, such as those
+# in IsPlistMatrixRep, with list matrices, such as IdentityMat returns.
+RECOG.AsListMatrix := function(M, R)
+  if IsList(M) then
+    return M;
+  fi;
+  return ImmutableMatrix(R, Unpack(M));
+end;
+
 InstallGlobalFunction( ProjectiveMatrixByBlocks,
   function(blocks)
     local p, B, R;
@@ -95,6 +105,7 @@ InstallGlobalFunction( ProjectiveMatrixByBlocks,
         ErrorNoReturn("<blocks> must be invertible");
       fi;
     od;
+    blocks := List(blocks, B -> RECOG.AsListMatrix(B, BaseDomain(B)));
     return ProjectiveMatrixByBlocksNC(blocks);
   end );
 
@@ -115,6 +126,7 @@ InstallGlobalFunction( ProjectiveMatrix,
     if RankMat(M) <> d then
       ErrorNoReturn("<M> must be invertible");
     fi;
+    M := RECOG.AsListMatrix(M, R);
 
     if Length(ranges) = 0 then
       return ProjectiveMatrixNC(M);
@@ -358,6 +370,10 @@ InstallMethod( IsGeneratorsOfMagmaWithInverses,
     sizes := List(DiagonalBlocks(gens[1]), NrRows);
     return ForAll(gens, x -> List(DiagonalBlocks(x), NrRows) = sizes);
   end );
+
+# Over finite fields, groups of projective matrices are finite; the generic
+# method for IsFinite calls Size.
+InstallTrueMethod( IsFinite, IsProjectiveMatrixGroup );
 
 # Errors instead of the generic group methods, which would enumerate the
 # group. Recognise the group instead.

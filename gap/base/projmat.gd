@@ -35,8 +35,8 @@
 ## <P/>
 ## <Ref Filt="IsProjectiveMatrixGroup"/> is
 ## <C>IsProjectiveMatrixCollection and IsGroup</C>. Groups of projective
-## matrices can be generated, but <Ref Attr="Size" BookName="Ref"/>,
-## membership tests, <C>Random</C> and listing the elements raise errors
+## matrices can be generated and are finite, but
+## <Ref Attr="Size" BookName="Ref"/>, membership tests, <C>Random</C> and listing the elements raise errors
 ## instead of running generic methods, which would enumerate the group.
 ## </Description>
 ## </ManSection>
@@ -67,8 +67,11 @@ DeclareRepresentation( "IsProjectiveMatrixRep",
 ## with these blocks; the result is <A>M</A> modulo the diagonal matrices
 ## that are scalar on each range.
 ## <P/>
-## <Ref Func="ProjectiveMatrixNC"/> checks nothing and ignores the entries
-## of <A>M</A> outside the diagonal blocks.
+## A matrix object <A>M</A> that is not a list is stored as a list matrix
+## over its base domain: &GAP; neither compares nor multiplies such matrix
+## objects with list matrices.
+## <Ref Func="ProjectiveMatrixNC"/> checks and converts nothing, and ignores
+## the entries of <A>M</A> outside the diagonal blocks.
 ## </Description>
 ## </ManSection>
 ## <#/GAPDoc>
@@ -84,8 +87,9 @@ DeclareGlobalFunction( "ProjectiveMatrixNC" );
 ## <A>blocks</A> must be a non-empty list of invertible square matrices over
 ## finite fields of one characteristic. The result is the block diagonal
 ## matrix with these diagonal blocks, in this order, modulo the diagonal
-## matrices that are scalar on each block.
-## <Ref Func="ProjectiveMatrixByBlocksNC"/> checks nothing.
+## matrices that are scalar on each block. Blocks are stored as for
+## <Ref Func="ProjectiveMatrix"/>.
+## <Ref Func="ProjectiveMatrixByBlocksNC"/> checks and converts nothing.
 ## </Description>
 ## </ManSection>
 ## <#/GAPDoc>
