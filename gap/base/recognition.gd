@@ -101,10 +101,9 @@ DeclareFilter( "IsReady" );
 ## <ManSection>
 ## <Attr Name="Grp" Arg="ri"/>
 ## <Description>
-## The value of this attribute is the group whose quotient the recognition
-## node <A>ri</A> recognises, see Section
-## <Ref Sect="rirecord"/>. Unless <A>ri</A> is projective, this quotient is
-## <C>Grp(<A>ri</A>)</C> itself. This attribute is always present during
+## The value of this attribute is the group that the recognition node
+## <A>ri</A> recognises, see Section <Ref Sect="rirecord"/>. This attribute
+## is always present during
 ## recognition and after completion. Note that the generators of the group
 ## object stored here always have a memory attached to them, such that
 ## elements that are generated from them remember, how they were acquired.
@@ -483,14 +482,6 @@ DeclareObsoleteSynonymAttr( "forkernel", "InitialDataForKernelRecogNode", 1 );
 # Used to transport information about the group down to the image:
 DeclareAttribute( "InitialDataForImageRecogNode", IsRecogNode, "mutable" );
 DeclareObsoleteSynonymAttr( "forfactor", "InitialDataForImageRecogNode", 1 );
-# Used to check whether group elements are equal to one after recognition:
-DeclareAttribute( "isone", IsRecogNode, "mutable" );
-# Used to compare group elements after recognition:
-DeclareAttribute( "isequal", IsRecogNode, "mutable" );
-# Used to compute order of group elements after recognition:
-DeclareAttribute( "OrderFunc", IsRecogNode, "mutable" );
-# Used to check whether two group elements commute:
-DeclareAttribute( "docommute", IsRecogNode, "mutable" );
 
 
 #############################################################################

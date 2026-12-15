@@ -40,19 +40,19 @@ gap> for i in [1 .. Length(r!.blocks)] do
 >     od;
 > od;
 gap> x := ProjectiveMatrix(x, r!.blocks);;
-gap> isone(r)(x);
+gap> IsOne(x);
 true
 gap> h := GeneratorsOfGroup(Grp(r))[1];;
-gap> isone(r)(h);
+gap> IsOne(h);
 false
-gap> isequal(r)(x * h, h);
+gap> x * h = h;
 true
-gap> OrderFunc(r)(x);
+gap> Order(x);
 1
-gap> o := OrderFunc(r)(h);;
-gap> isone(r)(h^o) and ForAll(PrimeDivisors(o), p -> not isone(r)(h^(o/p)));
+gap> o := Order(h);;
+gap> IsOne(h^o) and ForAll(PrimeDivisors(o), p -> not IsOne(h^(o/p)));
 true
-gap> OrderFunc(r)(GeneratorsWithMemory([h])[1]) = o;
+gap> Order(GeneratorsWithMemory([h])[1]) = o;
 true
 
 #
@@ -60,7 +60,7 @@ gap> SLPWorks := function(r, x)
 >     local s;
 >     s := SLPforElement(r, x);
 >     return s <> fail and
->            isequal(r)(ResultOfStraightLineProgram(s, NiceGens(r)), x);
+>            ResultOfStraightLineProgram(s, NiceGens(r)) = x;
 > end;;
 gap> ForAll(nodes, r -> ForAll(GeneratorsOfGroup(Grp(r)), x -> SLPWorks(r, x)));
 true

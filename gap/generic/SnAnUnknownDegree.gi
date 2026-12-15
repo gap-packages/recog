@@ -130,7 +130,7 @@ end;
 RECOG.HeuristicThreeCycleTest := function(ri, c, logInt2N, R)
     local r, y, y2, y3, yTo5, k;
     c := StripMemory(c);
-    if not isone(ri)(c ^ 3) then
+    if not IsOne(c ^ 3) then
         return false;
     fi;
     for k in [1 .. logInt2N + 1] do
@@ -139,9 +139,9 @@ RECOG.HeuristicThreeCycleTest := function(ri, c, logInt2N, R)
         # 1, 2, 3 or 5.
         y := c * c ^ r;
         y2 := y^2;
-        if not isone(ri)(y2) then
+        if not IsOne(y2) then
           y3 := y2 * y;
-          if not isone(ri)(y3) and not isone(ri)(y2 * y3) then
+          if not IsOne(y3) and not IsOne(y2 * y3) then
             return false;
           fi;
         fi;
@@ -268,9 +268,9 @@ RECOG.ThreeCycleCandidatesIterator := function(ri, constants)
                 for a in [1 .. logInt2N] do
                     tPowerOld := tPower;
                     tPower := tPower ^ 2;
-                    if isone(ri)(tPower) then break; fi;
+                    if IsOne(tPower) then break; fi;
                 od;
-                if not isone(ri)(tPower) then
+                if not IsOne(tPower) then
                     return NeverApplicable;
                 fi;
                 involutions[curInvolutionPos] := tPowerOld;
@@ -318,7 +318,7 @@ RECOG.ThreeCycleCandidatesIterator := function(ri, constants)
             t := involutions[curInvolutionPos];
             nrTriedConjugates[curInvolutionPos] := nrTriedConjugates[curInvolutionPos] + 1;
             c := t ^ RandomElm(ri, "SnAnUnknownDegree", true)!.el;
-            if isequal(ri)(t * c, c * t) then
+            if t * c = c * t then
                 continue;  # we have to start over
             fi;
             nrNonCommutingConjugates[curInvolutionPos] := nrNonCommutingConjugates[curInvolutionPos] + 1;
@@ -377,12 +377,12 @@ RECOG.BolsteringElements := function(ri, cWithMem, eps, N)
         # test whether r is pre-bolstering
         cr := c ^ r;
         cr2 := cr ^ r;
-        if not docommute(ri)(cr, c)
-                and not isequal(ri)(cr2, c)
-                and not isequal(ri)(cr2, c ^ 2)
-                and docommute(ri)(cr2, c)
+        if not RECOG.DoCommute(cr, c)
+                and cr2 <> c
+                and cr2 <> c ^ 2
+                and RECOG.DoCommute(cr2, c)
         then
-            if isone(ri)((cr ^ (c * r)
+            if IsOne((cr ^ (c * r)
                       * cr ^ (cr2 * c)) ^ 3)
             then
                 Add(result, cWithMem ^ 2 * rWithMem);
@@ -422,7 +422,7 @@ RECOG.IsFixedPoint := function(ri, g, c, r)
         local nrTrivialComm, h;
         nrTrivialComm := 0;
         for h in H do
-            if docommute(ri)(x, h) then
+            if RECOG.DoCommute(x, h) then
                 nrTrivialComm := nrTrivialComm + 1;
             fi;
             if nrTrivialComm >= 2 then
@@ -615,13 +615,13 @@ RECOG.AppendPoints := function(ri, g, c, r, s, k, k0)
     for j in [1 .. k0 - 1] do
         # invariant: x = c ^ (r ^ j)
         x := x ^ r;
-        if docommute(ri)(x, gTilde * c ^ 2) then
+        if RECOG.DoCommute(x, gTilde * c ^ 2) then
             # If sTilde doesn't already store a point, then store x.
-            if isone(ri)(sTilde) then
+            if IsOne(sTilde) then
                 sTilde := x;
             fi;
             # Do we now have two different points? If so, append them.
-            if not isone(ri)(sTilde) and not isequal(ri)(sTilde, x) then
+            if not IsOne(sTilde) and sTilde <> x then
                 kTilde := kTilde + 2;
                 gTilde := gTilde * sTilde ^ (x ^ 2);
                 sTilde := One(gTilde);
@@ -636,7 +636,7 @@ end;
 # p : prime
 # Returns whether g is an element of order p.
 RECOG.IsElmOfPrimeOrder := function(ri, g, p)
-    if not isone(ri)(g) and isone(ri)(g ^ p) then
+    if not IsOne(g) and IsOne(g ^ p) then
         return true;
     else
         return false;
@@ -688,7 +688,7 @@ RECOG.BuildCycle := function(ri, c, x, N)
         return fail;
     fi;
     # case |alpha - beta| = 0
-    if isequal(ri)(d, c) or isequal(ri)(d, c ^ 2) then
+    if d = c or d = c ^ 2 then
         return [y, 2 * m + 3];
     fi;
     # case |alpha - beta| = 1
@@ -701,7 +701,7 @@ RECOG.BuildCycle := function(ri, c, x, N)
     # w in v ^ <x>
     if not RECOG.IsElmOfPrimeOrder(ri, d * c, 2) then
         # case 1, alpha > beta
-        if docommute(ri)(dx, d ^ c) then
+        if RECOG.DoCommute(dx, d ^ c) then
             e := dx ^ c;
         # case 2, alpha < beta
         else
@@ -710,7 +710,7 @@ RECOG.BuildCycle := function(ri, c, x, N)
     # w not in v ^ <x>
     else
         # case 3, alpha > beta
-        if not docommute(ri)(dx, d ^ c) then
+        if not RECOG.DoCommute(dx, d ^ c) then
             e := dx ^ (c ^ 2);
         # case 4, alpha < beta
         else
@@ -818,7 +818,7 @@ RECOG.SnAnStandardGenerators := function(ri, g, c, k, eps, N)
         kTilde := tmp[3];
         if kTilde > N then return fail; fi;
     od;
-    if isone(ri)(s) then
+    if IsOne(s) then
         gTilde := c2 * gTilde;
         cTilde := c;
     else
@@ -890,15 +890,15 @@ RECOG.FindImageSnAnSmallDegree := function(ri, n, g, s, t, e)
                     h2 := T[5 * k - 4] ^ c;
 
                     h2h1 := h2 * h1;
-                    if isone(ri)(h2h1) or isone(ri)(h2 * h2h1) then
+                    if IsOne(h2h1) or IsOne(h2 * h2h1) then
                         continueI := true; # continue loop i
                         break;
                     fi;
                     h1h2Comm := Comm(h1, h2);
-                    if isone(ri)(h1h2Comm) then
+                    if IsOne(h1h2Comm) then
                         continueJ := true; # continue loop j
                         break;
-                    elif isone(ri)(h1h2Comm ^ 2) then
+                    elif IsOne(h1h2Comm ^ 2) then
                         S[k] := 2;
                     fi;
                 od;
@@ -912,7 +912,7 @@ RECOG.FindImageSnAnSmallDegree := function(ri, n, g, s, t, e)
                 if S[1] = S[2] then
                     if S[1] = 1 then
                         for k in [2 .. 5] do
-                            if docommute(ri)(h1, T[k] ^ c) then
+                            if RECOG.DoCommute(h1, T[k] ^ c) then
                                 continueJ := true; # continue loop j
                                 break;
                             fi;
@@ -925,7 +925,7 @@ RECOG.FindImageSnAnSmallDegree := function(ri, n, g, s, t, e)
                         m := 8;
                     fi;
                     for k in [1 .. 2] do
-                        if docommute(ri)(h1, T[m + k] ^ c) then
+                        if RECOG.DoCommute(h1, T[m + k] ^ c) then
                             continueJ := true; # continue loop j
                             break;
                         fi;
@@ -1008,7 +1008,7 @@ RECOG.ConstructSnAnIsomorphism := function(ri, n, stdGensAnWithMemory)
         slp := RECOG.SLPforAn(n, gImage);
         eval := ResultOfStraightLineProgram(slp,
                                             [stdGensAn[2], stdGensAn[1]]);
-        if not isequal(ri)(eval, StripMemory(g)) then return fail; fi;
+        if eval <> StripMemory(g) then return fail; fi;
     od;
     if not foundOddPermutation then
         return rec(type := "An",
@@ -1047,7 +1047,7 @@ RECOG.ConstructSnAnIsomorphism := function(ri, n, stdGensAnWithMemory)
         if gImage = fail then return fail; fi;
         slp := RECOG.SLPforSn(n, gImage);
         eval := ResultOfStraightLineProgram(slp, [h, b]);
-        if not isequal(ri)(eval, StripMemory(g)) then return fail; fi;
+        if eval <> StripMemory(g) then return fail; fi;
     od;
     return rec(type := "Sn",
                isoData := rec(stdGens:=[b, h], stdGensAn:=stdGensAn, sieve:=sieve, degree:=n),

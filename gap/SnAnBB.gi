@@ -18,14 +18,14 @@
 ##
 RECOG.SatisfiesSnPresentation := function(ri, n, r, s)
     local j, t;
-    if not isone(ri)((r * s)^(n-1)) then
+    if not IsOne((r * s)^(n-1)) then
         return false;
     fi;
     j := 2;
     t := r;
     while j <= n/2 do
         t := t * r;
-        if not isone(ri)(Comm(s,t)^2) then
+        if not IsOne(Comm(s,t)^2) then
             return false;
         fi;
         j := j + 1;
@@ -36,26 +36,26 @@ end;
 RECOG.SatisfiesAnPresentation := function(ri, s, t, n)
     local j, r, ti, tr;
 
-    if not isone(ri)(s^(n-2)) or not isone(ri)(t^3) then
+    if not IsOne(s^(n-2)) or not IsOne(t^3) then
         return false;
     fi;
 
     if IsOddInt(n) then
         # we already know s^(n-2) = t^3 = 1
-        if not isone(ri)((s * t)^n) then
+        if not IsOne((s * t)^n) then
             return false;
         fi;
         tr := t;
         for j in [1..(n-3)/2] do
             tr := tr ^ s; # equal to t^(s^j)
-            if not isone(ri)((t * tr)^2) then
+            if not IsOne((t * tr)^2) then
                 return false;
             fi;
         od;
         return true;
     else
         # we already know s^(n-2) = t^3 = 1
-        if not isone(ri)((s * t)^(n-1)) then
+        if not IsOne((s * t)^(n-1)) then
             return false;
         fi;
         j := 1;
@@ -63,8 +63,8 @@ RECOG.SatisfiesAnPresentation := function(ri, s, t, n)
         ti := t^-1;
         while j <= (n-2)/2  do
             r := r * s;
-            if (IsEvenInt(j) and not isone(ri)((t *(t^r))^2)) or
-               (IsOddInt(j) and not isone(ri)((ti *(t^r))^2)) then
+            if (IsEvenInt(j) and not IsOne((t *(t^r))^2)) or
+               (IsOddInt(j) and not IsOne((ti *(t^r))^2)) then
                 return false;
             fi;
             j := j + 1;
@@ -200,7 +200,7 @@ RECOG.IsImagePointSn := function(ri, n, z, g,  h, j,  t1z, t2z)
 
     cnt := 0;
     for k in [ 1 .. 4 ] do
-        if not isequal(ri)(t1z*s[k],s[k]*t1z) then
+        if t1z*s[k] <> s[k]*t1z then
             cnt := cnt + 1;
         fi;
     od;
@@ -208,7 +208,7 @@ RECOG.IsImagePointSn := function(ri, n, z, g,  h, j,  t1z, t2z)
 
     cnt := 0;
     for k in [ 1 .. 4 ] do
-        if not isequal(ri)(t2z*s[k],s[k]*t2z) then
+        if t2z*s[k] <> s[k]*t2z then
             cnt := cnt + 1;
         fi;
     od;
@@ -239,10 +239,10 @@ RECOG.FindImageSn := function(ri, n, z, g, h, xis, xisl)
             mxjpm := xisl[j+m];
             while l <= 3 do  # limit support of i+l-1
                 lp1 := l mod 3 + 1;
-                if isequal(ri)(tz[l]*xis[j],xis[j]*tz[l]) then
+                if tz[l]*xis[j] = xis[j]*tz[l] then
                     sup[l] := Difference( sup[l], mxj);
                     sup[lp1] := Difference( sup[lp1], mxj);
-                    if isequal(ri)(tz[lp1]*xis[j],xis[j]*tz[lp1]) then
+                    if tz[lp1]*xis[j] = xis[j]*tz[lp1] then
                         sup[lp1 mod 3 + 1] :=
                             Difference( sup[lp1 mod 3 + 1], mxj);
                     else
@@ -250,10 +250,10 @@ RECOG.FindImageSn := function(ri, n, z, g, h, xis, xisl)
                             Difference( sup[lp1 mod 3 + 1], mxjpm);
                     fi;
                     l := 4;  # exit loop over l
-                elif isequal(ri)(tz[l]*xis[j+m],xis[j+m]*tz[l]) then
+                elif tz[l]*xis[j+m] = xis[j+m]*tz[l] then
                     sup[l] := Difference( sup[l], mxjpm);
                     sup[lp1] := Difference( sup[lp1], mxjpm);
-                    if isequal(ri)(tz[lp1]*xis[j+m],xis[j+m]*tz[lp1]) then
+                    if tz[lp1]*xis[j+m] = xis[j+m]*tz[lp1] then
                         sup[(lp1) mod 3 + 1] :=
                             Difference( sup[lp1 mod 3 + 1], mxjpm);
                     else
@@ -686,7 +686,7 @@ RECOG.IsImagePointAn := function(ri, n, z, g, h, j, s, a, b, t1z, t2z)
 
     cnt := 0;
     for k in [ 1 .. 5 ] do
-        if not isequal(ri)(t1z*sc[k],sc[k]*t1z) then
+        if t1z*sc[k] <> sc[k]*t1z then
             cnt := cnt + 1;
         fi;
     od;
@@ -694,7 +694,7 @@ RECOG.IsImagePointAn := function(ri, n, z, g, h, j, s, a, b, t1z, t2z)
 
     cnt := 0;
     for k in [ 1 .. 5 ] do
-        if not isequal(ri)(t2z*sc[k],sc[k]*t2z) then
+        if t2z*sc[k] <> sc[k]*t2z then
             cnt := cnt + 1;
         fi;
     od;
@@ -761,28 +761,28 @@ RECOG.FindImageAn := function(ri, n, z, g, h, xis, xisl)
             mxj := xisl[j];
             mxjpm := xisl[j+m];
             while d <= 10 do
-                if isequal(ri)(tdz[d]*xis[j],xis[j]*tdz[d]) then
+                if tdz[d]*xis[j] = xis[j]*tdz[d] then
                     sup[tim[d][1]] := Difference( sup[tim[d][1]], mxj);
                     sup[tim[d][2]] := Difference( sup[tim[d][2]], mxj);
                     sup[tim[d][3]] := Difference( sup[tim[d][3]], mxj);
                     k := tc[d];
                     for jj in [ 1 .. 2 ] do
                         dd := Difference(tim[k[jj]], tim[d])[1];
-                        if isequal(ri)(tdz[k[jj]]*xis[j],xis[j]*tdz[k[jj]]) then
+                        if tdz[k[jj]]*xis[j] = xis[j]*tdz[k[jj]] then
                             sup[dd] :=  Difference( sup[dd], mxj);
                         else
                             sup[dd] :=  Difference( sup[dd], mxjpm);
                         fi;
                     od;
                     d := 11;
-                elif isequal(ri)(tdz[d]*xis[j+m],xis[j+m]*tdz[d]) then
+                elif tdz[d]*xis[j+m] = xis[j+m]*tdz[d] then
                     sup[tim[d][1]] := Difference(sup[tim[d][1]], mxjpm);
                     sup[tim[d][2]] := Difference(sup[tim[d][2]], mxjpm);
                     sup[tim[d][3]] := Difference(sup[tim[d][3]], mxjpm);
                     k := tc[d];
                     for jj in [ 1 .. 2 ] do
                         dd := Difference(tim[k[jj]], tim[d])[1];
-                        if isequal(ri)(tdz[k[jj]]*xis[j+m],xis[j+m]*tdz[k[jj]]) then
+                        if tdz[k[jj]]*xis[j+m] = xis[j+m]*tdz[k[jj]] then
                             sup[dd] :=  Difference( sup[dd], mxjpm);
                         else
                             sup[dd] :=  Difference( sup[dd], mxj);
@@ -873,7 +873,7 @@ end;
 #             if gl = fail then return fail; fi;
 #             slp := RECOG.SLPforSn( n, gl );
 #             eval := ResultOfStraightLineProgram(slp, [gens[2],gens[1]]);
-#             if not isequal(ri)(eval,g) then return fail; fi;
+#             if eval <> g then return fail; fi;
 #         od;
 #         return [ "Sn", [gens[1],gens[2]], xis ];
 #     else
@@ -899,7 +899,7 @@ end;
 #                         if gl = fail then return fail; fi;
 #                         slp := RECOG.SLPforSn(n, gl);
 #                         eval := ResultOfStraightLineProgram(slp,[h,b]);
-#                         if not isequal(ri)(eval,g) then return fail; fi;
+#                         if eval <> g then return fail; fi;
 #                     od;
 #                     return [ "Sn", [b,h] ,xis ];
 #                 else
@@ -908,7 +908,7 @@ end;
 #             else
 #                 slp := RECOG.SLPforAn( n, gl );
 #                 eval:=ResultOfStraightLineProgram(slp,[gens[2],gens[1]]);
-#                 if not isequal(ri)(eval,g) then return fail; fi;
+#                 if eval <> g then return fail; fi;
 #             fi;
 #         od;
 #
@@ -959,8 +959,8 @@ end;
 #         # use this random element to check the transpositions
 #         for a in g2 do
 #             x := a * a^t;
-#             if not(isone(ri)(x)) and not(isone(ri)(x^2)) and
-#                not(isone(ri)(x^3)) then
+#             if not(IsOne(x)) and not(IsOne(x^2)) and
+#                not(IsOne(x^3)) then
 #                 # a is not a transposition
 #                 Info( InfoRecSnAn, 2, "a is not a transposition");
 #                 RemoveElmList(g2,Position(g2,a));
@@ -971,8 +971,8 @@ end;
 #         # use this random element to check the 3-cycle
 #         for a in g4 do
 #             x := a * a^t;
-#             if not(isone(ri)(x)) and not(isone(ri)(x^2)) and
-#                not(isone(ri)(x^3)) and not(isone(ri)(x^5)) then
+#             if not(IsOne(x)) and not(IsOne(x^2)) and
+#                not(IsOne(x^3)) and not(IsOne(x^5)) then
 #                 # a is not a 3-cycle
 #                 Info( InfoRecSnAn, 2, "a is not a 3-cycle");
 #                 RemoveElmList(g4,Position(g4,a));
@@ -980,7 +980,7 @@ end;
 #             fi;
 #         od;
 #
-#         if not(isone(ri)(t)) and isone(ri)(t^n) then
+#         if not(IsOne(t)) and IsOne(t^n) then
 #             # we hope we found an n-cycle
 #             AddStack(g1,t);
 #             elfound[1] := true;
@@ -992,14 +992,14 @@ end;
 #         fi;
 #
 #         b := t^(n-2-delta);
-#         if not(isone(ri)(b)) and isone(ri)(b^2) then
+#         if not(IsOne(b)) and IsOne(b^2) then
 #             # we hope we found a 2(n-2)-cycle
 #             AddStack(g2,b);
 #             elfound[2] := true;
 #             Info( InfoRecSnAn, 2, "found transposition");
 #         fi;
 #
-#         if delta = 1 and not(isone(ri)(t))  and isone(ri)(t^(n-1)) then
+#         if delta = 1 and not(IsOne(t))  and IsOne(t^(n-1)) then
 #             # we hope we found an n or (n-1)-cycle
 #             AddStack(g3,t);
 #             elfound[3] := true;
@@ -1007,7 +1007,7 @@ end;
 #         fi;
 #
 #         b := t^(n-k);
-#         if not(isone(ri)(b)) and isone(ri)(b^3) then
+#         if not(IsOne(b)) and IsOne(b^3) then
 #             # we hope we found a 3(n-k)-element
 #             AddStack(g4,b);
 #             elfound[4] := true;
@@ -1026,8 +1026,8 @@ end;
 #                     # use this opportunity again to check that
 #                     # a really is a transposition
 #                     x := a*h;
-#                     if not(isone(ri)(x)) and not(isone(ri)(x^2)) and
-#                        not(isone(ri)(x^3)) then
+#                     if not(IsOne(x)) and not(IsOne(x^2)) and
+#                        not(IsOne(x^3)) then
 #                         # a is not a transposition
 #                         Info(InfoRecSnAn,2,"a is not a transposition");
 #                         RemoveElmList(g2,Position(g2,a));
@@ -1036,8 +1036,8 @@ end;
 #                     else
 #                         for b in g1 do
 #                           y := Comm(h, h^b);
-#                           if not(isone(ri)(y)) and
-#                              not(isone(ri)(y^2)) and isone(ri)(y^3) then
+#                           if not(IsOne(y)) and
+#                              not(IsOne(y^2)) and IsOne(y^3) then
 #                             Info(InfoRecSnAn,1,"found good transposition");
 #                             if RECOG.SatisfiesSnPresentation( n, b, h ) then
 #                               Info( InfoRecSnAn, 1,
@@ -1064,8 +1064,8 @@ end;
 #                     # use this opportunity again to check that
 #                     # a really is a 3-cycle
 #                     x := a * c;
-#                     if not(isone(ri)(x)) and not(isone(ri)(x^2)) and
-#                        not(isone(ri)(x^3)) and not(isone(ri)(x^5)) then
+#                     if not(IsOne(x)) and not(IsOne(x^2)) and
+#                        not(IsOne(x^3)) and not(IsOne(x^5)) then
 #                         # a is not a 3-cycle
 #                         Info( InfoRecSnAn, 2, "a is not a 3-cycle");
 #                         RemoveElmList(g4,Position(g4,a));
@@ -1073,25 +1073,25 @@ end;
 #                         i := 0;
 #                     else
 #                         for b in g3 do  # choose an n- or (n-1)-cycle
-#                           if not(isone(ri)(Comm(c,c^b)))  then
+#                           if not(IsOne(Comm(c,c^b)))  then
 #                             # hope: supp (c) = {1,2,k}
 #                             t := c*c^b;
-#                             if isequal(ri)(t^2,t) then
+#                             if t^2 = t then
 #                                 # k = 3
 #                                 x := c^(b^2);
 #                                 y := c^x;
-#                                 if isone(ri)(Comm(y, y^(b^2))) then
+#                                 if IsOne(Comm(y, y^(b^2))) then
 #                                     # y\lambda = (1,5,2)
 #                                     h := c^2;
 #                                 else
 #                                     # y\lambda = (1,2,4)
 #                                     h := c;
 #                                 fi;
-#                             elif isone(ri)(Comm(c, c^(b^2))) then
+#                             elif IsOne(Comm(c, c^(b^2))) then
 #                                 # 5 <= k <= n -2
 #                                 x := c^b;
 #                                 y := c^x;
-#                                 if isone(ri)(Comm(y,y^b)) then
+#                                 if IsOne(Comm(y,y^b)) then
 #                                     # y = (1,3,k) hence c = (1,2,k)
 #                                     h := Comm(c^2, x);
 #                                 else
@@ -1101,13 +1101,13 @@ end;
 #                                 # k= 4, n-1
 #                                 x := c^b;
 #                                 y := c^x;
-#                                 if isone(ri)(Comm(y,y^b)) then
+#                                 if IsOne(Comm(y,y^b)) then
 #                                     # y = (n-1, 1, 3), c = (1,2,n-1)
 #                                     h := Comm(c^2,x);
-#                                 elif isone(ri)(Comm(y,y^(b^2))) then
+#                                 elif IsOne(Comm(y,y^(b^2))) then
 #                                     # y = (1,4,5) c = (1,4,2)
 #                                     h := Comm(c,x^2);
-#                                 elif isone(ri)((y*y^b)^2) then
+#                                 elif IsOne((y*y^b)^2) then
 #                                     # y = (1, n-1, n)  c = (1, n-1, 2)
 #                                     h := Comm(c,x^2);
 #                                 else
@@ -1143,8 +1143,8 @@ end;
 #                     # use this opportunity again to check that
 #                     # a really is a 3-cycle
 #                     x := a * c;
-#                     if not(isone(ri)(x)) and not(isone(ri)(x^2)) and
-#                        not(isone(ri)(x^3)) and not(isone(ri)(x^5)) then
+#                     if not(IsOne(x)) and not(IsOne(x^2)) and
+#                        not(IsOne(x^3)) and not(IsOne(x^5)) then
 #                         # a is not a 3-cycle
 #                         Info( InfoRecSnAn, 2, "a is not a 3-cycle");
 #                         RemoveElmList(g4,Position(g4,a));
@@ -1152,9 +1152,9 @@ end;
 #                         i := 0;
 #                     else
 #                         for b in g3 do
-#                           if not(isone(ri)(Comm(c,c^b))) and
-#                              not(isone(ri)(Comm(c,c^(b^2)))) and
-#                              not(isone(ri)(Comm(c,c^(b^4)))) then
+#                           if not(IsOne(Comm(c,c^b))) and
+#                              not(IsOne(Comm(c,c^(b^2)))) and
+#                              not(IsOne(Comm(c,c^(b^4)))) then
 #                             # hope: supp (c) = {1,i,j}
 #                             h := Comm(c^b,c);
 #                             # h = (1,i,i+1)

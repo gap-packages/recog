@@ -143,6 +143,15 @@ InstallGlobalFunction( TryFindHomMethod,
     fi;
   end );
 
+# Whether <x> and <y> commute. Their memory is stripped first, so that the
+# products do not extend the shared program.
+RECOG.DoCommute := function(x, y)
+  local a, b;
+  a := StripMemory(x);
+  b := StripMemory(y);
+  return a * b = b * a;
+end;
+
 InstallMethod( RecogNode,
   "standard method",
   [ IsGroup, IsBool, IsRecord ],
@@ -161,15 +170,6 @@ InstallMethod( RecogNode,
     if projective and not IsProjectiveMatrixGroup(H) then
         ErrorNoReturn("a projective node must hold projective matrices");
     fi;
-    Setisone(ri,IsOne);
-    Setisequal(ri,\=);
-    SetOrderFunc(ri, Order);
-    Setdocommute(ri, function(x,y)
-      local a,b;
-      a := StripMemory(x);
-      b := StripMemory(y);
-      return isequal(ri)(a*b, b*a);
-    end);
     ri!.projective := projective;
     # FIXME: perhaps DON'T set a default for findgensNmeth, to ensure
     # people always set a value? Or at least find some way so that
@@ -192,7 +192,7 @@ InstallMethod( RecogNode,
     # mixing. For the Borel subgroup of SU(3,32) on five generators, two of
     # them trivial, 9 in 1000 streams stayed in a small subgroup for 10
     # elements, against 0 in 1000 without the trivial generators.
-    gens := Filtered(ri!.gensHmem, g -> not isone(ri)(g!.el));
+    gens := Filtered(ri!.gensHmem, g -> not IsOne(g!.el));
     if IsEmpty(gens) then
         gens := ri!.gensHmem;
     fi;
@@ -308,13 +308,13 @@ InstallMethod( RandomElmOrd,
             if not IsBound(ri!.randr[pos]) then
                 ri!.randr[pos] := Next(ri!.prodrep);
             fi;
-            ri!.rando[pos] := OrderFunc(ri)(ri!.randr[pos]!.el);
+            ri!.rando[pos] := Order(ri!.randr[pos]!.el);
         fi;
         res := rec( order := ri!.rando[pos], projective := ri!.projective,
                     el := ri!.randr[pos] );
     else
         res := rec( el := Next(ri!.prodrep) );
-        res.order := OrderFunc(ri)(res.el!.el);
+        res.order := Order(res.el!.el);
         res.projective := ri!.projective;
         Add(ri!.rando,res.order);
     fi;
@@ -336,12 +336,12 @@ InstallMethod( GetElmOrd, "for a recognition node and a record",
         if IsBound(ri!.rando[r.nr]) then
             r.order := ri!.rando[r.nr];
         else
-            ri!.rando[r.nr] := OrderFunc(ri)(ri!.randr[r.nr]!.el);
+            ri!.rando[r.nr] := Order(ri!.randr[r.nr]!.el);
             r.order := ri!.rando[r.nr];
         fi;
     else
         x := StripMemory(r.el);
-        r.order := OrderFunc(ri)(x);
+        r.order := Order(x);
     fi;
   end );
 
@@ -647,8 +647,8 @@ InstallGlobalFunction( RecogniseGeneric,
         # remove duplicates:
         ll := [];
         for i in [1..Length(l)] do
-            if not isone(ri)(l[i]) and
-               (i = 1 or not isequal(ri)(l[i],l[i-1])) then
+            if not IsOne(l[i]) and
+               (i = 1 or l[i] <> l[i-1]) then
                 Add(ll,l[i]);
             fi;
         od;
@@ -723,8 +723,8 @@ InstallGlobalFunction( RecogniseGeneric,
                     if s <> fail then
                         y := ResultOfStraightLineProgram(s, ri!.pregensfacwithmem);
                         z := ri!.gensHmem[i] * y^-1;
-                        if not isone(ri)(z) and
-                           not ForAny(gensN(ri), x -> isequal(ri)(x, z)) then
+                        if not IsOne(z) and
+                           not ForAny(gensN(ri), x -> x = z) then
                             Add(gensN(ri), z);
                             Info(InfoRecog, 2,
                                  "Final verification found extra kernel ",
@@ -852,7 +852,7 @@ InstallGlobalFunction( SLPforElementGeneric,
     # This is necessary during immediate verification, since the kernel might
     # have incorrectly been recognised as trivial.
     if riker = fail then
-        if not ri!.isone(n) then
+        if not IsOne(n) then
             return fail;
         fi;
         return s1;
@@ -1055,7 +1055,7 @@ InstallOtherMethod( \in, "for a group element and a recognition node",
         if IsObjWithMemory(gens[1]) then
             gens := StripMemory(gens);
         fi;
-        return isequal(ri)(el,ResultOfStraightLineProgram(slp,gens));
+        return el = ResultOfStraightLineProgram(slp,gens);
     fi;
   end);
 
@@ -1113,7 +1113,7 @@ RECOG.NodeWithBadNiceGens := function(ri)
   for x in GeneratorsOfGroup(Grp(ri)) do
     s := SLPforElement(ri, x);
     if s = fail or
-       not isequal(ri)(ResultOfStraightLineProgram(s, NiceGens(ri)), x) then
+       ResultOfStraightLineProgram(s, NiceGens(ri)) <> x then
       return ri;
     fi;
   od;
@@ -1200,7 +1200,7 @@ RECOG.TestGroup := function(g,proj,size, optionlist...)
       #Print(".\c");
       x := PseudoRandom(g);
       s := SLPforElement(ri,x);
-      if s = fail or not isequal(ri)(ResultOfStraightLineProgram(s,l),x) then
+      if s = fail or ResultOfStraightLineProgram(s,l) <> x then
           Print("ALARM: set count to -1 to skip test!\n");
           Print("group := ", g, ";\n");
           Print("recogsize := ", Size(ri), ";\n");
@@ -1257,7 +1257,7 @@ RECOG.TestGroup := function(g,proj,size, optionlist...)
         #Print(".\c");
         x := wrap(PseudoRandom(supergroup));
         s := SLPforElement(ri,x);
-        if s <> fail and not isequal(ri)(ResultOfStraightLineProgram(s,l),x) then
+        if s <> fail and ResultOfStraightLineProgram(s,l) <> x then
             Print("ALARM: set count to -1 to skip test!\n");
             Print("group := ", g, ";\n");
             Print("recogsize := ", Size(ri), ";\n");
@@ -1338,7 +1338,7 @@ RECOG.TestRecognitionNode := function(ri,stop,recurse)
       if slp <> fail then
           y := ResultOfStraightLineProgram(slp,NiceGens(ri));
       fi;
-      if slp = fail or not ri!.isone(x/y) then
+      if slp = fail or not IsOne(x/y) then
           if stop then ErrorNoReturn("ErrorNoReturn found, look at x, slp and y"); fi;
           err := err + 1;
           Print("X\c");

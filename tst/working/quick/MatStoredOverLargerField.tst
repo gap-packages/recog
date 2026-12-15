@@ -148,7 +148,7 @@ gap> FindsSLP := function(storeGens, storeElement, projective)
 >     x := ProjectiveMatrix(x);
 >   fi;
 >   return slp <> fail
->     and isequal(ri)(ResultOfStraightLineProgram(slp, NiceGens(ri)), x);
+>     and ResultOfStraightLineProgram(slp, NiceGens(ri)) = x;
 > end;;
 gap> ForAll([false, true], projective ->
 >      FindsSLP(Compressed(GF(2)), Compressed(GF(4)), projective)

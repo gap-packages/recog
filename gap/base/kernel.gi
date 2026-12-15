@@ -47,7 +47,7 @@ BindGlobal( "GenerateRandomKernelElementsAndOptionallyVerifyThem",
         fi;
         y := ResultOfStraightLineProgram(s, ri!.pregensfacwithmem);
         z := x^-1*y;
-        if isone(ri)(z) or ForAny(gens, x -> isequal(ri)(x, z)) then
+        if IsOne(z) or ForAny(gens, x -> x = z) then
             continue;
         fi;
         if not doVerification or SLPforElement(KernelRecogNode(ri), z!.el) = fail then

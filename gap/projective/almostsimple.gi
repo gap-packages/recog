@@ -683,7 +683,7 @@ RECOG.simplesocle := function(ri,g)
     while tries < bound do
         tries := tries + 1;
         el := f(RandomElm(ri,"simplesocle",false).el);
-        if not ri!.isone(el) then
+        if not IsOne(el) then
             return el;
         fi;
     od;
@@ -1412,7 +1412,7 @@ function(ri)
           Info(InfoRecog,2,"Ruled out all sporadic groups.");
           return NeverApplicable;
       elif i <= Length(gens) then
-          r.order := OrderFunc(ri)(r.el);
+          r.order := Order(r.el);
       else
           GetElmOrd(ri,r);
       fi;

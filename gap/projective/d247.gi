@@ -186,15 +186,14 @@ end;
 RECOG.TryDirectFactorsAction := function(ri,G,facgens,mult)
   local H,hom,orb;
 
-  orb := RECOG.DirectFactorsFinder(GeneratorsOfGroup(G), facgens, mult,
-                                   ri!.isequal);
+  orb := RECOG.DirectFactorsFinder(GeneratorsOfGroup(G), facgens, mult, \=);
   if orb = fail then
       return fail;
   fi;
 
   H := GroupWithGenerators(orb[2]);
   hom := GroupHomByFuncWithData(G,H,RECOG.DirectFactorsAction,
-             rec( o := orb[1], eq := ri!.isequal ) );
+             rec( o := orb[1], eq := \= ) );
   SetHomom(ri,hom);
   Setmethodsforimage(ri,FindHomDbPerm);
   Setimmediateverification(ri,true);

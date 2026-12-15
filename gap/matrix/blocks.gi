@@ -237,7 +237,7 @@ RECOG.FindKernelBlockScalar := function(ri)
       z := x * y;
       # Keep only genuinely non-trivial residuals; duplicate removal happens
       # later in the generic recursion code.
-      if not isone(ri)(z) then
+      if not IsOne(z) then
           Add(gens, z);
       fi;
   od;

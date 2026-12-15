@@ -52,15 +52,12 @@ from doing either, depending on its input.
 @Section Projective groups
 @SectionLabel HowToProjective
 
-<Package>recog</Package> represents a projective group by a matrix group
-$G \leq GL(d,q)$ and recognises the quotient $G/Z$ by a central subgroup $Z$
-of $G$. Usually $Z$ is the subgroup of scalar matrices in $G$, which for
-reducible $G$ can be smaller than the centre of $G$. At nodes of
-<Ref Subsect="BlocksModScalars" Style="Text"/>, however, $Z$ consists of the
-matrices that are scalar on each diagonal block, with independent scalars on
-different blocks. In all cases $Z$ consists of the elements $x$ with
-`isone(ri)(x)`, and Section <Ref Sect="rirecord"/> calls $G/Z$ the group of
-`ri`.
+<Package>recog</Package> represents a projective group by a group of
+projective matrices, see Section <Ref Sect="ProjectiveMatrices"/>: matrices
+modulo scalars, or at nodes of <Ref Subsect="BlocksModScalars" Style="Text"/>
+modulo one scalar on each diagonal block. `IsOne`, `=` and `Order` of
+projective matrices ignore these scalars, so code compares elements and
+computes their orders as in any other group.
 
 A matrix group which none of the few matrix methods handles reaches the
 method <Ref Subsect="GoProjective" Style="Text"/>, whose image is the same
@@ -68,18 +65,15 @@ group treated projectively and whose kernel is the group of scalar matrices
 in it. Hence most methods are installed for projective groups, see Section
 <Ref Sect="projmethods"/>.
 
-Code compares elements with <Ref Attr="isone"/> and <Ref Attr="isequal"/>,
-and computes element orders with <Ref Attr="OrderFunc"/>, instead of `IsOne`,
-`=` and `Order`. This is necessary at projective nodes and makes no
-difference at the others.
-
-The component `ri!.projective` of a projective node is `true`. Code that runs
-at projective nodes
-- must use homomorphisms which are well defined modulo $Z$: matrices that
-  differ by a factor in $Z$ must have images that represent the same element;
-- may return from its `slpforelement` function an SLP that evaluates to the
-  given element up to a factor in $Z$;
-- must set the size of a leaf to $|G/Z|$, see Section <Ref Sect="Section_HowToLeaf"/>.
+A projective matrix gives no access to its entries. Code that computes with
+entries, such as the MeatAxe, works with the representatives that
+<Ref Meth="Matrix" Label="for a projective matrix"/> returns. The component
+`ri!.projective` of a projective node is `true`. Code that runs at projective
+nodes
+- must use homomorphisms which are well defined on projective matrices:
+  representatives that differ by a scalar must have equal images;
+- must set the size of a leaf to the order of its group of projective
+  matrices, see Section <Ref Sect="Section_HowToLeaf"/>.
 
 @Section Input and return values
 @SectionLabel HowToInput
@@ -155,9 +149,8 @@ recursion and works for permutation, matrix and projective groups.
 
 @InsertCode FindHomMethodsGeneric.TrivialGroup
 
-The method tests the generators with `ri!.isone`, the value of
-<Ref Attr="isone"/>, so that it also works for projective groups. Its
-`slptonice` returns one element, the first generator to the power $0$: the
+The method tests the generators with `IsOne`, which for projective
+matrices ignores scalars. Its `slptonice` returns one element, the first generator to the power $0$: the
 only nice generator is the identity. The function stored in `slpforelement` is
 the following.
 

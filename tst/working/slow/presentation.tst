@@ -15,7 +15,7 @@ gap> testPres := function(G, small, projective)
 
 # Test that G satisfies all relations in presentation
 > for rel in RelatorsOfFpGroup(pres) do
->   if not isone(ri)(MappedWord(rel, GeneratorsOfGroup(F), NiceGens(ri))) then
+>   if not IsOne(MappedWord(rel, GeneratorsOfGroup(F), NiceGens(ri))) then
 >       Print(G, projString, " does not satisfy relation\n");;
 >   fi;;
 > od;;
