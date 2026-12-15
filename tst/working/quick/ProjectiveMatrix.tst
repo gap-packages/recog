@@ -101,12 +101,6 @@ true
 gap> ProjectiveMatrix(M, [ [ 1, 2 ], [ 3, 4 ] ]) = c;
 true
 
-# Projective matrices with a single block share their ranges
-gap> IsIdenticalObj(BlockRanges(a), BlockRanges(b^2)) and
->    IsIdenticalObj(BlockRanges(a),
->                   BlockRanges(ProjectiveMatrix(Matrix(b), [ [ 1 .. 3 ] ])));
-true
-
 # Normal forms
 gap> NormalFormOfProjectiveMatrix(a) = NormalFormOfProjectiveMatrix(b);
 true
@@ -124,14 +118,8 @@ gap> DiagonalBlock(c, 2) = ExtractSubMatrix(M, B[2], B[2]);
 true
 gap> ProjectiveMatrixByBlocks(DiagonalBlocks(d)) = c;
 true
-gap> x := ProjectiveMatrixByBlocks(DiagonalBlocks(c), BlockRanges(c));;
-gap> x = c and IsIdenticalObj(BlockRanges(x), BlockRanges(c));
-true
-gap> IsIdenticalObj(BlockRanges(ProjectiveMatrixByBlocks([ Matrix(a) ])),
->                   BlockRanges(a));
-true
-gap> ProjectiveMatrixByBlocks(DiagonalBlocks(c), [ [ 1 .. 3 ], [ 4 ] ]);
-Error, <ranges> must be the ranges of the blocks
+gap> BlockRanges(ProjectiveMatrixByBlocks(DiagonalBlocks(c)));
+[ [ 1, 2 ], [ 3, 4 ] ]
 gap> ProjectiveMatrixByBlocks([ ]);
 Error, <blocks> must be a non-empty list of matrices
 gap> ProjectiveMatrixByBlocks([ Z(7)^0 * [ [ 1, 2 ] ] ]);
@@ -201,6 +189,16 @@ gap> c < M;
 Error, a projective matrix combines only with projective matrices of its chara\
 cteristic and block ranges
 gap> N < c;
+Error, a projective matrix combines only with projective matrices of its chara\
+cteristic and block ranges
+gap> x := ProjectiveMatrixByBlocks([ One(M){[1]}{[1]}, One(M){[1..3]}{[1..3]} ]);;
+gap> x * ProjectiveMatrixByBlocks(Reversed(DiagonalBlocks(x)));
+Error, a projective matrix combines only with projective matrices of its chara\
+cteristic and block ranges
+gap> x = ProjectiveMatrixByBlocks(Reversed(DiagonalBlocks(x)));
+Error, a projective matrix combines only with projective matrices of its chara\
+cteristic and block ranges
+gap> x < ProjectiveMatrixByBlocks(Reversed(DiagonalBlocks(x)));
 Error, a projective matrix combines only with projective matrices of its chara\
 cteristic and block ranges
 gap> c = fail;

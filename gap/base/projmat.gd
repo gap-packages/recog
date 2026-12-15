@@ -49,7 +49,7 @@ DeclareSynonym( "IsProjectiveMatrixGroup",
 
 # Slot 1 is the immutable list of diagonal blocks, as arithmetic returned
 # them: normalising scalars costs more than a product at small dimension.
-# Slot 2 is the immutable list of ranges.
+# The block sizes determine the ranges.
 DeclareRepresentation( "IsProjectiveMatrixRep",
     IsProjectiveMatrix and IsPositionalObjectRep );
 
@@ -68,10 +68,7 @@ DeclareRepresentation( "IsProjectiveMatrixRep",
 ## that are scalar on each range.
 ## <P/>
 ## <Ref Func="ProjectiveMatrixNC"/> checks nothing and ignores the entries
-## of <A>M</A> outside the diagonal blocks. Products and comparisons check
-## the ranges of their arguments first. That check stops at once if both
-## were built with the same immutable list <A>ranges</A>, or both with a
-## single block.
+## of <A>M</A> outside the diagonal blocks.
 ## </Description>
 ## </ManSection>
 ## <#/GAPDoc>
@@ -80,17 +77,14 @@ DeclareGlobalFunction( "ProjectiveMatrixNC" );
 
 ## <#GAPDoc Label="ProjectiveMatrixByBlocks">
 ## <ManSection>
-## <Func Name="ProjectiveMatrixByBlocks" Arg="blocks[, ranges]"/>
-## <Func Name="ProjectiveMatrixByBlocksNC" Arg="blocks[, ranges]"/>
+## <Func Name="ProjectiveMatrixByBlocks" Arg="blocks"/>
+## <Func Name="ProjectiveMatrixByBlocksNC" Arg="blocks"/>
 ## <Returns>a projective matrix</Returns>
 ## <Description>
 ## <A>blocks</A> must be a non-empty list of invertible square matrices over
 ## finite fields of one characteristic. The result is the block diagonal
 ## matrix with these diagonal blocks, in this order, modulo the diagonal
-## matrices that are scalar on each block. <A>ranges</A>, if given, must be
-## the ranges of the blocks; as for <Ref Func="ProjectiveMatrixNC"/>,
-## passing the same immutable list each time makes the check of the ranges
-## in products and comparisons cheap.
+## matrices that are scalar on each block.
 ## <Ref Func="ProjectiveMatrixByBlocksNC"/> checks nothing.
 ## </Description>
 ## </ManSection>

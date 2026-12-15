@@ -79,7 +79,7 @@ ProjMatBench.Variant := function(name, blocks)
                 order := x -> RECOG.OrderBlocksModScalars(blocks, x) );
   fi;
   return rec( wrap := M -> ProjectiveMatrixNC(M, blocks),
-              fresh := W -> Objectify(FamilyObj(W)!.type, [ W![1], W![2] ]),
+              fresh := W -> Objectify(FamilyObj(W)!.type, [ W![1] ]),
               isone := IsOne,
               equal := \=,
               order := Order );

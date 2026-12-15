@@ -38,31 +38,18 @@ RECOG.ProjectiveMatrixFamily := M -> GET_FROM_SORTED_CACHE(
     RECOG.ProjectiveMatrixFamilies, Characteristic(M[1,1]),
     RECOG.NewProjectiveMatrixFamily);
 
-# One list of ranges per dimension for a single block, shared by all
-# projective matrices made without ranges, so that products and comparisons
-# find their ranges identical.
-RECOG.SingleBlockRangesCache := NEW_SORTED_CACHE(false);
-
-RECOG.SingleBlockRanges := d -> GET_FROM_SORTED_CACHE(
-    RECOG.SingleBlockRangesCache, d, {} -> Immutable([ [ 1 .. d ] ]));
-
 InstallGlobalFunction( ProjectiveMatrixNC,
   function(M, ranges...)
-    local diag;
-    if Length(ranges) = 0 then
-      ranges := RECOG.SingleBlockRanges(NrRows(M));
-    else
-      ranges := Immutable(ranges[1]);
-    fi;
-    if Length(ranges) = 1 then
+    local blocks;
+    if Length(ranges) = 0 or Length(ranges[1]) = 1 then
       # The block is all of <M>: Immutable returns an immutable <M> itself,
       # where ExtractSubMatrix would copy it.
-      diag := [ Immutable(M) ];
+      blocks := [ Immutable(M) ];
     else
-      diag := List(ranges, b -> ExtractSubMatrix(M, b, b));
+      blocks := List(ranges[1], b -> ExtractSubMatrix(M, b, b));
     fi;
     return Objectify( RECOG.ProjectiveMatrixFamily(M)!.type,
-                      [ MakeImmutable(diag), ranges ] );
+                      [ MakeImmutable(blocks) ] );
   end );
 
 # The ranges of consecutive diagonal blocks of the sizes of the matrices in
@@ -80,20 +67,11 @@ RECOG.RangesOfBlocks := function(blocks)
 end;
 
 InstallGlobalFunction( ProjectiveMatrixByBlocksNC,
-  function(blocks, ranges...)
-    if Length(ranges) > 0 then
-      ranges := Immutable(ranges[1]);
-    elif Length(blocks) = 1 then
-      ranges := RECOG.SingleBlockRanges(NrRows(blocks[1]));
-    else
-      ranges := RECOG.RangesOfBlocks(blocks);
-    fi;
-    return Objectify( RECOG.ProjectiveMatrixFamily(blocks[1])!.type,
-                      [ Immutable(blocks), ranges ] );
-  end );
+  blocks -> Objectify( RECOG.ProjectiveMatrixFamily(blocks[1])!.type,
+                       [ Immutable(blocks) ] ) );
 
 InstallGlobalFunction( ProjectiveMatrixByBlocks,
-  function(blocks, ranges...)
+  function(blocks)
     local p, B, R;
     if not IsList(blocks) or IsEmpty(blocks) then
       ErrorNoReturn("<blocks> must be a non-empty list of matrices");
@@ -117,15 +95,7 @@ InstallGlobalFunction( ProjectiveMatrixByBlocks,
         ErrorNoReturn("<blocks> must be invertible");
       fi;
     od;
-
-    if Length(ranges) = 0 then
-      return ProjectiveMatrixByBlocksNC(blocks);
-    fi;
-    ranges := ranges[1];
-    if ranges <> RECOG.RangesOfBlocks(blocks) then
-      ErrorNoReturn("<ranges> must be the ranges of the blocks");
-    fi;
-    return ProjectiveMatrixByBlocksNC(blocks, ranges);
+    return ProjectiveMatrixByBlocksNC(blocks);
   end );
 
 InstallGlobalFunction( ProjectiveMatrix,
@@ -171,66 +141,33 @@ InstallGlobalFunction( ProjectiveMatrix,
     return ProjectiveMatrixNC(M, ranges);
   end );
 
-InstallMethod( BlockRanges, [ IsProjectiveMatrixRep ], pm -> pm![2] );
+InstallMethod( BlockRanges, [ IsProjectiveMatrixRep ],
+  pm -> RECOG.RangesOfBlocks(pm![1]) );
 
 InstallMethod( DiagonalBlocks, [ IsProjectiveMatrixRep ], pm -> pm![1] );
 
 InstallMethod( DiagonalBlock, [ IsProjectiveMatrixRep, IsPosInt ],
   { pm, i } -> pm![1][i] );
 
-# The immutable block diagonal matrix with the diagonal blocks <blocks> at
-# the ranges <ranges>.
-RECOG.BlockDiagonalMatrix := function(blocks, ranges)
-  local F, E, template, d, M, i, k;
+# The immutable block diagonal matrix with the diagonal blocks <blocks>.
+# DirectSumMat stores it over a field containing the base domains of all
+# blocks, which may differ, for example GF(2) and GF(4).
+RECOG.BlockDiagonalMatrix := function(blocks)
   if Length(blocks) = 1 then
     return Immutable(blocks[1]);
   fi;
-
-  # The blocks may be stored over different fields, for example GF(2) and
-  # GF(4). The result is stored like a block whose base domain contains
-  # those of all blocks, or over their join if there is no such block.
-  F := BaseDomain(blocks[1]);
-  template := blocks[1];
-  for i in [ 2 .. Length(blocks) ] do
-    E := BaseDomain(blocks[i]);
-    if IsSubset(F, E) then
-      continue;
-    elif IsSubset(E, F) then
-      template := blocks[i];
-    else
-      template := fail;
-      E := GF(Characteristic(F) ^ Lcm(DegreeOverPrimeField(F),
-                                      DegreeOverPrimeField(E)));
-    fi;
-    F := E;
-  od;
-
-  d := Last(Last(ranges));
-  if template = fail then
-    M := NullMat(d, d, F);
-  else
-    M := ZeroMatrix(d, d, template);
-  fi;
-  for i in [ 1 .. Length(blocks) ] do
-    k := [ 1 .. Length(ranges[i]) ];
-    CopySubMatrix(blocks[i], M, k, ranges[i], k, ranges[i]);
-  od;
-  if template = fail then
-    return ImmutableMatrix(F, M);
-  fi;
-  return MakeImmutable(M);
+  return MakeImmutable(DirectSumMat(blocks));
 end;
 
 InstallOtherMethod( Matrix, [ IsProjectiveMatrixRep ],
-  pm -> RECOG.BlockDiagonalMatrix(pm![1], pm![2]) );
+  pm -> RECOG.BlockDiagonalMatrix(pm![1]) );
 
 # The scalar multiple of <x> whose first non-zero entry in the first row is
 # one: one representative per class.
 RECOG.ProjectiveNormalForm := x -> x[1, PositionNonZeroInRow(x, 1)]^-1 * x;
 
 InstallMethod( NormalFormOfProjectiveMatrix, [ IsProjectiveMatrixRep ],
-  pm -> RECOG.BlockDiagonalMatrix(List(pm![1], RECOG.ProjectiveNormalForm),
-                                  pm![2]) );
+  pm -> RECOG.BlockDiagonalMatrix(List(pm![1], RECOG.ProjectiveNormalForm)) );
 
 # Elements with memory get IsProjectiveMatrix from their family, but not the
 # representation.
@@ -259,7 +196,7 @@ InstallMethod( ViewObj,
   function(pm)
     local ranges;
     Print("<projective ");
-    ranges := pm![2];
+    ranges := BlockRanges(pm);
     if Length(ranges) > 1 then
       Print("on blocks ", ranges, " ");
     fi;
@@ -272,7 +209,7 @@ InstallMethod( PrintObj,
   function(pm)
     local ranges;
     Print("ProjectiveMatrix( ", Matrix(pm));
-    ranges := pm![2];
+    ranges := BlockRanges(pm);
     if Length(ranges) > 1 then
       Print(", ", ranges);
     fi;
@@ -284,7 +221,7 @@ InstallMethod( Display,
   function(pm)
     local ranges;
     Print("projective matrix");
-    ranges := pm![2];
+    ranges := BlockRanges(pm);
     if Length(ranges) > 1 then
       Print(" on blocks ", ranges);
     fi;
@@ -296,23 +233,25 @@ InstallMethod( Display,
 # function: at d = 10 over GF(2), each costs a sixth to half a product.
 #
 # New objects take the family's type, not TypeObj(a): that carries the
-# properties already computed for <a>, such as IsOne. They share the ranges
-# of <a>, and = on identical objects returns at once.
+# properties already computed for <a>, such as IsOne.
 
 InstallMethod( \*, IsIdenticalObj,
   [ IsProjectiveMatrixRep, IsProjectiveMatrixRep ],
   function(a, b)
     local x, y, c, i;
-    if a![2] <> b![2] then
-      RECOG.ProjectiveMatrixMixed();
-    fi;
     x := a![1];
     y := b![1];
+    if Length(x) <> Length(y) then
+      RECOG.ProjectiveMatrixMixed();
+    fi;
     c := [];
     for i in [ 1 .. Length(x) ] do
+      if NrRows(x[i]) <> NrRows(y[i]) then
+        RECOG.ProjectiveMatrixMixed();
+      fi;
       c[i] := x[i] * y[i];
     od;
-    return Objectify( FamilyObj(a)!.type, [ MakeImmutable(c), a![2] ] );
+    return Objectify( FamilyObj(a)!.type, [ MakeImmutable(c) ] );
   end );
 
 InstallMethod( \^,
@@ -324,7 +263,7 @@ InstallMethod( \^,
     for i in [ 1 .. Length(x) ] do
       c[i] := x[i] ^ n;
     od;
-    return Objectify( FamilyObj(a)!.type, [ MakeImmutable(c), a![2] ] );
+    return Objectify( FamilyObj(a)!.type, [ MakeImmutable(c) ] );
   end );
 
 # Through \^: Inverse of a compressed GF(2) matrix takes 14 times as long
@@ -348,11 +287,16 @@ InstallMethod( \=, IsIdenticalObj,
   [ IsProjectiveMatrixRep, IsProjectiveMatrixRep ],
   function(a, b)
     local x, y, i;
-    if a![2] <> b![2] then
-      RECOG.ProjectiveMatrixMixed();
-    fi;
     x := a![1];
     y := b![1];
+    if Length(x) <> Length(y) then
+      RECOG.ProjectiveMatrixMixed();
+    fi;
+    for i in [ 1 .. Length(x) ] do
+      if NrRows(x[i]) <> NrRows(y[i]) then
+        RECOG.ProjectiveMatrixMixed();
+      fi;
+    od;
     for i in [ 1 .. Length(x) ] do
       if not IsEqualProjective(x[i], y[i]) then
         return false;
@@ -365,10 +309,15 @@ InstallMethod( Order,
   [ IsProjectiveMatrixRep ],
   a -> Lcm(List(a![1], RECOG.ProjectiveOrder)) );
 
+# Whether the lists of blocks <x> and <y> differ in the number or sizes of
+# their blocks.
+RECOG.BlockSizesDiffer := { x, y } -> Length(x) <> Length(y) or
+    ForAny([ 1 .. Length(x) ], i -> NrRows(x[i]) <> NrRows(y[i]));
+
 InstallMethod( \<, IsIdenticalObj,
   [ IsProjectiveMatrixRep, IsProjectiveMatrixRep ],
   function(a, b)
-    if a![2] <> b![2] then
+    if RECOG.BlockSizesDiffer(a![1], b![1]) then
       RECOG.ProjectiveMatrixMixed();
     fi;
     return List(a![1], RECOG.ProjectiveNormalForm) <
@@ -439,4 +388,4 @@ InstallMethod( FieldOfProjectiveGroup, [ IsProjectiveMatrixGroup ],
                                             DiagonalBlocks))) );
 
 InstallMethod( DimensionOfProjectiveGroup, [ IsProjectiveMatrixGroup ],
-  G -> Last(Last(BlockRanges(RECOG.GeneratorsOrOne(G)[1]))) );
+  G -> Sum(DiagonalBlocks(RECOG.GeneratorsOrOne(G)[1]), NrRows) );
