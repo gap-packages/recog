@@ -274,8 +274,7 @@ RECOG.SortOutReducibleNormalSubgroup :=
             return TemporaryFailure;
         fi;
 
-        H := GroupWithGenerators(List(conjgensG, x -> ProjectiveMatrixNC(x,
-                 Immutable([ [ 1 .. ri!.dimension ] ]))));
+        H := GroupWithGenerators(List(conjgensG, ProjectiveMatrixNC));
         r.stamp := "D247";
         hom := GroupHomByFuncWithData(G,H,RECOG.HomDoBaseChange,r);
         SetHomom(ri,hom);

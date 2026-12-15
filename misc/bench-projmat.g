@@ -3,8 +3,8 @@
 ##  Microbenchmarks for projective matrices (issue #82).
 ##
 ##  Compares plain matrices tested with IsOneProjective, IsEqualProjective
-##  and RECOG.ProjectiveOrder (or their BlocksModScalars versions), as recog
-##  does now, against IsProjectiveMatrix.
+##  and RECOG.ProjectiveOrder (or their versions for several blocks below),
+##  as recog did before projective matrices, against IsProjectiveMatrix.
 ##
 ##  Usage, from the recog directory:
 ##    gap -K 8g -q -b -A --quitonbreak --packagedirs "$PWD" misc/bench-projmat.g
@@ -44,6 +44,22 @@ end;
 
 ProjMatBench.NoSetup := n -> fail;
 
+# Identity, equality and order of matrices modulo one scalar per diagonal
+# block in <blocks>; entries outside them are ignored.
+ProjMatBench.IsOneBlocks := function(blocks, x)
+  return ForAll(blocks, b -> IsOneProjective(ExtractSubMatrix(x, b, b)));
+end;
+
+ProjMatBench.IsEqualBlocks := function(blocks, x, y)
+  return ForAll(blocks, b -> IsEqualProjective(ExtractSubMatrix(x, b, b),
+                                               ExtractSubMatrix(y, b, b)));
+end;
+
+ProjMatBench.OrderBlocks := function(blocks, x)
+  return Lcm(List(blocks,
+                  b -> RECOG.ProjectiveOrder(ExtractSubMatrix(x, b, b))));
+end;
+
 # Block diagonal invertible matrix with <nrblocks> equal blocks.
 ProjMatBench.RandomMat := function(F, d, nrblocks)
   local k;
@@ -73,10 +89,9 @@ ProjMatBench.Variant := function(name, blocks)
     fi;
     return rec( wrap := IdFunc,
                 fresh := IdFunc,
-                isone := x -> RECOG.IsOneBlocksModScalars(blocks, x),
-                equal := { x, y } ->
-                         RECOG.IsEqualBlocksModScalars(blocks, x, y),
-                order := x -> RECOG.OrderBlocksModScalars(blocks, x) );
+                isone := x -> ProjMatBench.IsOneBlocks(blocks, x),
+                equal := { x, y } -> ProjMatBench.IsEqualBlocks(blocks, x, y),
+                order := x -> ProjMatBench.OrderBlocks(blocks, x) );
   fi;
   return rec( wrap := M -> ProjectiveMatrixNC(M, blocks),
               fresh := W -> Objectify(FamilyObj(W)!.type, [ W![1] ]),

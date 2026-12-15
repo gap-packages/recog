@@ -212,7 +212,7 @@ InstallGlobalFunction( DoHintedLowIndex, function(ri,G,hint)
 
   Info(InfoRecog,2,"Got hint for group, trying LowIndex...");
 
-  if IsProjectiveMatrixCollection(G) then
+  if IsProjectiveMatrixGroup(G) then
       G := RECOG.MatrixGrp(ri);
   fi;
   fld := ri!.field;
@@ -735,7 +735,7 @@ function(ri)
       return TemporaryFailure;
   fi;
   # The socle is kept as matrices: findchar acts on vectors.
-  if IsProjectiveMatrixCollection(G) then
+  if IsProjectiveMatrixGroup(G) then
       soclegens := List(soclegens, Matrix);
   fi;
   ri!.simplesocle := Group(soclegens);

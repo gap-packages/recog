@@ -73,13 +73,10 @@ end;
 BindRecogMethod("FindHomMethodsMatrix", "GoProjective",
 "divide out scalars and recognise projectively",
 function(ri)
-  local hom,q,ranges;
+  local hom,q;
   Info(InfoRecog,2,"Going projective...");
-  ranges := Immutable([ [ 1 .. ri!.dimension ] ]);
-  hom := GroupHomByFuncWithData(Grp(ri),
-             RECOG.ProjectiveGroupOfMatrixGroup(Grp(ri)),
-             {ranges, x} -> ProjectiveMatrixNC(StripMemory(x), ranges),
-             ranges);
+  hom := GroupHomByFuncWithData(Grp(ri), RECOG.ProjectiveGroup(Grp(ri)),
+             {data, x} -> ProjectiveMatrixNC(StripMemory(x)), rec());
   SetHomom(ri,hom);
   # Now give hints downward:
   Setmethodsforimage(ri,FindHomDbProjective);
@@ -184,7 +181,7 @@ end;
 # Returns whether the matrix m is in one of GAP's compressed representations.
 RECOG.IsCompressedMatrix := m -> IsGF2MatrixRep(m) or Is8BitMatrixRep(m);
 
-# Returns the matrix x stored like the matrices gens: over the field their
+# Returns the matrix x stored like the matrices in gens: over the field their
 # compressed representation belongs to, or over f if they are not
 # compressed. Products of matrices in two different representations are
 # plain lists, which cannot be hashed. x is returned unchanged if it has an
@@ -222,13 +219,11 @@ RECOG.StoreLikeGroup := function(ri, x)
   fi;
   if IsMatrix(x) then
       return ProjectiveMatrixNC(
-                 RECOG.StoreLikeMatrices(ri!.field,
-                     GeneratorsOfGroup(RECOG.MatrixGrp(ri)), x),
+                 RECOG.StoreLikeMatrices(ri!.field, [ Matrix(gens[1]) ], x),
                  BlockRanges(gens[1]));
   fi;
   m := Matrix(x);
-  y := RECOG.StoreLikeMatrices(ri!.field,
-           GeneratorsOfGroup(RECOG.MatrixGrp(ri)), m);
+  y := RECOG.StoreLikeMatrices(ri!.field, [ Matrix(gens[1]) ], m);
   if IsIdenticalObj(y, m) then
       return x;
   fi;
@@ -294,7 +289,7 @@ function(ri)
   fi;
   Info(InfoRecog, 2, "Compressing the generators over ", f, ".");
   data := rec(field := f, projective := ri!.projective);
-  if IsProjectiveMatrixCollection(G) then
+  if IsProjectiveMatrixGroup(G) then
       data.ranges := BlockRanges(GeneratorsOfGroup(G)[1]);
       newgens := List(newgens, g -> ProjectiveMatrixNC(g, data.ranges));
   fi;

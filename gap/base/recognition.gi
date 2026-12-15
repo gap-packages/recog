@@ -53,7 +53,7 @@ RECOG_ViewObj := function( level, ri )
         Print(" Size=",Size(ri));
     fi;
     if HasGrp(ri) and (IsMatrixGroup(Grp(ri)) or
-                       IsProjectiveMatrixCollection(Grp(ri))) then
+                       IsProjectiveMatrixGroup(Grp(ri))) then
         Print(" Dim=",ri!.dimension);
         Print(" Field=",Size(ri!.field));
     fi;
@@ -101,7 +101,7 @@ InstallGlobalFunction( RecogniseMatrixGroup,
 InstallGlobalFunction( RecogniseProjectiveGroup,
   function(G)
     if IsMatrixGroup(G) then
-        G := RECOG.ProjectiveGroupOfMatrixGroup(G);
+        G := RECOG.ProjectiveGroup(G);
     fi;
     return RecogniseGeneric(G, FindHomDbProjective, "", rec());
   end);
@@ -186,9 +186,9 @@ InstallMethod( RecogNode,
     if IsMatrixGroup(H) then
         ri!.field := FieldOfMatrixGroup(H);
         ri!.dimension := DimensionOfMatrixGroup(H);
-    elif IsProjectiveMatrixCollection(H) then
-        ri!.field := FieldOfMatrixGroup(RECOG.MatrixGrp(ri));
-        ri!.dimension := DimensionOfMatrixGroup(RECOG.MatrixGrp(ri));
+    elif IsProjectiveMatrixGroup(H) then
+        ri!.field := FieldOfProjectiveGroup(H);
+        ri!.dimension := DegreeOfProjectiveGroup(H);
     fi;
     ri!.pr := ProductReplacer(GeneratorsOfGroup(H));
     ri!.gensHmem := GeneratorsWithMemory(GeneratorsOfGroup(H));
@@ -955,8 +955,9 @@ InstallGlobalFunction( CalcStdPresentationGenericNonLeaf,
     # Natural homomorphisms from/to the free groups.
     # Note: embFrFac*epiTot maps generator of frFrac to
     # the chosen preimage in pregensfac(ri)
-    # Without the assertion that the images lie in Grp(ri): membership is
-    # what recognition decides, and groups of projective matrices refuse it.
+    # Pass the option noassert to prevent membership tests at assertion
+    # level 2 and above (as in the test suite): groups of projective
+    # matrices refuse them.
     epiTot := GroupHomomorphismByImagesNC(
         frTot, Grp(ri), frTotGens, NiceGens(ri) : noassert
     );
@@ -1159,9 +1160,8 @@ RECOG.TestGroup := function(g,proj,size, optionlist...)
   matgrp := g;
   wrap := IdFunc;
   if proj and IsMatrixGroup(g) then
-      g := RECOG.ProjectiveGroupOfMatrixGroup(g);
-      wrap := x -> ProjectiveMatrixNC(x,
-                       BlockRanges(GeneratorsOfGroup(g)[1]));
+      g := RECOG.ProjectiveGroup(g);
+      wrap := ProjectiveMatrixNC;
   fi;
 
   lvl:=InfoLevel(InfoRecog);

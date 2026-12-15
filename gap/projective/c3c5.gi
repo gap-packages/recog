@@ -229,9 +229,7 @@ function(ri)
                     "degree, factor=", MTX.DegreeSplittingField(m));
 
   r := RECOG.WriteOverBiggerFieldWithSmallerDegreeFinder(m);
-  r.inforec.ranges := Immutable([ [ 1 .. r.inforec.newdim ] ]);
-  H := GroupWithGenerators(List(r.newgens,
-                                x -> ProjectiveMatrixNC(x, r.inforec.ranges)));
+  H := GroupWithGenerators(List(r.newgens, ProjectiveMatrixNC));
   hom := GroupHomByFuncWithData(G,H,RECOG.WriteOverBiggerFieldWithSmallerDegree,
                                 r.inforec);
   SetIsInjective(hom,true);   # this only holds for matrix groups, not for
@@ -568,13 +566,11 @@ function(ri)
     b := RECOG.BaseChangeForSmallestPossibleField(RECOG.MatrixGrp(ri),m);
     if b <> fail then
         dim := ri!.dimension;
-        b.ranges := Immutable([ [ 1 .. dim ] ]);
         Info(InfoRecog, 2, StringFormatted(
              "Conjugating group from GL({},{}) into GL({},{}).",
              dim, f, dim, b.field));
         # Do base change isomorphism:
-        H := GroupWithGenerators(List(b.newgens,
-                                      x -> ProjectiveMatrixNC(x, b.ranges)));
+        H := GroupWithGenerators(List(b.newgens, ProjectiveMatrixNC));
         hom := GroupHomByFuncWithData(G,H,RECOG.HomDoBaseAndFieldChange,b);
         SetIsInjective(hom,true);
         SetIsSurjective(hom,true);
@@ -760,9 +756,7 @@ function(ri)
                        dim, f, dim, r.field));
 
                   # Set up an isomorphism:
-                  b.ranges := Immutable([ [ 1 .. dim ] ]);
-                  H := GroupWithGenerators(List(newgens,
-                           x -> ProjectiveMatrixNC(x, b.ranges)));
+                  H := GroupWithGenerators(List(newgens, ProjectiveMatrixNC));
                   hom := GroupHomByFuncWithData(G,H,
                            RECOG.HomDoBaseAndFieldChange,b);
                   # Now report back, it is an isomorphism, because this is a
@@ -869,8 +863,7 @@ function(ri)
               ErrorNoReturn("This should never have happened (3), tell Max.");
           fi;
 
-          H := GroupWithGenerators(List(conjgensG, x -> ProjectiveMatrixNC(x,
-                   Immutable([ [ 1 .. dim ] ]))));
+          H := GroupWithGenerators(List(conjgensG, ProjectiveMatrixNC));
           r.stamp := "C3C5";
           hom := GroupHomByFuncWithData(G,H,RECOG.HomDoBaseChange,r);
           SetHomom(ri,hom);

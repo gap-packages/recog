@@ -21,34 +21,6 @@ SLPforElementFuncsProjective.TrivialGroup_BlocksModScalars := function(ri,g)
     return StraightLineProgramNC( [ [1,0] ], 1 );
 end;
 
-# Identity, equality and order of matrices modulo one scalar per diagonal
-# block in <blocks>; entries outside them are ignored. misc/bench-projmat.g
-# compares projective matrices with them.
-RECOG.IsOneBlocksModScalars := function(blocks, x)
-  if IsObjWithMemory(x) then
-      x := x!.el;
-  fi;
-  return ForAll(blocks, b -> IsOneProjective(ExtractSubMatrix(x, b, b)));
-end;
-
-RECOG.IsEqualBlocksModScalars := function(blocks, x, y)
-  if IsObjWithMemory(x) then
-      x := x!.el;
-  fi;
-  if IsObjWithMemory(y) then
-      y := y!.el;
-  fi;
-  return ForAll(blocks, b -> IsEqualProjective(ExtractSubMatrix(x, b, b),
-                                               ExtractSubMatrix(y, b, b)));
-end;
-
-RECOG.OrderBlocksModScalars := function(blocks, x)
-  if IsObjWithMemory(x) then
-      x := x!.el;
-  fi;
-  return Lcm(List(blocks, b -> RECOG.ProjectiveOrder(ExtractSubMatrix(x, b, b))));
-end;
-
 # The projective matrix made of the diagonal blocks data.which of the
 # projective matrix x.
 RECOG.HomToBlocks := function(data, x)
@@ -210,18 +182,11 @@ function(ri)
 end);
 
 RECOG.HomProjDet := function(data,m)
-  local i, mm, x;
-  if IsProjectiveMatrix(m) then
-      m := Matrix(m);
-  fi;
-  # Since the input is projective, it may be scaled out of the node's base
-  # field. Normalize by the first non-zero entry in the first row; then either
-  # all entries lie in the base field, or else the input is invalid.
-  i := PositionNonZeroInRow(m, 1);
-  mm := m;
-  if not mm[1,i] in data.field then
-      mm := mm / mm[1,i];
-  fi;
+  local mm, x;
+  Assert(1, IsProjectiveMatrix(m));
+  # A representative of m may be scaled out of the node's field; the normal
+  # form is defined over it if m has a representative over it at all.
+  mm := NormalFormOfProjectiveMatrix(m);
   # verify the matrix is defined over data.field, or a subfield
   if not IsSubset(data.field, FieldOfMatrixList([mm])) then
       return fail;
@@ -253,8 +218,8 @@ function(ri)
       return NeverApplicable;
   fi;
   z := Z(q);
-  detsadd := List(GeneratorsOfGroup(RECOG.MatrixGrp(ri)),
-                  x->LogFFE(DeterminantMat(x),z) mod gcd);
+  detsadd := List(GeneratorsOfGroup(G),
+                  x->LogFFE(DeterminantMat(Matrix(x)),z) mod gcd);
   if IsZero(detsadd) then
       return NeverApplicable;
   fi;

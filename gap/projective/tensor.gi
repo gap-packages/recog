@@ -235,8 +235,7 @@ function(ri)
       return TemporaryFailure;
   fi;
 
-  H := GroupWithGenerators(List(conjgensG,
-           x -> ProjectiveMatrixNC(x, Immutable([ [ 1 .. d ] ]))));
+  H := GroupWithGenerators(List(conjgensG, ProjectiveMatrixNC));
   r.stamp := "TensorDecomposable";
   hom := GroupHomByFuncWithData(G,H,RECOG.HomDoBaseChange,r);
   SetHomom(ri,hom);
@@ -285,10 +284,8 @@ function(ri)
   # other, life is easy because of projectiveness!
   local G,H,data,hom,newgens;
   G := Grp(ri);
-  data := rec(blocksize := ri!.blocksize, field := ri!.field,
-              ranges := Immutable([ [ 1 .. ri!.dimension/ri!.blocksize ] ]));
-  newgens := List(ri!.generatorskronecker,
-                  x->ProjectiveMatrixNC(x[3], data.ranges));
+  data := rec(blocksize := ri!.blocksize, field := ri!.field);
+  newgens := List(ri!.generatorskronecker, x->ProjectiveMatrixNC(x[3]));
   H := GroupWithGenerators(newgens);
   hom := GroupHomByFuncWithData(G,H,RECOG.HomTensorFactor,data);
   SetHomom(ri,hom);
@@ -328,8 +325,7 @@ function(ri)
   # diagonal blocks. All we do is to project down to one of the blocks.
   local G,H,data,hom,newgens;
   G := Grp(ri);
-  data := rec(blocksize := ri!.blocksize, field := ri!.field,
-              ranges := Immutable([ [ 1 .. ri!.blocksize ] ]));
+  data := rec(blocksize := ri!.blocksize, field := ri!.field);
   newgens := List(GeneratorsOfGroup(G),x->RECOG.HomTensorKernel(data,x));
   H := GroupWithGenerators(newgens);
   hom := GroupHomByFuncWithData(G,H,RECOG.HomTensorKernel,data);
