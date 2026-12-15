@@ -14,9 +14,9 @@
 ##
 #############################################################################
 
-# One family per characteristic, as for matrices. Never flushed: an element
-# made after a flush would get a new family and no longer combine with older
-# ones.
+# Cache of the families of projective matrices: one family per
+# characteristic, as for matrices. It must not be flushed, since elements of
+# a family made after a flush would not combine with those of the old one.
 RECOG.ProjectiveMatrixFamilies := NEW_SORTED_CACHE(false);
 
 RECOG.NewProjectiveMatrixFamily := function()
@@ -266,8 +266,6 @@ InstallMethod( \^,
     return Objectify( FamilyObj(a)!.type, [ MakeImmutable(c) ] );
   end );
 
-# Through \^: Inverse of a compressed GF(2) matrix takes 14 times as long
-# as ^-1.
 InstallMethod( OneOp, [ IsProjectiveMatrixRep ], a -> a ^ 0 );
 InstallMethod( InverseOp, [ IsProjectiveMatrixRep ], a -> a ^ -1 );
 
