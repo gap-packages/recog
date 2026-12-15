@@ -6,10 +6,9 @@ gap> TestSporadic := function(name)
 >     g := AtlasGenerators(name,1).generators;
 >     g := Group(g);
 >     if IsMatrixGroup(g) then
->         ri := RecogNode(RECOG.ProjectiveGroup(g),true);
->     else
->         ri := RecogNode(g);
+>         g := RECOG.ProjectiveGroup(g);
 >     fi;
+>     ri := RecogNode(g);
 >     return FindHomMethodsProjective.NameSporadic(ri : DEBUGRECOGSPORADICS);
 > end;;
 

@@ -150,14 +150,13 @@ The user will usually not call this function directly, but will use the
 convenience functions that are described in <Ref Sect="functions"/>.
 
 <ManSection>
-<Func Name="TryFindHomMethod" Arg="H, method, projective"/>
+<Func Name="TryFindHomMethod" Arg="H, method"/>
 <Returns><K>TemporaryFailure</K>, <K>NeverApplicable</K>, or a recognition
 node.</Returns>
 <Description>
 Use this function to try to run a given find homomorphism method
-<A>method</A> on a group <A>H</A>. Indicate by the boolean <A>projective</A>
-whether or not the method works in projective mode. For permutation groups,
-set this to <K>false</K>. The result is <K>TemporaryFailure</K> or
+<A>method</A> on a group <A>H</A>; for a method for projective groups,
+<A>H</A> must be a group of projective matrices. The result is <K>TemporaryFailure</K> or
 <K>NeverApplicable</K> if the method fails, and otherwise a recognition node
 <C>ri</C>.
 If the method created a leaf then <C>ri</C> will be a leaf, otherwise
@@ -204,9 +203,9 @@ below. <P/>
 
 A recognition node <A>ri</A> recognises the group <C>Grp(<A>ri</A>)</C>
 (see <Ref Attr="Grp"/>), the <E>group of <A>ri</A></E>. At a projective
-node (see <Ref Oper="RecogNode"/>) it is a group of projective matrices, see
-Section <Ref Sect="ProjectiveMatrices"/>: of matrices modulo scalars, or at
-nodes recognised by <Ref Subsect="BlocksModScalars" Style="Text"/> modulo
+node it is a group of projective matrices, see Section
+<Ref Sect="ProjectiveMatrices"/>: of matrices modulo scalars, or at nodes
+recognised by <Ref Subsect="BlocksModScalars" Style="Text"/> modulo
 one scalar on each diagonal block. <C>Size(<A>ri</A>)</C> is the order of
 the group of <A>ri</A>. <P/>
 
@@ -428,11 +427,6 @@ attributes <Ref Attr="InitialDataForKernelRecogNode"/> and
     of a recognition node.
 
 <List>
-
-<Mark><C>projective</C></Mark>
-<Item><K>true</K> if the node is projective, otherwise <K>false</K>; it is
-    set by <Ref Oper="RecogNode"/> and does not change.
-</Item>
 
 <Mark><C>leavegensNuntouched</C></Mark>
 <Item>If this component is bound to <K>true</K> by a find homomorphism

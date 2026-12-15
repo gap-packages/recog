@@ -67,9 +67,9 @@ in it. Hence most methods are installed for projective groups, see Section
 
 A projective matrix gives no access to its entries. Code that computes with
 entries, such as the MeatAxe, works with the representatives that
-<Ref Meth="Matrix" Label="for a projective matrix"/> returns. The component
-`ri!.projective` of a projective node is `true`. Code that runs at projective
-nodes
+<Ref Meth="Matrix" Label="for a projective matrix"/> returns. A node is
+projective if `IsProjectiveMatrixGroup(Grp(ri))` holds. Code that runs at
+projective nodes
 - must use homomorphisms which are well defined on projective matrices:
   representatives that differ by a scalar must have equal images;
 - must set the size of a leaf to the order of its group of projective

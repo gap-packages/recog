@@ -18,7 +18,7 @@ gap> swap := [ [ Z(3)^0, 0*Z(3), 0*Z(3), 0*Z(3) ],
 gap> G := Group(Concatenation(ngens, hgens, [ swap ]));;
 gap> m := GModuleByMats(ngens, f);;
 gap> G := RECOG.ProjectiveGroup(G);;
-gap> ri := RecogNode(G, true);;
+gap> ri := RecogNode(G);;
 gap> RECOG.SortOutReducibleNormalSubgroup(ri, G, List(ngens, ProjectiveMatrix),
 >                                         m);
 "Success"

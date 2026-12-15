@@ -372,7 +372,7 @@ RECOG.GroupOfLeafForSeries := function(ri)
       return Grp(ri);
   fi;
   if not IsBound(ri!.stabilizerchain) then
-      if not ri!.projective then
+      if not IsProjectiveMatrixGroup(Grp(ri)) then
           return Grp(ri);
       fi;
       ErrorNoReturn("the projective leaf <ri> has neither composition ",

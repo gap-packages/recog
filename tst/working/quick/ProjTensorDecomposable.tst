@@ -10,7 +10,7 @@ gap> TryTensorDecomposable := function(G, seed)
 >   Reset(GlobalMersenneTwister, seed);
 >   Reset(GlobalRandomSource, seed);
 >   return CallRecogMethod(FindHomMethodsProjective.TensorDecomposable,
->                          RecogNode(Group(GeneratorsOfGroup(G)), true));
+>                          RecogNode(RECOG.ProjectiveGroup(G)));
 > end;;
 
 # a tensor product: the restriction to the normal subgroup is homogeneous
@@ -51,7 +51,7 @@ gap> RECOG.FindTensorDecomposition(G, N).blocksize;
 gap> origFindTensorKernel := RECOG.FindTensorKernel;;
 gap> RECOG.FindTensorKernel := {G, onlyone} -> N;;
 gap> CallRecogMethod(FindHomMethodsProjective.TensorDecomposable,
->                    RecogNode(G, true)) = TemporaryFailure;
+>                    RecogNode(RECOG.ProjectiveGroup(G))) = TemporaryFailure;
 true
 gap> RECOG.FindTensorKernel := origFindTensorKernel;;
 

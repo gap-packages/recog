@@ -364,7 +364,7 @@ RECOG.ProduceTrivialStabChainHint := function(name,reps,maxes)
       for m in [1..Length(maxes)] do
           Print("Doing maximal subgroup #",m,"\n");
           hint := rec( name := name, size := size, usemax := [m] );
-          ri := RecogNode(rec(),g,true);
+          ri := RecogNode(RECOG.ProjectiveGroup(g));
           t := Runtime();
           res := DoHintedStabChain(ri,g,hint);
           t := Runtime() - t;

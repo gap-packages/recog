@@ -168,7 +168,7 @@ true
 # nothing to do if the storage fits, or if there is no compressed
 # representation
 gap> TryMethod := G -> CallRecogMethod(
->      FindHomMethodsMatrix.StoredOverLargerField, RecogNode(G, false));;
+>      FindHomMethodsMatrix.StoredOverLargerField, RecogNode(G));;
 gap> TryMethod(SL(3,4)) = NeverApplicable;
 true
 gap> G := Group(Z(257^2) * IdentityMat(2, GF(257)), IdentityMat(2, GF(257)));;

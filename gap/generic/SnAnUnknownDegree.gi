@@ -1154,7 +1154,7 @@ RECOG.SnAnUpperBoundForDegree := function(ri)
         p := Characteristic(DefaultFieldOfMatrixGroup(G));
         d := DimensionOfMatrixGroup(G);
         # Bound n by the minimal dimension of a faithful representation of An.
-        if ri!.projective then
+        if IsProjectiveMatrixGroup(Grp(ri)) then
             # If n >= 9, then the smallest irreducible projective An-module has
             # dimension n-2, see [KL90], Proposition 5.3.7.
             # Hence d + 2 is an upper bound for n, at least when d + 2 >= 9.
@@ -1258,7 +1258,7 @@ function(ri)
     # For matrix groups, run this method only after passing to the projective
     # image. Otherwise hidden scalar kernels can make a non-projective group
     # non-isomorphic to Sn/An while still looking like one modulo scalars.
-    if IsMatrixGroup(Grp(ri)) and not ri!.projective then
+    if IsMatrixGroup(Grp(ri)) then
         return NeverApplicable;
     fi;
 

@@ -83,8 +83,6 @@ function(ri)
   # Make sure that immediate verification is performed to safeguard against the
   # kernel being too small.
   Setimmediateverification(ri, true);
-  # note that RecogniseGeneric detects the use of FindHomDbProjective and
-  # sets ri!.projective := true for the image
   # the kernel:
   q := Size(ri!.field);
   findgensNmeth(ri).method := FindKernelRandom;
@@ -231,25 +229,23 @@ RECOG.StoreLikeGroup := function(ri, x)
 end;
 
 # Returns the matrix x compressed over data.field, or fail if x has an entry
-# outside that field. In a projective node x may first be divided by a scalar.
+# outside that field. A projective matrix x is replaced by its normal form,
+# which lies over data.field if any representative does.
 RECOG.HomToCompressedOverField := function(data, x)
+  local m;
   if IsProjectiveMatrix(x) then
-      x := RECOG.HomToCompressedOverField(
-               rec(field := data.field, projective := true), Matrix(x));
-      if x = fail then
-          return fail;
-      fi;
-      return ProjectiveMatrixNC(x, data.ranges);
+      m := NormalFormOfProjectiveMatrix(x);
+  else
+      m := x;
   fi;
-  if data.projective then
-      x := RECOG.ScaleMatrixIntoField(x, data.field);
-      if x = fail then
-          return fail;
-      fi;
-  elif not IsSubset(data.field, FieldOfMatrixList([x])) then
+  if not IsSubset(data.field, FieldOfMatrixList([m])) then
       return fail;
   fi;
-  return ImmutableMatrix(data.field, x);
+  m := ImmutableMatrix(data.field, m);
+  if IsProjectiveMatrix(x) then
+      return ProjectiveMatrixNC(m, data.ranges);
+  fi;
+  return m;
 end;
 
 #! @BeginChunk StoredOverLargerField
@@ -288,7 +284,7 @@ function(ri)
       return NeverApplicable;
   fi;
   Info(InfoRecog, 2, "Compressing the generators over ", f, ".");
-  data := rec(field := f, projective := ri!.projective);
+  data := rec(field := f);
   if IsProjectiveMatrixGroup(G) then
       data.ranges := BlockRanges(GeneratorsOfGroup(G)[1]);
       newgens := List(newgens, g -> ProjectiveMatrixNC(g, data.ranges));

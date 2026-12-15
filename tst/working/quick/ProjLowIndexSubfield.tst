@@ -24,13 +24,13 @@ gap> w := z^((23^2 - 1) / 3);;
 gap> A := [[1, 0], [1, z]] * One(F);;
 gap> x := A^-1 * DiagonalMat([w, w^2]) * A;;
 gap> t := A^-1 * [[0, 1], [1, 0]] * One(F) * A;;
-gap> G := Group(x, t);;
+gap> G := RECOG.ProjectiveGroup(Group(x, t));;
 gap> hint := rec(elordersstart := [3], numberrandgens := 1, orblenlimit := 20,
 >                tries := 10, triesforgens := 30);;
 gap> ForAll([1 .. 10], function(seed)
 >      Reset(GlobalMersenneTwister, seed);
 >      Reset(GlobalRandomSource, seed);
->      return DoHintedLowIndex(RecogNode(G, true), G, hint) = Success;
+>      return DoHintedLowIndex(RecogNode(G), G, hint) = Success;
 >    end);
 true
 

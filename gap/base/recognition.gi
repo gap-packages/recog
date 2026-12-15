@@ -26,7 +26,7 @@ RECOG_ViewObj := function( level, ri )
     else
         Print("<failed recognition node ");
     fi;
-    if IsBound(ri!.projective) and ri!.projective then
+    if HasGrp(ri) and IsProjectiveMatrixGroup(Grp(ri)) then
         Print("(projective) ");
     fi;
     if Hasfhmethsel(ri) then
@@ -112,16 +112,15 @@ InstallGlobalFunction( RecogniseGroup,
         return RecogniseGeneric(G, FindHomDbPerm, "", rec());
     elif IsMatrixGroup(G) then
         return RecogniseGeneric(G, FindHomDbMatrix, "", rec());
+    elif IsProjectiveMatrixGroup(G) then
+        return RecogniseGeneric(G, FindHomDbProjective, "", rec());
     else
-        ErrorNoReturn("Only matrix and permutation groups are supported");
+        ErrorNoReturn("Only permutation, matrix and projective matrix groups ",
+                      "are supported");
     fi;
 
 # TODO: perhaps check if the result does not have IsReady set;
 # in that case print a warning or error or ...?
-
-    # Note: one cannot use "RecogniseGroup" to recognise projective groups
-    #       as of now since "Projective groups" do not yet exist as GAP
-    #       objects here!
   end);
 
 # TODO: TryFindHomMethod is never called by anything
@@ -129,9 +128,9 @@ InstallGlobalFunction( RecogniseGroup,
 # Seems to be for user intervention and/or debugging?
 # If so, document it accordingly. Otherwise remove it!
 InstallGlobalFunction( TryFindHomMethod,
-  function( g, method, projective )
+  function( g, method )
     local result,ri;
-    ri := RecogNode(g,projective);
+    ri := RecogNode(g);
     Unbind(g!.pseudorandomfunc);
     result := method(ri);
     if result in [TemporaryFailure, NeverApplicable] then
@@ -154,8 +153,8 @@ end;
 
 InstallMethod( RecogNode,
   "standard method",
-  [ IsGroup, IsBool, IsRecord ],
-  function(H,projective,r)
+  [ IsGroup, IsRecord ],
+  function(H,r)
     local ri, gens;
     ri := ShallowCopy(r);
     Objectify( RecogNodeType, ri );
@@ -167,10 +166,6 @@ InstallMethod( RecogNode,
           # this is eventually handed down to the kernel
     SetInitialDataForImageRecogNode(ri,rec(hints := []));
           # this is eventually handed down to the image
-    if projective and not IsProjectiveMatrixGroup(H) then
-        ErrorNoReturn("a projective node must hold projective matrices");
-    fi;
-    ri!.projective := projective;
     # FIXME: perhaps DON'T set a default for findgensNmeth, to ensure
     # people always set a value? Or at least find some way so that
     # methods must explicitly acknowledge that they want the default...
@@ -228,14 +223,7 @@ InstallOtherMethod( RecogNode,
   "for a group",
   [ IsGroup ],
   function(H)
-    return RecogNode(H, false, rec());
-  end );
-
-InstallOtherMethod( RecogNode,
-  "for a group and a boolean",
-  [ IsGroup, IsBool ],
-  function(H, projective)
-    return RecogNode(H, projective, rec());
+    return RecogNode(H, rec());
   end );
 
 # Sets the stamp used by RandomElm, RandomElmOrd, and related functions.
@@ -310,12 +298,10 @@ InstallMethod( RandomElmOrd,
             fi;
             ri!.rando[pos] := Order(ri!.randr[pos]!.el);
         fi;
-        res := rec( order := ri!.rando[pos], projective := ri!.projective,
-                    el := ri!.randr[pos] );
+        res := rec( order := ri!.rando[pos], el := ri!.randr[pos] );
     else
         res := rec( el := Next(ri!.prodrep) );
         res.order := Order(res.el!.el);
-        res.projective := ri!.projective;
         Add(ri!.rando,res.order);
     fi;
     if not mem then
@@ -499,12 +485,14 @@ InstallGlobalFunction( RecogniseGeneric,
         H := Group([One(H)]);
     fi;
 
+    # The methods for projective groups need projective matrices.
+    if IsIdenticalObj(methoddb, FindHomDbProjective) and
+       not IsProjectiveMatrixGroup(H) then
+        ErrorNoReturn("<H> must be a group of projective matrices");
+    fi;
+
     # Set up the record and the group object:
-    ri := RecogNode(
-        H,
-        IsIdenticalObj( methoddb, FindHomDbProjective ),
-        knowledge
-    );
+    ri := RecogNode(H, knowledge);
     # was here earlier: Setcalcnicegens(ri,CalcNiceGensGeneric);
     Setmethodsforimage(ri,methoddb);
 
@@ -888,14 +876,11 @@ InstallGlobalFunction( CalcStdPresentationGenericLeaf,
         # This is an inefficient hack.
         # TODO: Properly implement presentations in the corresponding
         # (non-generic) leaf methods.
-        if ri!.projective then
-            # The group G associated to ri is the quotient of Grp(ri)
-            # modulo all scalar matrices.
-            # If ri was constructed as the image node with the method
-            # "BlocksModScalars", then this is not necessarily correct.
-            # However, this case can only arise at a leaf node if all
-            # blocks have size 1, and in this case Size(ri) = 1.
-            # Hence this case was already covered above.
+        if IsProjectiveMatrixGroup(Grp(ri)) then
+            # The action of the representatives on lines is faithful on the
+            # group of projective matrices if it has a single block. A leaf
+            # of BlocksModScalars has blocks of size 1 only, so it has size
+            # 1 and was covered above.
             proj := ProjectiveActionHomomorphismMatrixGroup(
                         RECOG.MatrixGrp(ri));
             G := Image(proj);

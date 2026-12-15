@@ -398,9 +398,8 @@ end;
 #! <Ref Subsect="BlockLowerTriangular" Style="Text"/>.
 #! 
 #! Note that this method is implemented in a way such that it can also be
-#! used as a method for a projective group <A>G</A>. In that case the
-#! recognition node has the <C>!.projective</C> component bound
-#! to <K>true</K> and this information is passed down to image and kernel.
+#! used as a method for a projective group <A>G</A>, whose image and kernel
+#! are then projective as well.
 #! @EndChunk
 BindRecogMethod("FindHomMethodsMatrix", "ReducibleIso",
 "use the MeatAxe to find invariant subspaces",
@@ -501,9 +500,8 @@ end;
 #! is used.
 #! 
 #! Note that this method is implemented in a way such that it can also be
-#! used as a method for a projective group <A>G</A>. In that case the
-#! recognition node has the <C>!.projective</C> component bound
-#! to <K>true</K> and this information is passed down to image and kernel.
+#! used as a method for a projective group <A>G</A>, whose image and kernel
+#! are then projective as well.
 #! @EndChunk
 #! @BeginCode FindHomMethodsMatrix.BlockLowerTriangular
 BindRecogMethod("FindHomMethodsMatrix", "BlockLowerTriangular",
@@ -549,9 +547,8 @@ end);
 #! <Ref Subsect="BlockScalarProj" Style="Text"/> respectively.
 #! 
 #! Note that this method is implemented in a way such that it can also be
-#! used as a method for a projective group <A>G</A>. In that case the
-#! recognition node has the <C>!.projective</C> component bound
-#! to <K>true</K> and this information is passed down to image and kernel.
+#! used as a method for a projective group <A>G</A>, whose image and kernel
+#! are then projective as well.
 #! @EndChunk
 # The block diagonal matrix <x>, or the representative of the projective
 # matrix <x>, as a projective matrix with the ranges <ranges>.
@@ -590,7 +587,7 @@ function(ri)
   # In the projective case we have to do a trick: We use an isomorphism
   # to a matrix group by multiplying things such that the last block
   # becomes an identity matrix:
-  if ri!.projective then
+  if IsProjectiveMatrixGroup(Grp(ri)) then
       AddMethod(InitialDataForKernelRecogNode(ri).hints,
                 FindHomMethodsProjective.BlockScalarProj,
                 2000);
