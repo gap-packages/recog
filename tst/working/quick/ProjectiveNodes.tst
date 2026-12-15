@@ -1,4 +1,4 @@
-#@local oldInfoLevel, ri
+#@local oldInfoLevel, ri, x
 gap> START_TEST("ProjectiveNodes.tst");
 gap> oldInfoLevel := InfoLevel(InfoRecog);;
 gap> SetInfoLevel(InfoRecog, 0);
@@ -8,6 +8,14 @@ gap> ri := RecogniseGroup(RECOG.ProjectiveGroup(SL(3,5)));;
 gap> Size(ri);
 372000
 gap> IsProjectiveMatrixGroup(Grp(ri)) and ForAll(NiceGens(ri), IsProjectiveMatrix);
+true
+
+# GoProjective keeps the compressed storage of its input
+gap> ri := RecogniseGroup(SL(3,7));;
+gap> fhmethsel(ri).successMethod;
+"GoProjective"
+gap> x := PseudoRandom(SL(3,7));;
+gap> Is8BitMatrixRep(x) and Is8BitMatrixRep(Matrix(ImageElm(Homom(ri), x)));
 true
 
 # The methods for projective groups need projective matrices
