@@ -28,13 +28,13 @@ false
 # abelian: a Singer cycle, which is irreducible, so IsAbelian decides it rather
 # than MeatAxe
 gap> G := Group([[0*Z(37),Z(37)^19],[Z(37)^0,Z(37)^2]]);;
-gap> r := RecogniseClassical(G);; [r.isSLContained, r.isAbelian];
+gap> r := RECOG.ClassicalNamingState(G);; [r.isSLContained, r.isAbelian];
 [ false, true ]
 
 # exp(G/Z) = 2: the quaternion group inside SL(2,37)
 gap> G := Group([[Z(37)^9,0*Z(37)],[0*Z(37),Z(37)^27]],
 >               [[0*Z(37),Z(37)^0],[Z(37)^18,0*Z(37)]]);;
-gap> r := RecogniseClassical(G);; [r.isSLContained, r.hasExp2];
+gap> r := RECOG.ClassicalNamingState(G);; [r.isSLContained, r.hasExp2];
 [ false, true ]
 
 # Generators with scalar squares need not give exponent 2 modulo scalars:
@@ -53,7 +53,7 @@ false
 # a subgroup of GammaL(1,q^2): the normaliser of a Singer cycle
 gap> G := Group([[0*Z(37),Z(37)^19],[Z(37)^0,Z(37)^2]],
 >               [[Z(37)^18,Z(37)^20],[0*Z(37),Z(37)^0]]);;
-gap> r := RecogniseClassical(G);; [r.isSLContained, r.isSubgroupOfGammaL];
+gap> r := RECOG.ClassicalNamingState(G);; [r.isSLContained, r.isSubgroupOfGammaL];
 [ false, true ]
 
 # In GammaL(1,q^2), h^2 lies in the Singer torus, whose non-scalar elements
@@ -74,18 +74,18 @@ gap> G := Group([[0*Z(7),Z(7)^4],[Z(7)^0,Z(7)^0]],
 >               [[Z(7)^2,Z(7)^0],[Z(7)^2,Z(7)^5]]);;
 gap> Size(G);
 96
-gap> r := RecogniseClassical(G);; [r.isSLContained, r.isSubgroupOfGammaL];
+gap> r := RECOG.ClassicalNamingState(G);; [r.isSLContained, r.isSubgroupOfGammaL];
 [ false, true ]
 
 # imprimitive: the diagonal torus extended by the swap
 gap> G := Group([[Z(37)^3,0*Z(37)],[0*Z(37),Z(37)^-3]],
 >               [[0*Z(37),Z(37)^0],[Z(37)^0,0*Z(37)]]);;
-gap> r := RecogniseClassical(G);; [r.isSLContained, r.isImprimitive];
+gap> r := RECOG.ClassicalNamingState(G);; [r.isSLContained, r.isImprimitive];
 [ false, true ]
 
 # the same group permuting two lines other than the coordinate axes
 gap> G := G^([[1,2],[3,5]] * Z(37)^0);;
-gap> r := RecogniseClassical(G);; [r.isSLContained, r.isImprimitive];
+gap> r := RECOG.ClassicalNamingState(G);; [r.isSLContained, r.isImprimitive];
 [ false, true ]
 
 # RecogniseSL2Natural loops on this group, so RecogniseGroup relies on that
@@ -100,7 +100,7 @@ gap> SetInfoLevel(InfoRecog, oldRecogLevel);
 gap> D := Group([[Z(8)^0,Z(8)^2],[Z(8),Z(8)]], [[Z(8)^0,Z(8)^2],[0*Z(8),Z(8)^0]]);;
 gap> Size(D);
 14
-gap> r := RecogniseClassical(D);; [r.isSLContained, r.isImprimitive];
+gap> r := RECOG.ClassicalNamingState(D);; [r.isSLContained, r.isImprimitive];
 [ false, true ]
 gap> ri := RECOG.TestGroup(D, false, 14);;
 
@@ -111,7 +111,7 @@ gap> G := Group([[0*Z(11),Z(11)],[Z(11)^4,0*Z(11)]],
 >               [[0*Z(11),Z(11)^5],[Z(11)^0,Z(11)^5]]);;
 gap> Size(G);
 120
-gap> r := RecogniseClassical(G);; [r.isSLContained, r.isAlt5Alt4Sym4];
+gap> r := RECOG.ClassicalNamingState(G);; [r.isSLContained, r.isAlt5Alt4Sym4];
 [ false, true ]
 
 # representable over a proper subfield: SL(2,7) inside GL(2,49). Not SL(2,5),
@@ -120,7 +120,7 @@ gap> G := Group([[Z(7^2)^30,Z(7^2)],[Z(7^2)^13,Z(7^2)^47]],
 >               [[Z(7^2)^29,Z(7^2)^7],[Z(7)^2,Z(7^2)]]);;
 gap> FieldOfMatrixGroup(G);
 GF(7^2)
-gap> r := RecogniseClassical(G);; [r.isSLContained, r.isRepresentableOverSubfield];
+gap> r := RECOG.ClassicalNamingState(G);; [r.isSLContained, r.isRepresentableOverSubfield];
 [ false, true ]
 
 # Large q: nothing may enumerate the q+1 points of the projective line

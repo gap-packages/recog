@@ -28,7 +28,7 @@ gap> H := Group(List(GeneratorsOfGroup(SL(2, 25)),
 gap> ForAny([1 .. 20], function(i)
 >        local r;
 >        r := RecogniseClassical(H);
->        return r.isOmegaContained = true and r.q = 25;
+>        return r.isOmegaContained = true and Size(r.field) = 25;
 >    end);
 false
 
