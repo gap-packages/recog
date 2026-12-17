@@ -1896,8 +1896,8 @@ SLCR.FindHom := function(ri, G, d, q)
         Info(InfoRecog, 2,
              "Constructive recognition did not cover all generators.");
         # If the data is right for the socle, a generator lies outside it,
-        # and further tries cannot help. SLCR.FindHomOuterDiagonal takes
-        # the data from here.
+        # and further tries cannot help. SLCR.FindHomOuter takes the data
+        # from here.
         if IsBound(ri!.simplesocle) and SLCR.RewritesSocle(ri, data2, d) then
             Info(InfoRecog, 2, "G is larger than its socle PSL(", d, ",", q, ").");
             SLCR.StripData(data2);
@@ -1936,14 +1936,21 @@ end;
 
 #############################################################################
 ##
-## Groups with socle PSL(d,q) and diagonal outer automorphisms
+## Groups with socle PSL(d,q) and outer automorphisms
 ##
-## Let G act on the socle S = PSL(d,q) by inner and diagonal automorphisms.
-## Then x in G induces on the natural module of S the conjugation by some
-## h_x in GL(d,q), unique up to scalars, and x -> det(h_x) modulo d-th powers
-## is a homomorphism onto a subgroup of GF(q)^* / (GF(q)^*)^d, which is cyclic
-## of order gcd(d, q-1). Its kernel is S, projectively. SLCR.FindHom covers
-## only S itself, so G splits into this homomorphism and S.
+## Let S = PSL(d,q), q = p^e, be the socle of G. Then x in G induces on the
+## natural module of S a map m -> h_x^-1 tau_x(m) h_x, with h_x in GL(d,q)
+## unique up to scalars and tau_x = phi^k gamma^eps, where phi raises the
+## entries to the p-th power and gamma is the inverse transpose, which is
+## inner for d = 2. Let a_x be the discrete logarithm of det(h_x) modulo
+## g = gcd(d, q-1). Then h_xy = tau_y(h_x) h_y, so x -> (a_x, k, eps) is a
+## homomorphism onto a subgroup of Out(S) = Z_g : (Z_e x Z_c), c = 2 for
+## d > 2 and c = 1 for d = 2, in which phi acts on Z_g as multiplication
+## by p and gamma as -1. Its kernel is S, projectively. SLCR.FindHom covers
+## only S, so G splits into this homomorphism and S.
+##
+## The image is a permutation group: (a, k, eps) maps the point (b, j, eta)
+## of Z_g x Z_e x Z_c to (tau(b) + a, j + k, eta + eps).
 
 # The natural matrix of data.gens[i]
 SLCR.NaturalMat := function(data, d, i)
@@ -1955,10 +1962,20 @@ SLCR.NaturalMat := function(data, d, i)
     return m;
 end;
 
-# The image of x in Z/gcd(d,q-1), as a power of r.cyc, or fail if x does not
-# induce an inner-diagonal automorphism of the socle
-SLCR.HomOuterDiagonal := function(r, x)
-    local data, p, e, imgs, i, slp, m, z, iso;
+# The element (a, k, eps) of Out(S) as a permutation
+SLCR.OuterPerm := function(r, a, k, eps)
+    local index, s;
+    # the position of [b, j, eta] in r.points
+    index := {b, j, eta} -> 1 + eta + r.c * (j + r.e * b);
+    s := (-1)^eps * r.p^k;
+    return PermList(List(r.points, pt -> index((s * pt[1] + a) mod r.g,
+                                               (pt[2] + k) mod r.e,
+                                               (pt[3] + eps) mod r.c)));
+end;
+
+# The image of x in Out(S), or fail if x does not normalise S
+SLCR.HomOuter := function(r, x)
+    local data, p, e, imgs, i, slp, m, z, M, t, iso;
     data := r.data;
     p := data.prime;
     e := data.power;
@@ -1973,32 +1990,43 @@ SLCR.HomOuterDiagonal := function(r, x)
         z := (m^p)[1,1]^(p^(e-1));
         Add(imgs, m / z);
     od;
-    iso := MTX.IsomorphismModules(r.natmodule, GModuleByMats(imgs, GF(p^e)));
-    if iso = fail then
-        return fail;
-    fi;
-    return r.cyc^(LogFFE(DeterminantMat(iso), Z(p^e)) mod r.gcd);
+    M := GModuleByMats(imgs, GF(p^e));
+    for t in r.twists do
+        iso := MTX.IsomorphismModules(t.module, M);
+        if iso <> fail then
+            return SLCR.OuterPerm(r,
+                LogFFE(DeterminantMat(iso), Z(p^e)) mod r.g, t.k, t.eps);
+        fi;
+    od;
+    return fail;
 end;
 
-SLCR.FindHomOuterDiagonal := function(ri, G, d, q)
-    local p, e, data, i, r, imgs, H;
-    r := rec(d := d, gcd := Gcd(d, q-1));
-    if r.gcd = 1 then
-        return TemporaryFailure;
-    fi;
+SLCR.FindHomOuter := function(ri, G, d, q)
+    local p, e, data, i, r, roots, imgs, H, tau, k, eps;
     p := FactorsInt(q);
     e := Length(p);
     p := p[1];
+    r := rec(d := d, p := p, e := e, g := Gcd(d, q-1));
+    if d = 2 then
+        r.c := 1;
+    else
+        r.c := 2;
+    fi;
+    if r.g * r.e * r.c = 1 then
+        return TemporaryFailure;
+    fi;
 
-    # The black-box data for the socle, from SLCR.FindHom or built on G.
-    # Since |G/S| divides gcd(d, q-1), the p-elements of G that the data
-    # consists of lie in S.
+    # The black-box data for S. The data from SLCR.FindHom was built on G;
+    # its p-elements lie in S if p does not divide |G:S|, which divides
+    # g*e*c, and p does not divide g.
     if IsBound(ri!.slcrSocleData) and ri!.slcrSocleData.d = d
-       and ri!.slcrSocleData.q = q then
+       and ri!.slcrSocleData.q = q and (e * r.c) mod p <> 0 then
         data := ri!.slcrSocleData.data;
     else
         for i in [1 .. 10] do
-            data := SLCR.SLDataStructure(G, p, e, d);
+            data := SLCR.SLDataStructure(
+                Group(List(GeneratorsOfGroup(ri!.simplesocle), StripMemory)),
+                p, e, d);
             if data = fail then
                 continue;
             fi;
@@ -2012,45 +2040,58 @@ SLCR.FindHomOuterDiagonal := function(ri, G, d, q)
         if data = fail then
             return TemporaryFailure;
         fi;
+        SLCR.StripData(data);
     fi;
 
     # The transvections at (d,j) and (j,d) with entries 1, rho, ...,
     # rho^(e-1) generate SL(d,q). Entry 1 alone would give SL(d,p), which a
-    # field automorphism fixes, so it would pass for a diagonal one.
+    # field automorphism fixes.
     r.data := data;
     r.natgens := List([1 .. Length(data.gens)], i -> SLCR.NaturalMat(data, d, i));
     r.roots := Concatenation(List([1 .. d-1], j -> Concatenation(
                    SLCR.QBase(d, j, e) + [1 .. e],
                    SLCR.QgammaBase(d, j, e) + [1 .. e])));
-    r.natmodule := GModuleByMats(r.natgens{r.roots}, GF(q));
-    r.cyc := PermList(Concatenation([2 .. r.gcd], [1]));
+    roots := r.natgens{r.roots};
+    # the natural module twisted by phi^k gamma^eps
+    r.twists := [];
+    for eps in [0 .. r.c - 1] do
+        for k in [0 .. e - 1] do
+            tau := m -> List(m, row -> List(row, a -> a^(p^k)));
+            if eps = 1 then
+                tau := m -> TransposedMat(List(m^-1, row -> List(row, a -> a^(p^k))));
+            fi;
+            Add(r.twists, rec(k := k, eps := eps,
+                              module := GModuleByMats(List(roots, tau), GF(q))));
+        od;
+    od;
+    r.points := Cartesian([0 .. r.g - 1], [0 .. e - 1], [0 .. r.c - 1]);
 
-    imgs := List(GeneratorsOfGroup(G), x -> SLCR.HomOuterDiagonal(r, x));
+    imgs := List(GeneratorsOfGroup(G), x -> SLCR.HomOuter(r, x));
     if fail in imgs or ForAll(imgs, IsOne) then
         return TemporaryFailure;
     fi;
-    Info(InfoRecog, 2, "Found diagonal outer automorphisms of order ",
+    Info(InfoRecog, 2, "Found outer automorphisms of order ",
          Order(Group(imgs)), " over PSL(", d, ",", q, ").");
 
     # generators inducing inner automorphisms lie in the kernel
     Append(gensN(ri), ri!.gensHmem{Positions(List(imgs, IsOne), true)});
     H := GroupWithGenerators(imgs);
-    SetHomom(ri, GroupHomByFuncWithData(G, H, SLCR.HomOuterDiagonal, r));
+    SetHomom(ri, GroupHomByFuncWithData(G, H, SLCR.HomOuter, r));
     Setmethodsforimage(ri, FindHomDbPerm);
     return Success;
 end;
 
 # A stabiliser chain whose orbits have at most this length is cheaper than
-# SLCR.FindHomOuterDiagonal: recognising PGL(2,169) takes 0.4 s with the
-# chain and 0.9 s with the split, and the presentation from the split is
-# longer.
+# SLCR.FindHomOuter: recognising L2(4096).2 in GO-(4,64) takes 4 s with the
+# chain and 40 s with the split. For L2(1331).3 in GL(8,11) the limit
+# mostly stops the chain within 1 s; without it, the chain takes 50 s.
 SLCR.OuterOrbitLimit := 10000;
 
 # Recognise G, whose socle is PSL(d,q), by a stabiliser chain if its orbits
-# are short, else by SLCR.FindHomOuterDiagonal
+# are short, else by SLCR.FindHomOuter
 SLCR.RecogniseOuter := function(ri, G, d, q)
     if RECOG.StabilizerChainProj(ri, SLCR.OuterOrbitLimit) = Success then
         return Success;
     fi;
-    return SLCR.FindHomOuterDiagonal(ri, G, d, q);
+    return SLCR.FindHomOuter(ri, G, d, q);
 end;
