@@ -659,8 +659,8 @@ RECOG.ComputeExtractionLayerLengths := function(blocks)
 end;
 
 RECOG.FindKernelLowerLeftPGroup := function(ri)
-    local basisOfFieldExtension,curlay,done,el,f,i,l,lens,lvec,nothingnew,pivots,pos,ready,
-          rifac,s,v,x,y;
+    local basisOfFieldExtension,conjgens,curlay,done,el,f,fromqueue,i,l,lens,lvec,nothingnew,
+          pivots,pos,queue,ready,rifac,tokernel,v,x;
 
     Info(InfoRecog, 2, "Running FindKernelLowerLeftPGroup...");
     f := ri!.field;
@@ -683,12 +683,31 @@ RECOG.FindKernelLowerLeftPGroup := function(ri)
     nothingnew := 0;   # we count until we produced 10 new generators
                        # giving no new dimension
     rifac := ImageRecogNode(ri);
-    while nothingnew < 10 do
-        x := RandomElm(ri,"KERNEL",true).el;
+    # the kernel element x^-1 * y, where y is the preimage of the image of x
+    # under the nice generators of the image
+    tokernel := function(x)
+        local s;
         Assert(2, ValidateHomomInput(ri, x));
         s := SLPforElement(rifac,ImageElm( Homom(ri), x!.el ));
-        y := ResultOfStraightLineProgram(s, ri!.pregensfacwithmem);
-        x := x^-1 * y;   # this is in the kernel
+        return x^-1 * ResultOfStraightLineProgram(s, ri!.pregensfacwithmem);
+    end;
+    # Stopping after 10 random elements that add nothing assumes independent
+    # uniform elements; product replacer elements are neither, and can stay
+    # in a proper subspace of a layer (a group of order 36 in GL(3,3): one
+    # seed in 200). So the kernel elements made from the generators of G are
+    # queued, and so are the conjugates of each new generator by the
+    # generators of G outside the kernel, which act on the layers; the queue
+    # is cleaned out before the next random element.
+    queue := List(ri!.gensHmem, tokernel);
+    conjgens := Filtered(ri!.gensHmem,
+                         g -> not isone(rifac)(ImageElm(Homom(ri), g!.el)));
+    while nothingnew < 10 or not IsEmpty(queue) do
+        fromqueue := not IsEmpty(queue);
+        if fromqueue then
+            x := Remove(queue);
+        else
+            x := tokernel(RandomElm(ri,"KERNEL",true).el);
+        fi;
 
         # Now clean out this vector and remember what we did:
         curlay := 1;
@@ -748,8 +767,9 @@ RECOG.FindKernelLowerLeftPGroup := function(ri)
             Add(l,x,i);
             Add(lvec,v,i);
             Add(pivots,[curlay,pos],i);
+            Append(queue, List(conjgens, g -> x^g));
             nothingnew := 0;
-        else
+        elif not fromqueue then
             nothingnew := nothingnew + 1;
         fi;
     od;
