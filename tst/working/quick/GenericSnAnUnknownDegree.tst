@@ -3,7 +3,7 @@
 #@local ri, g, c, r, i, x, slp
 #@local S11On2Sets, d, sets, SdOn2Sets, success, res, isoData, gens, g1, img1, g2, img2
 #@local altPermGroups, symPermGroups, PermOnKSets, SymOnKSets, AltOnKSets
-#@local db
+#@local db, cf, fails, G
 gap> START_TEST("GenericSnAnUnknownDegree.tst");
 
 #
@@ -313,6 +313,21 @@ gap> x := PseudoRandom(Grp(ri));;
 gap> slp := SLPforElement(ri, x);;
 gap> x = ResultOfStraightLineProgram(slp, NiceGens(ri));
 true
+
+# One call usually succeeds: the first batch of 3-cycle candidates fails
+# for about 5% of seeds, and then the methods below SnAnUnknownDegree run.
+# A20 on its fully deleted permutation module over GF(2), dimension 18.
+gap> cf := MTX.CompositionFactors(GModuleByMats(List(
+>        GeneratorsOfGroup(AlternatingGroup(20)), x -> PermutationMat(x, 20, GF(2))),
+>        GF(2)));;
+gap> G := Group(First(cf, m -> m.dimension = 18).generators);;
+gap> fails := Filtered([1 .. 20], function(seed)
+>        Reset(GlobalMersenneTwister, seed);
+>        Reset(GlobalRandomSource, seed);
+>        return FindHomMethodsGeneric.SnAnUnknownDegree(RecogNode(G, true))
+>               <> Success;
+>    end);
+[  ]
 
 #
 gap> STOP_TEST("GenericSnAnUnknownDegree.tst");
