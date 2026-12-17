@@ -22,6 +22,7 @@ ReadPackage("recog","gap/base/kernel.gd");
 
 # The following contain generic declarations for different types of groups:
 ReadPackage("recog","gap/base/projective.gd");
+ReadPackage("recog","gap/base/projmat.gd");
 
 ReadPackage("recog","gap/matrix/ppd.gd");
 ReadPackage("recog","gap/matrix/classical.gd");

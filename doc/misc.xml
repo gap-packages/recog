@@ -14,6 +14,46 @@ representation, the following functions are available.
 </Section>
 
 
+<Section Label="ProjectiveMatrices">
+<Heading>Projective matrices</Heading>
+
+A recognition node of a projective group holds matrices, and tests their
+identity, equality and order modulo scalars with the functions stored in
+the node: <Ref Attr="isone"/>, <Ref Attr="isequal"/> and
+<Ref Attr="OrderFunc"/>. For projective matrices, the operations
+<Ref Prop="IsOne" BookName="Ref"/>, <C>=</C> and
+<Ref Attr="Order" BookName="Ref"/> themselves work modulo scalars.
+Projective matrices are experimental: recognition does not use them yet,
+and the interface may change.
+
+<Example><![CDATA[
+gap> M := Z(5)^0 * [ [ 1, 1 ], [ 0, 1 ] ];;
+gap> a := ProjectiveMatrix(M);
+<projective [ [ Z(5)^0, Z(5)^0 ], [ 0*Z(5), Z(5)^0 ] ]>
+gap> a = ProjectiveMatrix(Z(5) * M);
+true
+gap> Order(Z(5) * M);
+20
+gap> Order(ProjectiveMatrix(Z(5) * M));
+5
+gap> D := DiagonalMat([ Z(5), Z(5), Z(5)^2 ]);;
+gap> IsOne(ProjectiveMatrix(D));
+false
+gap> c := ProjectiveMatrix(D, [ [ 1, 2 ], [ 3 ] ]);;
+gap> IsOne(c);
+true
+gap> BlockRanges(c);
+[ [ 1, 2 ], [ 3 ] ]
+]]></Example>
+
+<#Include Label="IsProjectiveMatrix">
+<#Include Label="ProjectiveMatrix">
+<#Include Label="ProjectiveMatrixByBlocks">
+<#Include Label="BlockRanges">
+<#Include Label="FieldOfProjectiveGroup">
+</Section>
+
+
 <Section Label="Renaming">
 <Heading>Renaming of &recog; functions and operations</Heading>
 
