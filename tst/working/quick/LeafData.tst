@@ -214,7 +214,10 @@ true
 # centre of SL(3,4) has order 3 and consists of scalars.
 gap> blackBoxSL := function(g, projective, d, q)
 >   local ri;
->   ri := RecogNode(g, projective);
+>   if projective then
+>     g := RECOG.ProjectiveGroup(g);
+>   fi;
+>   ri := RecogNode(g);
 >   repeat
 >   until SLCR.FindHom(ri, g, d, q) = Success;
 >   SetFilterObj(ri, IsReady);
@@ -309,29 +312,29 @@ gap> LeafData(ri).type;
 #
 # leaves whose method sets no LeafData; leaf methods have to set the size
 #
-gap> ri := RecogNode(SymmetricGroup(5), false, rec());;
+gap> ri := RecogNode(SymmetricGroup(5));;
 gap> SetSize(ri, 120); SetFilterObj(ri, IsLeaf); SetFilterObj(ri, IsReady);
 gap> LeafData(ri);
 rec( proven := true, type := "unknown" )
 gap> List(CompositionFactorsOfRecogNode(ri), f -> f.name);
 [ "A5", "C2" ]
-gap> ri := RecogNode(SymmetricGroup(4), false, rec());;
+gap> ri := RecogNode(SymmetricGroup(4));;
 gap> SetSize(ri, 24); SetFilterObj(ri, IsLeaf); SetFilterObj(ri, IsReady);
 gap> List(CompositionFactorsOfRecogNode(ri), f -> f.name);
 [ "C2", "C2", "C3", "C2" ]
 gap> LeafData(ri).type;
 "soluble"
-gap> ri := RecogNode(Group(()), false, rec());;
+gap> ri := RecogNode(Group(()));;
 gap> SetSize(ri, 1); SetFilterObj(ri, IsLeaf); SetFilterObj(ri, IsReady);
 gap> LeafData(ri);
 rec( factors := [  ], proven := true, type := "soluble" )
-gap> ri := RecogNode(GL(2,5), false, rec());;
+gap> ri := RecogNode(GL(2,5));;
 gap> SetSize(ri, 480); SetFilterObj(ri, IsLeaf); SetFilterObj(ri, IsReady);
 gap> Collected(List(CompositionFactorsOfRecogNode(ri), f -> f.name));
 [ [ "A5", 1 ], [ "C2", 3 ] ]
 gap> RECOG.CheckLeafData(ri);
 true
-gap> ri := RecogNode(GL(2,5), true, rec());;
+gap> ri := RecogNode(RECOG.ProjectiveGroup(GL(2,5)));;
 gap> SetSize(ri, 120); SetFilterObj(ri, IsLeaf); SetFilterObj(ri, IsReady);
 gap> CompositionFactorsOfRecogNode(ri);
 Error, the projective leaf <ri> has neither composition factors in LeafData(<r\
@@ -350,7 +353,7 @@ Group of size 2
 1
 gap> DisplayCompositionFactors(RECOG.TestGroup(Group(()), false, 1));
 1
-gap> ri := RecogNode(SymmetricGroup(5), false, rec());;
+gap> ri := RecogNode(SymmetricGroup(5));;
 gap> DisplayCompositionFactors(ri);
 Recognition failed
 gap> CompositionFactorsOfRecogNode(ri);

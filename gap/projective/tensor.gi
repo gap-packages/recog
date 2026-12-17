@@ -83,7 +83,7 @@ RECOG.FindTensorDecomposition := function(G,N)
   gensn := GeneratorsOfGroup(N);
   # FIXME: necessary:?
   #if IsObjWithMemory(gensn[1]) then
-  #    gensn := StripMemory(gensn);
+  #    gensn := RECOG.StripMemory(gensn);
   #fi;
   m := [GModuleByMats(gensn,f)];
   n := [MTX.ProperSubmoduleBasis(m[1])];
@@ -206,17 +206,18 @@ function(ri)
 
   # Now assume a tensor factorization exists:
   #Gm := GroupWithMemory(G);???
-  N := RECOG.FindTensorKernel(G,true);
+  N := RECOG.FindTensorKernel(RECOG.MatrixGrp(ri),true);
   Info(InfoRecog,3,
        "TensorDecomposable: I seem to have found a normal subgroup...");
-  r := RECOG.FindTensorDecomposition(G,N);
+  r := RECOG.FindTensorDecomposition(RECOG.MatrixGrp(ri),N);
   if r = fail then
       return TemporaryFailure;
   fi;
   if IsBound(r.orbit) then
       Info(InfoRecog,2,"Did not find tensor decomposition but orbit.");
       # The normal subgroup has several homogeneous components, G acts on them:
-      SetHomom(ri,OrbActionHomomorphism(G,r.orbit));
+      SetHomom(ri,RECOG.HomOnRepresentatives(ri,
+                      OrbActionHomomorphism(RECOG.MatrixGrp(ri),r.orbit)));
       Setmethodsforimage(ri,FindHomDbPerm);
       return Success;
   fi;
@@ -225,7 +226,7 @@ function(ri)
        "TensorDecomposable: I seem to have found a tensor decomposition.");
 
   # Now we believe to have a tensor decomposition:
-  conjgensG := List(GeneratorsOfGroup(G),x->r.t * x * r.ti);
+  conjgensG := List(GeneratorsOfGroup(RECOG.MatrixGrp(ri)),x->r.t * x * r.ti);
   kro := List(conjgensG,g->RECOG.IsKroneckerProduct(g,r));
   if not ForAll(kro, k -> k[1]) then
       # G normalises End(W) tensor 1 for the constituent W of a normal
@@ -234,7 +235,7 @@ function(ri)
       return TemporaryFailure;
   fi;
 
-  H := GroupWithGenerators(conjgensG);
+  H := GroupWithGenerators(List(conjgensG, ProjectiveMatrixNC));
   r.stamp := "TensorDecomposable";
   hom := GroupHomByFuncWithData(G,H,RECOG.HomDoBaseChange,r);
   SetHomom(ri,hom);
@@ -250,6 +251,9 @@ end);
 
 RECOG.HomTensorFactor := function(data,m)
   local k;
+  if IsProjectiveMatrix(m) then
+      return RECOG.ProjectiveImage(RECOG.HomTensorFactor, data, m);
+  fi;
   k := RECOG.IsKroneckerProduct(m,data);
   if k[1] <> true then
       return fail;
@@ -280,9 +284,9 @@ function(ri)
   # other, life is easy because of projectiveness!
   local G,H,data,hom,newgens;
   G := Grp(ri);
-  newgens := List(ri!.generatorskronecker,x->x[3]);
-  H := GroupWithGenerators(newgens);
   data := rec(blocksize := ri!.blocksize, field := ri!.field);
+  newgens := List(ri!.generatorskronecker, x->ProjectiveMatrixNC(x[3]));
+  H := GroupWithGenerators(newgens);
   hom := GroupHomByFuncWithData(G,H,RECOG.HomTensorFactor,data);
   SetHomom(ri,hom);
 
@@ -293,6 +297,9 @@ end);
 
 RECOG.HomTensorKernel := function(data,m)
   local mm;
+  if IsProjectiveMatrix(m) then
+      return RECOG.ProjectiveImage(RECOG.HomTensorKernel, data, m);
+  fi;
   mm := ExtractSubMatrix(m,[1..data.blocksize],[1..data.blocksize]);
   MakeImmutable(mm);
   return mm;

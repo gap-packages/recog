@@ -9,7 +9,7 @@ gap> level := InfoLevel(InfoRecog);;
 gap> SetInfoLevel(InfoRecog, 0);
 gap> levelMethSel := InfoLevel(InfoRecog_MethSel);;
 gap> SetInfoLevel(InfoRecog_MethSel, 0);
-gap> ri := RecogNode(Omega(7,3), true);;
+gap> ri := RecogNode(RECOG.ProjectiveGroup(Omega(7,3)));;
 gap> FindHomMethodsProjective.StabilizerChainProj(ri) = NeverApplicable;
 true
 gap> ri := RecogniseProjectiveGroup(Omega(7,3));;

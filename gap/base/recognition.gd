@@ -27,25 +27,18 @@ BindGlobal( "RecogNodeType",
 
 ## <#GAPDoc Label="RecogNode">
 ## <ManSection>
-## <Oper Name="RecogNode" Arg="H[, projective][, r]"/>
+## <Oper Name="RecogNode" Arg="H[, r]"/>
 ## <Returns>a recognition node.</Returns>
 ## <Description>
 ## Create an <Ref Filt="IsRecogNode"/> object <C>node</C> representing the
-## group <A>H</A>.
-## The optional boolean <A>projective</A> defaults to false and specifies,
-## in the case that <A>H</A> is a matrix group, whether <A>H</A> is to be
-## interpreted as a projective group, that is modulo a central subgroup: its
-## scalar matrices, or more at nodes recognised by
-## <Ref Subsect="BlocksModScalars" Style="Text"/>, see Section
-## <Ref Sect="rirecord"/>.
-## If so, we call <C>node</C> projective; the value is stored in the
-## component <C>node!.projective</C>.
+## group <A>H</A>. If <A>H</A> is a group of projective matrices, see
+## <Ref Filt="IsProjectiveMatrixGroup"/>, we call <C>node</C> projective.
 ## The optional record <A>r</A> defaults to an empty record and is used to
 ## initialize the returned <C>node</C>.
 ## </Description>
 ## </ManSection>
 ## <#/GAPDoc>
-DeclareOperation( "RecogNode", [ IsGroup, IsBool, IsRecord ]);
+DeclareOperation( "RecogNode", [ IsGroup, IsRecord ]);
 
 # The info class:
 DeclareInfoClass( "InfoRecog" );
@@ -101,10 +94,9 @@ DeclareFilter( "IsReady" );
 ## <ManSection>
 ## <Attr Name="Grp" Arg="ri"/>
 ## <Description>
-## The value of this attribute is the group whose quotient the recognition
-## node <A>ri</A> recognises, see Section
-## <Ref Sect="rirecord"/>. Unless <A>ri</A> is projective, this quotient is
-## <C>Grp(<A>ri</A>)</C> itself. This attribute is always present during
+## The value of this attribute is the group that the recognition node
+## <A>ri</A> recognises, see Section <Ref Sect="rirecord"/>. This attribute
+## is always present during
 ## recognition and after completion. Note that the generators of the group
 ## object stored here always have a memory attached to them, such that
 ## elements that are generated from them remember, how they were acquired.
@@ -483,14 +475,6 @@ DeclareObsoleteSynonymAttr( "forkernel", "InitialDataForKernelRecogNode", 1 );
 # Used to transport information about the group down to the image:
 DeclareAttribute( "InitialDataForImageRecogNode", IsRecogNode, "mutable" );
 DeclareObsoleteSynonymAttr( "forfactor", "InitialDataForImageRecogNode", 1 );
-# Used to check whether group elements are equal to one after recognition:
-DeclareAttribute( "isone", IsRecogNode, "mutable" );
-# Used to compare group elements after recognition:
-DeclareAttribute( "isequal", IsRecogNode, "mutable" );
-# Used to compute order of group elements after recognition:
-DeclareAttribute( "OrderFunc", IsRecogNode, "mutable" );
-# Used to check whether two group elements commute:
-DeclareAttribute( "docommute", IsRecogNode, "mutable" );
 
 
 #############################################################################
@@ -651,11 +635,11 @@ DeclareSynonym("RecognizeMatrixGroup", RecogniseMatrixGroup);
 ## <Func Name="RecognizeProjectiveGroup" Arg="H"/>
 ## <Returns><K>fail</K> for failure or a recognition node.</Returns>
 ## <Description>
-## <A>H</A> must be a &GAP; matrix group object over a finite field. Since as of now no
-## actual projective groups are implemented in the &GAP; library we use
-## matrix groups instead. The recognition will however view the group as
-## the projective group, i.e. the matrix group modulo its scalar
-## matrices. This function calls
+## <A>H</A> must be a group of projective matrices, see
+## <Ref Filt="IsProjectiveMatrixGroup"/>, or a matrix group over a finite
+## field, which stands for the group of its generators as projective
+## matrices: the matrix group modulo its scalar matrices. The nice generators
+## of the result are projective matrices. This function calls
 ## <Ref Func="RecogniseGeneric"/> with the method database used for
 ## projective groups, which is stored in the global variable
 ## <Ref Var="FindHomDbProjective"/>, and no prior knowledge.
@@ -672,12 +656,12 @@ DeclareSynonym("RecognizeProjectiveGroup", RecogniseProjectiveGroup);
 ## <Returns><K>fail</K> for failure or a recognition node.</Returns>
 ## <Description>
 ##     <A>H</A> must be a &GAP; group object. This function automatically
-##     dispatches to one of the two functions
-##     <Ref Func="RecognisePermGroup"/>, or <Ref Func="RecogniseMatrixGroup"/>,
-##     according to the type of the group <A>H</A>.
-##     Note that since currently there is no implementation of projective
-##     groups in the &GAP; library, one cannot recognise a matrix group
-##     <A>H</A> as a projective group using this function.
+##     dispatches to one of the functions
+##     <Ref Func="RecognisePermGroup"/>, <Ref Func="RecogniseMatrixGroup"/>
+##     or <Ref Func="RecogniseProjectiveGroup"/>,
+##     according to the type of the group <A>H</A>. To recognise a matrix
+##     group as a projective group, call
+##     <Ref Func="RecogniseProjectiveGroup"/>.
 ## </Description>
 ## </ManSection>
 ## <#/GAPDoc>

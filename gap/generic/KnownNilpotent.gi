@@ -71,8 +71,7 @@ end;
 #! @BeginChunk KnownNilpotent
 #! Hint to this method if you know G to be nilpotent or call it directly
 #! if you find out so. Note that it will return NeverApplicable if G is a
-#! p-group for some prime p. Make sure that the !.projective component is set
-#! correctly such that we can set the right Order method.
+#! p-group for some prime p.
 #! @EndChunk
 BindRecogMethod("FindHomMethodsGeneric", "KnownNilpotent",
 "method for nilpotent groups which are not p-groups",
@@ -83,7 +82,7 @@ function(ri)
   if IsBound(ri!.primes) then    # this is a message from ourselves from above!
       primes := ri!.primes;
   else
-      ords := List(gens,OrderFunc(ri));
+      ords := List(gens,Order);
       primes := Union(List(ords,PrimeDivisors));
   fi;
   if Length(primes) < 2 then
@@ -92,9 +91,9 @@ function(ri)
   cut := QuoInt(Length(primes),2);
   data := rec( primesfactor := primes{[1..cut]},
                primeskernel := primes{[cut+1..Length(primes)]},
-               orderfunc := OrderFunc(ri) );
+               orderfunc := Order );
   decompositionData := List(gensm, x-> RECOG.DecomposeNilpotent(data,x));
-  gensfac := List(decompositionData,x -> StripMemory(x[2]));
+  gensfac := List(decompositionData,x -> RECOG.StripMemory(x[2]));
   gensker := List(decompositionData,x -> x[1]);
   ri!.decompositionExponents := List(decompositionData, x -> x[3]);
   H := GroupWithGenerators(gensfac);

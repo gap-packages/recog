@@ -3,7 +3,7 @@ gap> START_TEST("presentation.tst");
 gap> oldInfoLevel := InfoLevel(InfoRecog);;
 gap> SetInfoLevel(InfoRecog, 0);;
 gap> testPres := function(G, small, projective)
-> local ri,iso,pres,F,hom,rel,projG,projString;
+> local ri,iso,pres,F,rel,projG,projString;
 > if projective then ri := RecogniseProjectiveGroup(G);; else ri := RecogniseGroup(G);; fi;
 > if projective then projString := " (proj.)";; else projString := "";; fi;
 > if not IsReady(ri) then
@@ -12,11 +12,10 @@ gap> testPres := function(G, small, projective)
 > fi;
 > pres := StdPresentation(ri);;
 > F := FreeGroupOfFpGroup(pres);;
-> hom := GroupHomomorphismByImages(F, G, GeneratorsOfGroup(F), NiceGens(ri));;
 
 # Test that G satisfies all relations in presentation
 > for rel in RelatorsOfFpGroup(pres) do
->   if not isone(ri)(hom(rel)) then
+>   if not IsOne(MappedWord(rel, GeneratorsOfGroup(F), NiceGens(ri))) then
 >       Print(G, projString, " does not satisfy relation\n");;
 >   fi;;
 > od;;

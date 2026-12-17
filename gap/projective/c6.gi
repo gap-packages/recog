@@ -88,6 +88,9 @@ RECOG.ActionOnBlocks := function(r,n,q,blks,x)
 end;
 
 RECOG.HomFuncActionOnBlocks := function(data,el)
+  if IsProjectiveMatrix(el) then
+      el := Matrix(el);
+  fi;
   return RECOG.ActionOnBlocks(data.r,data.n,data.q,data.blks,el);
 end;
 
@@ -387,6 +390,9 @@ RECOG.rewriteones := function(r,n,q,data,blocks,x)
 end;
 
 RECOG.HomFuncrewriteones := function(da,el)
+  if IsProjectiveMatrix(el) then
+      el := Matrix(el);
+  fi;
   return RECOG.rewriteones(da.r,da.n,da.q,da.data,[],el);
 end;
 
@@ -580,7 +586,7 @@ function(ri)
     G := Grp(ri);
     RECOG.SetPseudoRandomStamp(G,"C6");
 
-    re := RECOG.New2RecogniseC6(G);
+    re := RECOG.New2RecogniseC6(RECOG.MatrixGrp(ri));
     if re = TemporaryFailure or re = NeverApplicable then
         return re;
     fi;

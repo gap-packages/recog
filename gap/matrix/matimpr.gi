@@ -143,7 +143,7 @@ BindRecogMethod("FindHomMethodsProjective", "LowIndex",
 function(ri)
   local res;
   RECOG.SetPseudoRandomStamp(Grp(ri),"LowIndex");
-  res := RECOG.SmallHomomorphicImageProjectiveGroup(Grp(ri));
+  res := RECOG.SmallHomomorphicImageProjectiveGroup(RECOG.MatrixGrp(ri));
   if res = fail then
       return TemporaryFailure; # FIXME: TemporaryFailure here really correct?
   else
@@ -165,7 +165,7 @@ function(ri)
       fi;
 
       # we are done, report the hom:
-      SetHomom(ri,res.hom);
+      SetHomom(ri,RECOG.HomOnRepresentatives(ri,res.hom));
       Setmethodsforimage(ri,FindHomDbPerm);
 
       return Success;
@@ -187,14 +187,14 @@ BindRecogMethod("FindHomMethodsProjective", "DoBaseChangeForBlocks",
 "change basis so that the kernel of a block action is block diagonal",
 function(ri)
   # Do the base change:
-  local G,H,iso,newgens,ti;
+  local G,H,data,iso,newgens,ti;
 
   G := Grp(ri);
   ti := ri!.t^-1;
-  newgens := List(GeneratorsOfGroup(G),x->ri!.t*x*ti);
+  data := rec(t := ri!.t,ti := ti, stamp := "DoBaseChangeForBlocks");
+  newgens := List(GeneratorsOfGroup(G),x->RECOG.HomDoBaseChange(data,x));
   H := GroupWithGenerators(newgens);
-  iso := GroupHomByFuncWithData(G,H,RECOG.HomDoBaseChange,
-                                rec(t := ri!.t,ti := ti, stamp := "DoBaseChangeForBlocks"));
+  iso := GroupHomByFuncWithData(G,H,RECOG.HomDoBaseChange,data);
 
   # Now report back:
   SetHomom(ri,iso);
@@ -226,13 +226,18 @@ function(ri)
   # Here we use BlocksModScalars and then get a kernel of scalar blocks
   # altogether mod scalars.
   local blocks,d,hom,i;
-  hom := IdentityMapping(Grp(ri));
-  SetHomom(ri,hom);
   blocks := [];
   d := ri!.dimension;
   for i in [1..d/ri!.blocksize] do
       Add(blocks,[(i-1)*ri!.blocksize+1..i*ri!.blocksize]);
   od;
+  # The image consists of the same matrices modulo blockwise scalars.
+  MakeImmutable(blocks);
+  hom := GroupHomByFuncWithData(Grp(ri),
+      GroupWithGenerators(List(GeneratorsOfGroup(Grp(ri)),
+          x -> RECOG.HomChangeRanges(blocks, x))),
+      RECOG.HomChangeRanges, blocks);
+  SetHomom(ri,hom);
   # For the image:
   InitialDataForImageRecogNode(ri).blocks := blocks;
   AddMethod(InitialDataForImageRecogNode(ri).hints, FindHomMethodsProjective.BlocksModScalars, 2000);
@@ -260,6 +265,9 @@ RECOG.HomBackToMats := function(el)
   # We assume that el is block diagonal with the last block being scalar.
   # This just norms this last block to 1.
   local d;
+  if IsProjectiveMatrix(el) then
+      el := Matrix(el);
+  fi;
   d := Length(el);
   return (el[d,d]^-1)*el;
 end;

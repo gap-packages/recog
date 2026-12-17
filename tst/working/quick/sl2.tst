@@ -33,7 +33,7 @@ gap> testNiceGensPSL2 := function(q)
 >     x := PseudoRandom(H);
 >     s := SLPforElement(ri, x);
 >     if s = fail or
->        not isequal(ri)(ResultOfStraightLineProgram(s, NiceGens(ri)), x) then
+>        ResultOfStraightLineProgram(s, NiceGens(ri)) <> ProjectiveMatrix(x) then
 >       return false;
 >     fi;
 >   od;

@@ -278,6 +278,15 @@ InstallMethod( \^,
     return Objectify( FamilyObj(a)!.type, [ MakeImmutable(c) ] );
   end );
 
+# A product with an element with memory drops the memory, as it does for
+# matrices; GAP's memory objects multiply only with each other.
+InstallMethod( \*, IsIdenticalObj,
+  [ IsProjectiveMatrixRep, IsProjectiveMatrix and IsObjWithMemory ],
+  { a, b } -> a * StripMemory(b) );
+InstallMethod( \*, IsIdenticalObj,
+  [ IsProjectiveMatrix and IsObjWithMemory, IsProjectiveMatrixRep ],
+  { a, b } -> StripMemory(a) * b );
+
 InstallMethod( OneOp, [ IsProjectiveMatrixRep ], a -> a ^ 0 );
 InstallMethod( InverseOp, [ IsProjectiveMatrixRep ], a -> a ^ -1 );
 
@@ -413,3 +422,55 @@ InstallMethod( FieldOfProjectiveGroup, [ IsProjectiveMatrixGroup ],
 
 InstallMethod( DegreeOfProjectiveGroup, [ IsProjectiveMatrixGroup ],
   G -> Sum(DiagonalBlocks(RECOG.GeneratorsOrOne(G)[1]), NrRows) );
+
+# The group of the matrix group <G> modulo scalars.
+RECOG.ProjectiveGroup :=
+  G -> GroupWithGenerators(List(RECOG.GeneratorsOrOne(G), ProjectiveMatrixNC));
+
+# The group of <ri> as a matrix group, for methods that compute with
+# entries: Grp(<ri>) itself, or for projective matrices the group generated
+# by the representatives of its generators. Its pseudo random elements are
+# the representatives of those of Grp(<ri>).
+RECOG.MatrixGrp := function(ri)
+  if not IsProjectiveMatrixGroup(Grp(ri)) then
+    return Grp(ri);
+  fi;
+  if not IsBound(ri!.matrixgrp) then
+    ri!.matrixgrp := GroupWithGenerators(
+                         List(GeneratorsOfGroup(Grp(ri)), Matrix));
+    ri!.matrixgrp!.pseudorandomfunc :=
+        [ rec( func := G -> Matrix(PseudoRandom(G)), args := [ Grp(ri) ] ) ];
+  fi;
+  return ri!.matrixgrp;
+end;
+
+# The representative of the projective matrix <x>; if <x> has memory, with
+# the same memory, so that products with it extend the same program.
+RECOG.MatrixWithMemory := function(x)
+  if IsObjWithMemory(x) then
+    return ObjWithMemory(x!.slp, x!.n, Matrix(x!.el));
+  fi;
+  return Matrix(x);
+end;
+
+# The homomorphism from Grp(<ri>) that maps x to the image of Matrix(x)
+# under <hom>, a homomorphism from RECOG.MatrixGrp(<ri>) whose images are
+# not projective matrices.
+RECOG.HomOnRepresentatives := function(ri, hom)
+  if not IsProjectiveMatrixGroup(Grp(ri)) then
+    return hom;
+  fi;
+  return GroupHomByFuncWithData(Grp(ri), Range(hom),
+             {hom, x} -> ImageElm(hom, Matrix(StripMemory(x))), hom);
+end;
+
+# For a homomorphism function <f>(<data>, <x>) on matrices whose image is a
+# group of projective matrices with a single block: <f> applied to the
+# representative of the projective matrix <x>, as a projective matrix.
+RECOG.ProjectiveImage := function(f, data, x)
+  x := f(data, Matrix(x));
+  if x = fail then
+    return fail;
+  fi;
+  return ProjectiveMatrixNC(x);
+end;

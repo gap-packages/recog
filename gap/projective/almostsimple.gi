@@ -115,12 +115,16 @@ InstallGlobalFunction( DoHintedStabChain, function(ri,G,hint)
         Info(InfoRecog,1,"Check your AtlasRep installation!");
         return TemporaryFailure;
     fi;
-    gm := Group(ri!.gensHmem);
+    # The programs and genss compute with matrices; their memory is that of
+    # the node's elements.
+    gm := Group(List(ri!.gensHmem, RECOG.MatrixWithMemory));
     gm!.pseudorandomfunc := [rec(
-       func := function(ri) return RandomElm(ri,"StdGens",true).el; end,
+       func := function(ri)
+         return RECOG.MatrixWithMemory(RandomElm(ri,"StdGens",true).el);
+       end,
        args := [ri])];
     Info(InfoRecog,2,"Finding standard generators with bbox program...");
-    stdgens := RunBBoxProgram(finder.program,gm,ri!.gensHmem,
+    stdgens := RunBBoxProgram(finder.program,gm,GeneratorsOfGroup(gm),
                               rec( orderfunction := RECOG.ProjectiveOrder ) );
     if stdgens = fail or stdgens = "timeout" then
         Info(InfoRecog,2,"Stdgens finder did not succeed for ",hint.name);
@@ -128,7 +132,7 @@ InstallGlobalFunction( DoHintedStabChain, function(ri,G,hint)
     fi;
     stdgens := stdgens.gens;
     #Setslptostd(ri,SLPOfElms(stdgens));
-    #SetStdGens(ri,StripMemory(stdgens));
+    #SetStdGens(ri,RECOG.StripMemory(stdgens));
     if IsBound(hint.usemax) then
         if IsBound(hint.brauercharelm) then
             elm := ResultOfStraightLineProgram(hint.brauercharelm,stdgens);
@@ -147,7 +151,7 @@ InstallGlobalFunction( DoHintedStabChain, function(ri,G,hint)
                 return TemporaryFailure;
             fi;
             maxgens := ResultOfStraightLineProgram(s.program,
-                                                   StripMemory(stdgens));
+                                                   RECOG.StripMemory(stdgens));
             m := GModuleByMats(maxgens,ri!.field);
             if MTX.IsIrreducible(m) then
                 Info(InfoRecog,2,"Found irreducible submodule!");
@@ -164,7 +168,9 @@ InstallGlobalFunction( DoHintedStabChain, function(ri,G,hint)
                 # Some must be in the socle, so this terminates with break!
             od;
             TriangulizeMat(b);
-            fu := function() return RandomElm(ri,"StabChain",true).el; end;
+            fu := function()
+              return RECOG.MatrixWithMemory(RandomElm(ri,"StabChain",true).el);
+            end;
             opt := rec( Projective := true, RandomElmFunc := fu );
             if Length(b) = 1 then
                 opt.Cand := rec( points := [b[1]], ops := [OnLines] );
@@ -206,6 +212,9 @@ InstallGlobalFunction( DoHintedLowIndex, function(ri,G,hint)
 
   Info(InfoRecog,2,"Got hint for group, trying LowIndex...");
 
+  if IsProjectiveMatrixGroup(G) then
+      G := RECOG.MatrixGrp(ri);
+  fi;
   fld := ri!.field;
   d := ri!.dimension;
   triesinnerlimit := RECOG.ParseNumber(hint.triesforgens,d,"1d");
@@ -299,7 +308,7 @@ InstallGlobalFunction( DoHintedLowIndex, function(ri,G,hint)
                       Info(InfoRecog,2,"Found orbit of length ",
                            Length(orb)," - not a block system.");
                   fi;
-                  SetHomom(ri,hom);
+                  SetHomom(ri,RECOG.HomOnRepresentatives(ri,hom));
                   Setmethodsforimage(ri,FindHomDbPerm);
                   return Success;
               fi;
@@ -355,7 +364,7 @@ RECOG.ProduceTrivialStabChainHint := function(name,reps,maxes)
       for m in [1..Length(maxes)] do
           Print("Doing maximal subgroup #",m,"\n");
           hint := rec( name := name, size := size, usemax := [m] );
-          ri := RecogNode(rec(),g,true);
+          ri := RecogNode(RECOG.ProjectiveGroup(g));
           t := Runtime();
           res := DoHintedStabChain(ri,g,hint);
           t := Runtime() - t;
@@ -674,7 +683,7 @@ RECOG.simplesocle := function(ri,g)
     while tries < bound do
         tries := tries + 1;
         el := f(RandomElm(ri,"simplesocle",false).el);
-        if not ri!.isone(el) then
+        if not IsOne(el) then
             return el;
         fi;
     od;
@@ -724,6 +733,10 @@ function(ri)
   if soclegens = fail then
       Info(InfoRecog,2,"ComputeSimpleSocle: giving up.");
       return TemporaryFailure;
+  fi;
+  # The socle is kept as matrices: findchar acts on vectors.
+  if IsProjectiveMatrixGroup(G) then
+      soclegens := List(soclegens, Matrix);
   fi;
   ri!.simplesocle := Group(soclegens);
   ri!.simplesoclepr := ProductReplacer(ri!.simplesocle);
@@ -799,7 +812,7 @@ function(ri)
       name := hint[3];
       if name[1] = "l" then  # Handle PSL specially
           if name[2] = 2 then
-              hint := RECOG.MakePSL2Hint(name,G);
+              hint := RECOG.MakePSL2Hint(name,RECOG.MatrixGrp(ri));
               if hint <> fail then
                   res := DoHintedLowIndex(ri,G,hint);
               else   # we use Pete Brooksbank's methods
@@ -959,6 +972,9 @@ end);
 # returns a permutation
 RECOG.HomFDPM := function(data,x)
   local r;
+  if IsProjectiveMatrix(x) then
+      x := Matrix(x);
+  fi;
   r := RECOG.FindPermutation(data.cob*x*data.cobi,data.fdpm);
   if r = fail then
       return fail;
@@ -1002,7 +1018,7 @@ function(ri)
   # We first try the deleted permutation module method:
   if d >= 6 then
       Info(InfoRecog,3,"Trying deleted permutation module method...");
-      r := RECOG.RecogniseFDPM(G,f,1/10);
+      r := RECOG.RecogniseFDPM(RECOG.MatrixGrp(ri),f,1/10);
       if r <> fail and IsRecord(r) then
           # Now make a homomorphism object:
           newgens := List(GeneratorsOfGroup(G),
@@ -1329,6 +1345,9 @@ RECOG.SporadicsWorkers := [];
 # 120 otherwise fail
 RECOG.RuleOutSmallProjOrder := function(m)
   local l,o,v;
+  if IsProjectiveMatrix(m) then
+      m := Matrix(m);
+  fi;
   if IsPerm(m) then
       o := Order(m);
       if o > 119 then
@@ -1393,7 +1412,7 @@ function(ri)
           Info(InfoRecog,2,"Ruled out all sporadic groups.");
           return NeverApplicable;
       elif i <= Length(gens) then
-          r.order := OrderFunc(ri)(r.el);
+          r.order := Order(r.el);
       else
           GetElmOrd(ri,r);
       fi;

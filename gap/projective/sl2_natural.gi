@@ -165,7 +165,7 @@ RECOG.RecogniseSL2NaturalGeneric := function(G, q)
   repeat 
     #xm := PseudoRandom(GM);
     xm := xm*Random(gens);
-    x := StripMemory(xm);
+    x := RECOG.StripMemory(xm);
     pol := [one, -x[1,1]-x[2,2], one];
     v := [zero, one];
     v := PowerModCoeffs(v, m, pol);
@@ -205,7 +205,7 @@ RECOG.RecogniseSL2NaturalGeneric := function(G, q)
   repeat
     tm := tm * Random(gens);
     ym := tm*xm*tm^-1;
-    y := StripMemory(ym);
+    y := RECOG.StripMemory(ym);
     # in this basis x is diagonal, so different eigenspaces means all
     # entries non-zero
     ymat := y^mat;
@@ -225,7 +225,7 @@ RECOG.RecogniseSL2NaturalGeneric := function(G, q)
     # look for cm such that [1,d] is also eigenvector of (y^i cm)^tr
     repeat 
       cm := cm*Random(gens);
-      c := StripMemory(cm)^tr;
+      c := RECOG.StripMemory(cm)^tr;
       r1 := c[2,1]+d*c[2,2];
       r2 := d^2*c[1,2]+d*c[1,1];
     until r2 <> zero and r1 <> zero;
@@ -265,7 +265,7 @@ RECOG.RecogniseSL2NaturalGeneric := function(G, q)
     # look for cm such that [1,d] is also eigenvector of (y^i cm)^tr
     repeat 
       cm := cm*Random(gens);
-      c := StripMemory(cm)^tr;
+      c := RECOG.StripMemory(cm)^tr;
       r1 := c[2,1]+d*c[2,2];
       r2 := d^2*c[1,2]+d*c[1,1];
     until r2 <> zero and r1 <> zero;
@@ -358,11 +358,11 @@ RECOG.findGenPairSL22 := function(gens)
   local m1, m2, o1, o2, i, j, n;
   n := Length(gens);
   for i in [1..n] do
-    m1 := StripMemory(gens[i]);
+    m1 := RECOG.StripMemory(gens[i]);
     if IsOne(m1) then continue; fi;
     if m1[1,1] = m1[2,2] then o1 := 2; else o1 := 3; fi;
     for j in [i+1..n] do
-      m2 := StripMemory(gens[j]);
+      m2 := RECOG.StripMemory(gens[j]);
       if IsOne(m2) or m1 = m2 then continue; fi;
       if m2[1,1] = m2[2,2] then o2 := 2; else o2 := 3; fi;
       if o1 = 2 then
@@ -412,8 +412,8 @@ RECOG.RecogniseSL2Natural2 := function(G, f)
   e3 := pair[3];
 
   # --- Step 2: compute transvections directly ---
-  m1 := StripMemory(e2);
-  m2 := StripMemory(e3);
+  m1 := RECOG.StripMemory(e2);
+  m2 := RECOG.StripMemory(e3);
 
   if o3 = 3 then
     if m1[1,1] = zero then
@@ -503,7 +503,7 @@ RECOG.RecogniseSL2Natural4 := function(G, f)
   xm := One(GM);
   repeat
     xm := xm * Random(gens);
-    x  := StripMemory(xm);
+    x  := RECOG.StripMemory(xm);
   until x[1,1] + x[2,2] = one;
 
   # Diagonalize x: eigenvectors for lambda and lambda^2 = 1/lambda.
@@ -526,7 +526,7 @@ RECOG.RecogniseSL2Natural4 := function(G, f)
   cur   := One(GM);
   while upper = fail or lower = fail do
     cur := cur * Random(gens);
-    c   := StripMemory(cur);
+    c   := RECOG.StripMemory(cur);
     smm := c^mat;
     if smm[1,1] = one and smm[2,2] = one then
       if smm[2,1] = zero and smm[1,2] <> zero and upper = fail then
@@ -540,7 +540,7 @@ RECOG.RecogniseSL2Natural4 := function(G, f)
   # If upper has off-diagonal value v = lambda^k, then upper^(xm^i) has value lambda^(k+i).
   # We want s[1] with value 1 and s[2] with value lambda.
   # So we conjugate by xm^i where i is chosen such that lambda^(k+i) = 1 resp. lambda.
-  val := (StripMemory(upper)^mat)[1,2];
+  val := (RECOG.StripMemory(upper)^mat)[1,2];
   if val = one then
     s := [ upper, upper^xm ];
   elif val = lambda then
@@ -553,7 +553,7 @@ RECOG.RecogniseSL2Natural4 := function(G, f)
   # val=1        (k=0): xm^0 -> 1,        xm^1 -> lambda^2,  xm^2 -> lambda   => t := [xm^0, xm^2]
   # val=lambda   (k=1): xm^0 -> lambda,   xm^1 -> 1,         xm^2 -> lambda^2 => t := [xm^1, xm^0]
   # val=lambda^2 (k=2): xm^0 -> lambda^2, xm^1 -> lambda,    xm^2 -> 1        => t := [xm^2, xm^1]
-  val := (StripMemory(lower)^mat)[2,1];
+  val := (RECOG.StripMemory(lower)^mat)[2,1];
   if val = one then
     t := [ lower, lower^(xm^2) ];
   elif val = lambda then
@@ -609,7 +609,7 @@ local GM, one, zero, gens, xm, x, o, trupm, trlowm,
   cur := One(GM);
   while trupm = fail or trlowm = fail do
     cur := cur * Random(gens);
-    c := StripMemory(cur);
+    c := RECOG.StripMemory(cur);
     if c[2,1] = zero and c[1,2] <> zero and trupm = fail then
       if c[1,1] = c[2,2] and c[1,1] = one then
         trupm := cur;

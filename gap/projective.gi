@@ -15,37 +15,16 @@
 #############################################################################
 
 SLPforElementFuncsProjective.TrivialGroup_BlocksModScalars := function(ri,g)
-    if not IsDiagonalMat(g) then
+    if not IsOne(g) then
         return fail;
     fi;
     return StraightLineProgramNC( [ [1,0] ], 1 );
 end;
 
-# Identity, equality and order at BlocksModScalars nodes: each diagonal block
-# in <blocks> may differ by its own scalar; entries outside them are ignored.
-RECOG.IsOneBlocksModScalars := function(blocks, x)
-  if IsObjWithMemory(x) then
-      x := x!.el;
-  fi;
-  return ForAll(blocks, b -> IsOneProjective(ExtractSubMatrix(x, b, b)));
-end;
-
-RECOG.IsEqualBlocksModScalars := function(blocks, x, y)
-  if IsObjWithMemory(x) then
-      x := x!.el;
-  fi;
-  if IsObjWithMemory(y) then
-      y := y!.el;
-  fi;
-  return ForAll(blocks, b -> IsEqualProjective(ExtractSubMatrix(x, b, b),
-                                               ExtractSubMatrix(y, b, b)));
-end;
-
-RECOG.OrderBlocksModScalars := function(blocks, x)
-  if IsObjWithMemory(x) then
-      x := x!.el;
-  fi;
-  return Lcm(List(blocks, b -> RECOG.ProjectiveOrder(ExtractSubMatrix(x, b, b))));
+# The projective matrix made of the diagonal blocks data.which of the
+# projective matrix x.
+RECOG.HomToBlocks := function(data, x)
+  return ProjectiveMatrixByBlocksNC(DiagonalBlocks(x){data.which});
 end;
 
 #! @BeginChunk BlocksModScalars
@@ -75,12 +54,10 @@ function(ri)
   # be recognised as a matrix group *nor* as a projective group. Rather,
   # all "block-scalars" shall be ignored. This method is only used when
   # used as a hint by FindHomMethodsMatrix.BlockDiagonal!
-  local G,H,blocks,data,hom,middle,newgens,nrblocks;
+  # The elements are projective matrices whose ranges begin with
+  # ri!.blocks; the ranges after those are scalar on all elements.
+  local G,H,data,hom,middle,newgens,nrblocks;
   G := Grp(ri);
-  blocks := ri!.blocks;
-  Setisone(ri, x -> RECOG.IsOneBlocksModScalars(blocks, x));
-  Setisequal(ri, {x, y} -> RECOG.IsEqualBlocksModScalars(blocks, x, y));
-  SetOrderFunc(ri, x -> RECOG.OrderBlocksModScalars(blocks, x));
   nrblocks := Length(ri!.blocks);  # this is always >= 1
   if ForAll(ri!.blocks,b->Length(b)=1) then
       # All blocks are projectively trivial, so nothing to do here:
@@ -95,10 +72,10 @@ function(ri)
 
   # Cut blocks in half
   middle := QuoInt(nrblocks,2)+1;   # the first one taken
-  data := rec(poss := [ri!.blocks[middle][1]..Last(ri!.blocks[nrblocks])]);
-  newgens := List(GeneratorsOfGroup(G),x->RECOG.HomToDiagonalBlock(data,x));
+  data := rec(which := [middle..nrblocks]);
+  newgens := List(GeneratorsOfGroup(G),x->RECOG.HomToBlocks(data,x));
   H := GroupWithGenerators(newgens);
-  hom := GroupHomByFuncWithData(G,H,RECOG.HomToDiagonalBlock,data);
+  hom := GroupHomByFuncWithData(G,H,RECOG.HomToBlocks,data);
   SetHomom(ri,hom);
 
   # The following should already be set, but make it explicit here:
@@ -131,6 +108,9 @@ end);
 
 SLPforElementFuncsProjective.StabilizerChainProj := function(ri,x)
   local i, z, r;
+  if IsProjectiveMatrix(x) then
+      x := Matrix(x);
+  fi;
   # Over GF(2), genss uses OnPoints as an optimization even in projective
   # stabilizer chains. In that case we must normalize extension-field scalar
   # multiples back to a representative over ri!.field before sifting, or else
@@ -162,10 +142,13 @@ function(ri)
   d := ri!.dimension;
   f := ri!.field;
   q := Size(f);
-  fu := function() return RandomElm(ri,"StabilizerChainProj",true).el; end;
+  # genss acts with matrices; their memory is that of the node's elements.
+  fu := function()
+    return RECOG.MatrixWithMemory(RandomElm(ri,"StabilizerChainProj",true).el);
+  end;
   opt := rec( Projective := true, RandomElmFunc := fu,
               FailInsteadOfError := true );
-  Gm := GroupWithGenerators(ri!.gensHmem);
+  Gm := GroupWithGenerators(List(ri!.gensHmem, RECOG.MatrixWithMemory));
   S := StabilizerChain(Gm,opt);
 
   # genss found no orbit within its length limit. Another attempt would
@@ -175,7 +158,7 @@ function(ri)
       return NeverApplicable;
   fi;
 
-  perms := ActionOnOrbit(S!.orb,ri!.gensHmem);
+  perms := ActionOnOrbit(S!.orb,GeneratorsOfGroup(Gm));
   SS := StabilizerChain(Group(perms));
   if Size(SS) = Size(S) then
       SetSize(ri,Size(S));
@@ -191,22 +174,19 @@ function(ri)
       fi;
   else
       ForgetMemory(S);
-      SetHomom(ri,OrbActionHomomorphism(Grp(ri),S!.orb));
+      SetHomom(ri,RECOG.HomOnRepresentatives(ri,
+                      OrbActionHomomorphism(RECOG.MatrixGrp(ri),S!.orb)));
       Setmethodsforimage(ri,FindHomDbPerm);
   fi;
   return Success;
 end);
 
 RECOG.HomProjDet := function(data,m)
-  local i, mm, x;
-  # Since the input is projective, it may be scaled out of the node's base
-  # field. Normalize by the first non-zero entry in the first row; then either
-  # all entries lie in the base field, or else the input is invalid.
-  i := PositionNonZeroInRow(m, 1);
-  mm := m;
-  if not mm[1,i] in data.field then
-      mm := mm / mm[1,i];
-  fi;
+  local mm, x;
+  Assert(1, IsProjectiveMatrix(m));
+  # A representative of m may be scaled out of the node's field; the normal
+  # form is defined over it if m has a representative over it at all.
+  mm := NormalFormOfProjectiveMatrix(m);
   # verify the matrix is defined over data.field, or a subfield
   if not IsSubset(data.field, FieldOfMatrixList([mm])) then
       return fail;
@@ -238,7 +218,8 @@ function(ri)
       return NeverApplicable;
   fi;
   z := Z(q);
-  detsadd := List(GeneratorsOfGroup(G),x->LogFFE(DeterminantMat(x),z) mod gcd);
+  detsadd := List(GeneratorsOfGroup(G),
+                  x->LogFFE(DeterminantMat(Matrix(x)),z) mod gcd);
   if IsZero(detsadd) then
       return NeverApplicable;
   fi;
@@ -276,6 +257,9 @@ end;
 # is the identity matrix
 RECOG.HomNormLastBlock := function(data, x)
   local blocks, pos, s;
+  if IsProjectiveMatrix(x) then
+      x := Matrix(x);
+  fi;
   blocks := data!.blocks;
   if not RECOG.IsBlockScalarMatrix(blocks, x) then
       return fail;
