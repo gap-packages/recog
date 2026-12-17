@@ -1,38 +1,28 @@
-<!--
+@Chapter Methods for recognition
+@ChapterLabel methods
 
-This is the chapter of the documentation describing the methods.
-
--->
-
-<Chapter Label="methods">
-<Heading>Methods for recognition</Heading>
-
-<Section Label="genericmethods">
-<Heading>Methods for generic groups</Heading>
+@Section Methods for generic groups
+@SectionLabel genericmethods
 
 The following methods can be equally applied to permutation, matrix and
 projective groups. We do not refer to them as black-box groups here, as
 they are allowed to contain code that only works for inputs of the
 listed types.
 
-<#Include SYSTEM "_methods_generic_list.xml">
+@InsertChunk _methods_generic_list
 
-</Section>
-
-<Section Label="permmethods">
-<Heading>Methods for permutation groups</Heading>
+@Section Methods for permutation groups
+@SectionLabel permmethods
 
 The following table gives an overview of the installed methods and their
 rank (higher rank means higher priority, the method is tried earlier, see
 Chapter <Ref Chap="methsel"/>).
 
-<#Include SYSTEM "_methods_perm_table.xml">
-<#Include SYSTEM "_methods_perm_list.xml">
+@InsertChunk _methods_perm_table
+@InsertChunk _methods_perm_list
 
-</Section>
-
-<Section Label="matrixmethods">
-<Heading>Methods for matrix groups</Heading>
+@Section Methods for matrix groups
+@SectionLabel matrixmethods
 
 The following table gives an overview of the installed methods and their
 rank (higher rank means higher priority, the method is tried earlier, see
@@ -42,13 +32,11 @@ system can switch to projective groups by dividing out the subgroup
 of scalar matrices. The bulk of the recognition methods are then
 installed as methods for projective groups.
 
-<#Include SYSTEM "_methods_matrix_table.xml">
-<#Include SYSTEM "_methods_matrix_list.xml">
+@InsertChunk _methods_matrix_table
+@InsertChunk _methods_matrix_list
 
-</Section>
-
-<Section Label="projmethods">
-<Heading>Methods for projective groups</Heading>
+@Section Methods for projective groups
+@SectionLabel projmethods
 
 The following table gives an overview of the installed methods and their
 rank (higher rank means higher priority, the method is tried earlier, see
@@ -57,13 +45,11 @@ that the recognition for matrix groups switches to projective recognition
 rather soon in the recognition process such that most recognition methods
 in fact are installed as methods for projective groups.
 
-<#Include SYSTEM "_methods_proj_table.xml">
-<#Include SYSTEM "_methods_proj_list.xml">
+@InsertChunk _methods_proj_table
+@InsertChunk _methods_proj_list
 
-</Section>
-
-<Section Label="unusedmethods">
-<Heading>Methods outside the method databases</Heading>
+@Section Methods outside the method databases
+@SectionLabel unusedmethods
 
 The following methods are in none of the databases
 <Ref Var="FindHomDbPerm"/>, <Ref Var="FindHomDbMatrix"/> and
@@ -72,10 +58,4 @@ on its own. Only other methods call them, directly or by handing them down
 as hints (see Section <Ref Sect="hintsystem"/>), once they know that the
 group has the structure the method relies on.
 
-<#Include SYSTEM "_methods_unused_table.xml">
-
-</Section>
-
-<!-- ############################################################ -->
-
-</Chapter>
+@InsertChunk _methods_unused_table

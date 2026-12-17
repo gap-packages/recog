@@ -1820,12 +1820,10 @@ SLCR.SLDataStructure := function(bbg, p, e, d)
 end;
 
 # Here comes the code linking all this to the recog package:
-#! @BeginChunk SLCR.FindHom
-#! Given two integers d and q and a group G which must be isomorphic to SL(d,q),
-#! this function recognises G constructively and stores the result in ri.
-#!
-#! TODO: find a better name.
-#! @EndChunk
+# Given two integers d and q and a group G which must be isomorphic to SL(d,q),
+# this function recognises G constructively and stores the result in ri.
+#
+# TODO: find a better name.
 SLCR.FindHom := function(ri, G, d, q)
     local GM, data, e, genlist, gens, i, j, leafdata, p, slp, y;
     p := FactorsInt(q);
