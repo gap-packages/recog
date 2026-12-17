@@ -377,6 +377,10 @@ AddMethod(FindHomDbProjective, FindHomMethodsMatrix.ReducibleIso, 1200);
 
 AddMethod(FindHomDbProjective, FindHomMethodsProjective.NotAbsolutelyIrred, 1100);
 
+# Before ClassicalNatural, Subfield and C3C5, which on a sporadic group can
+# take long and then fail.
+AddMethod(FindHomDbProjective, FindHomMethodsProjective.NameSporadic, 1075);
+
 AddMethod(FindHomDbProjective, FindHomMethodsProjective.ClassicalNatural, 1050);
 
 AddMethod(FindHomDbProjective, FindHomMethodsProjective.Subfield, 1000);
@@ -405,8 +409,6 @@ AddMethod(FindHomDbProjective, FindHomMethodsProjective.TensorDecomposable, 800)
 AddMethod(FindHomDbProjective, FindHomMethodsProjective.FindElmOfEvenNormal, 700);
 
 AddMethod(FindHomDbProjective, FindHomMethodsProjective.LowIndex, 600);
-
-AddMethod(FindHomDbProjective, FindHomMethodsProjective.NameSporadic, 580);
 
 AddMethod(FindHomDbProjective, FindHomMethodsProjective.ComputeSimpleSocle, 550);
 
