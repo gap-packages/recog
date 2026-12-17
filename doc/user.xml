@@ -292,6 +292,16 @@ and for display.
 <#Include Label="CompositionFactorsOfRecogNode">
 <#Include Label="DisplayCompositionFactors">
 
+A composition series with these factors is available as well. It is
+described by generators of its factors and by three functions on the
+recognition node, and no subgroup is formed. Projective nodes are supported:
+for them the series is one of the group modulo scalars.
+
+<#Include Label="CompositionSeriesOfRecogNode">
+<#Include Label="Height">
+<#Include Label="LeafImage">
+<#Include Label="Lift">
+
 </Section>
 
 <!-- ############################################################ -->
