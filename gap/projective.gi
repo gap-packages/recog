@@ -396,8 +396,6 @@ AddMethod(FindHomDbProjective, FindHomMethodsProjective.D247, 840);
 # # non-sporadic groups:
 # AddMethod(FindHomDbProjective, FindHomMethodsProjective.SporadicsByOrders, 820);
 
-AddMethod(FindHomDbProjective, FindHomMethodsProjective.AltSymBBByDegree, 810);
-
 AddMethod(FindHomDbProjective, FindHomMethodsGeneric.SnAnUnknownDegree, 805);
 
 AddMethod(FindHomDbProjective, FindHomMethodsProjective.TensorDecomposable, 800);
