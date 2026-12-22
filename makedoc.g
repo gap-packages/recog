@@ -29,7 +29,14 @@ scan_dirs := [
     ];
 
 AutoDoc(rec(
-    autodoc := rec( scan_dirs := scan_dirs ),
+    # the order of these files is the order of their chapters
+    autodoc := rec(
+        files := [
+            "doc/methods.autodoc",
+            "doc/howtowritearecogmethod.autodoc",
+            ],
+        scan_dirs := scan_dirs,
+        ),
     gapdoc := rec( scan_dirs := scan_dirs ),
     scaffold := rec(
         bib := "recog",
@@ -39,7 +46,7 @@ AutoDoc(rec(
             "user.xml",
             "recognition.xml",
             "methsel.xml",
-            "methods.xml",
+            "_AutoDocMainFile.xml",
             "misc.xml",
             ],
         ),

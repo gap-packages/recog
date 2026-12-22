@@ -66,7 +66,7 @@ A matrix group which none of the few matrix methods handles reaches the
 method <Ref Subsect="GoProjective" Style="Text"/>, whose image is the same
 group treated projectively and whose kernel is the group of scalar matrices
 in it. Hence most methods are installed for projective groups, see Section
-<Ref Sect="projmethods"/>.
+<Ref Sect="Section_projmethods"/>.
 
 Code compares elements with <Ref Attr="isone"/> and <Ref Attr="isequal"/>,
 and computes element orders with <Ref Attr="OrderFunc"/>, instead of `IsOne`,
@@ -118,7 +118,7 @@ stores it, under its stamp, in one of the records
 Its arguments are the name of the record, the stamp, the comment, an optional
 record of options, and the function; the examples below show its use. The
 stamp must be unique: it names the method in the method tables of Chapter
-<Ref Chap="methods"/>, in the display of a recognition tree, and in the record
+<Ref Chap="Chapter_methods"/>, in the display of a recognition tree, and in the record
 of <Ref Func="CallMethods"/>. The only option,
 `validatesOrAlwaysValidInput`, declares that the method checks whether its
 input is valid, or works for every input; currently it is not used.
@@ -192,7 +192,7 @@ ranks; the trivial group method is also installed by
 @InsertCode AddMethod_Projective_FindHomMethodsGeneric.TrivialGroup
 
 Methods with higher rank are tried first. The right rank depends on the other
-methods in the database, which the tables in Chapter <Ref Chap="methods"/>
+methods in the database, which the tables in Chapter <Ref Chap="Chapter_methods"/>
 list. As a rule of thumb, methods which are fast or likely to apply should be
 tried before slow methods or methods which rarely apply. The ranks in a
 database must be distinct, also from those of the hints, see Section
@@ -207,7 +207,7 @@ Document the method in a chunk named after its stamp, next to its definition:
 ```
 
 Building the manual with `makedoc.g` then adds the method to Chapter
-<Ref Chap="methods"/>, with its rank, its comment, and the place of its
+<Ref Chap="Chapter_methods"/>, with its rank, its comment, and the place of its
 definition.
 
 @Section Non-leaf methods

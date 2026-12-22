@@ -57,7 +57,7 @@ New users should start with Chapter <Ref Chap="user"/>.<P/>
   selection, and could be used outside this package.
 </Item>
 <Item>
-  Chapter <Ref Chap="methods"/> lists the available recognition methods.
+  Chapter <Ref Chap="Chapter_methods"/> lists the available recognition methods.
 </Item>
 <Item>
   Chapter <Ref Chap="Miscellaneous"/> documents the naming functions for
