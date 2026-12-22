@@ -158,6 +158,13 @@ DeclareAttribute( "Homom", IsRecogNode, "mutable" );
 ##     can be acquired. See <Ref Attr="calcnicegens"/>, <Ref Func="CalcNiceGens"/>
 ##     and <Ref Attr="slptonice"/>
 ##     for instructions.
+##     <P/>
+##     Consequently the nice generators of any node are the concatenation
+##     of one block for each leaf below it, the leaves of the image of a
+##     node before those of its kernel, and the homomorphisms on the way to
+##     a leaf map its block onto the nice generators of that leaf. Other
+##     packages may rely on this; the component <C>blocks</C> of
+##     <Ref Attr="CompositionSeriesOfRecogNode"/> gives the positions.
 ## </Description>
 ## </ManSection>
 ## <#/GAPDoc>
@@ -819,8 +826,9 @@ DeclareOperation( "GetElmOrd", [ IsRecogNode, IsRecord ] );
 ##     For a leaf of type <C>"unknown"</C> they are computed, on the first
 ##     call, with <Ref Attr="CompositionSeries" BookName="ref"/>, in a
 ##     permutation representation taken from its stabiliser chain if it has
-##     one, else in the group of the leaf, which a projective leaf does not
-##     allow. If this shows the leaf to be soluble or simple, its type is
+##     one, else in the group of the leaf, or for a projective leaf in its
+##     action on the points of the projective space if there are at most
+##     10000. If this shows the leaf to be soluble or simple, its type is
 ##     changed accordingly.
 ## <Log><![CDATA[
 ## gap> ri := RecogniseGroup(GL(4,3));;
@@ -842,7 +850,9 @@ DeclareGlobalFunction( "CompositionFactorsOfRecogNode" );
 ## <Description>
 ##     This function displays the composition factors returned by
 ##     <Ref Func="CompositionFactorsOfRecogNode"/>, starting at the top,
-##     together with the orders of the terms of the composition series.
+##     together with the orders of the terms of the composition series
+##     described by <Ref Attr="CompositionSeriesOfRecogNode"/>. It works
+##     for permutation, matrix and projective nodes.
 ## <Log><![CDATA[
 ## gap> DisplayCompositionFactors(RecogniseGroup(GL(4,3)));
 ## Group of size 24261120
@@ -857,6 +867,159 @@ DeclareGlobalFunction( "CompositionFactorsOfRecogNode" );
 ## </ManSection>
 ## <#/GAPDoc>
 DeclareGlobalFunction( "DisplayCompositionFactors" );
+
+## <#GAPDoc Label="CompositionSeriesOfRecogNode">
+## <ManSection>
+## <Attr Name="CompositionSeriesOfRecogNode" Arg="ri"/>
+## <Returns>a record</Returns>
+## <Description>
+##     A composition series
+##     <M>1 = G_0 &lt; G_1 &lt; \cdots &lt; G_m = G</M> of the group
+##     <M>G</M> recognised by the recognition node <A>ri</A>, described by
+##     data. The series passes through the kernel of every node of the
+##     tree, and the tree is not changed. For a projective node,
+##     everything describes the group modulo scalars: <M>G</M> is the
+##     quotient of <C>Grp(<A>ri</A>)</C> by its scalar matrices, and
+##     elements are matrices standing for their cosets.
+##     <P/>
+##     The record is available for every node for which
+##     <Ref Filt="IsReady"/> is set, and has the following components.
+##     Other components are internal.
+##     <List>
+##     <Mark><C>factors</C></Mark>
+##     <Item>
+##         the list returned by <Ref Func="CompositionFactorsOfRecogNode"/>:
+##         <C>factors[k]</C> describes <M>G_k/G_{k-1}</M>.
+##     </Item>
+##     <Mark><C>gens</C></Mark>
+##     <Item>
+##         <C>gens[k]</C> is a list of straight line programs in
+##         <C>NiceGens(<A>ri</A>)</C>. Their results lie in <M>G_k</M> and
+##         generate it modulo <M>G_{k-1}</M>; none lies in
+##         <M>G_{k-1}</M>. For a cyclic factor it is one program, and
+##         <Ref Oper="LeafImage"/> maps its result to 1.
+##     </Item>
+##     <Mark><C>leaves</C>, <C>leaf</C>, <C>index</C></Mark>
+##     <Item>
+##         <C>leaves</C> is the list of leaves of the tree below <A>ri</A>,
+##         those of the kernel of a node before those of its image. The
+##         factor <C>k</C> is factor number <C>index[k]</C> of the leaf
+##         <C>leaves[leaf[k]]</C>, counted as in <C>factors</C> of
+##         <Ref Attr="LeafData"/>.
+##     </Item>
+##     <Mark><C>blocks</C></Mark>
+##     <Item>
+##         <C>NiceGens(<A>ri</A>)</C> is the concatenation of one block for
+##         each leaf, and <C>blocks[i]</C> is the range of positions of the
+##         block of <C>leaves[i]</C>. The blocks of the image of a node
+##         come before those of its kernel, so the blocks are in the
+##         reverse order of <C>leaves</C>. The homomorphisms on the way
+##         from <A>ri</A> to a leaf map its block onto the nice generators
+##         of that leaf.
+##     </Item>
+##     <Mark><C>proven</C></Mark>
+##     <Item>
+##         <K>true</K> if, when the record was computed,
+##         <Ref Prop="IsCorrect"/> was known to hold for <A>ri</A> and
+##         <C>proven</C> held in <Ref Attr="LeafData"/> of every leaf;
+##         otherwise <K>false</K>. Computing the record verifies nothing.
+##     </Item>
+##     </List>
+##     A cyclic leaf of composite order contributes one factor for each
+##     prime divisor of its order, counted with multiplicity. For a leaf
+##     of type <C>"unknown"</C> the factors and their generators come from
+##     <Ref Attr="CompositionSeries" BookName="ref"/>, as described for
+##     <Ref Func="CompositionFactorsOfRecogNode"/>.
+## <Log><![CDATA[
+## gap> ri := RecogniseGroup(GL(6,5));;
+## gap> ser := CompositionSeriesOfRecogNode(ri);;
+## gap> List(ser.factors, f -> f.name);
+## [ "C2", "C2", "L6(5)", "C2" ]
+## gap> ser.leaf;
+## [ 1, 1, 2, 3 ]
+## gap> List(ser.gens, Length);
+## [ 1, 1, 4, 1 ]
+## gap> ser.blocks;
+## [ [ 7 ], [ 3 .. 6 ], [ 1, 2 ] ]
+## ]]></Log>
+## </Description>
+## </ManSection>
+## <#/GAPDoc>
+DeclareAttribute( "CompositionSeriesOfRecogNode", IsRecogNode, "mutable" );
+
+## <#GAPDoc Label="Height">
+## <ManSection>
+## <Oper Name="Height" Arg="ri, g"/>
+## <Returns>a non-negative integer or <K>fail</K></Returns>
+## <Description>
+##     The least <M>k</M> such that the element <A>g</A> of the group
+##     recognised by <A>ri</A> lies in the term <M>G_k</M> of the series
+##     described by <Ref Attr="CompositionSeriesOfRecogNode"/>; this is 0
+##     for the identity. It is found by one descent through the tree and
+##     needs no rewriting of <A>g</A>, except in leaves with more than one
+##     composition factor.
+##     <P/>
+##     If <A>g</A> is not in the group, the result is <K>fail</K> or
+##     meaningless; test membership with <C><A>g</A> in <A>ri</A></C>.
+##     Then <A>g</A> lies in <M>G_k</M> if and only if its height is at
+##     most <M>k</M>.
+## </Description>
+## </ManSection>
+## <#/GAPDoc>
+DeclareOperation( "Height", [ IsRecogNode, IsObject ] );
+
+## <#GAPDoc Label="LeafImage">
+## <ManSection>
+## <Oper Name="LeafImage" Arg="ri, k, g"/>
+## <Returns>an integer, a group element or <K>fail</K></Returns>
+## <Description>
+##     The image of the element <A>g</A> of <M>G_k</M> in the factor
+##     <M>G_k/G_{k-1}</M> of the series described by
+##     <Ref Attr="CompositionSeriesOfRecogNode"/>, where <A>k</A> is a
+##     positive integer. This is a homomorphism on <M>G_k</M> with kernel
+##     <M>G_{k-1}</M>.
+##     <P/>
+##     For a cyclic factor of order <M>p</M> the image is an integer in
+##     <M>[0..p-1]</M>, to be read modulo <M>p</M>. For a nonabelian
+##     factor it is the image of <A>g</A> in the group of the leaf
+##     <C>leaves[leaf[k]]</C> under the homomorphisms of the tree. There
+##     it stands for its coset modulo the next lower term of the series of
+##     that leaf, and modulo scalars if the leaf is projective; for a
+##     simple leaf the term is trivial, and the <C>isequal</C> function of
+##     the leaf compares two images.
+##     <P/>
+##     It is not checked that <A>g</A> lies in <M>G_k</M>.
+## </Description>
+## </ManSection>
+## <#/GAPDoc>
+DeclareOperation( "LeafImage", [ IsRecogNode, IsPosInt, IsObject ] );
+
+## <#GAPDoc Label="Lift">
+## <ManSection>
+## <Oper Name="Lift" Arg="ri, k, s"/>
+## <Returns>a group element or <K>fail</K></Returns>
+## <Description>
+##     An element of <M>G_k</M> that <Ref Oper="LeafImage"/> maps to
+##     <A>s</A> in the factor <A>k</A>, where <A>s</A> is as returned by
+##     <Ref Oper="LeafImage"/>. It is the result of a straight line
+##     program in the block of the leaf in <C>NiceGens(<A>ri</A>)</C>. So
+##     if <A>g</A> has height <A>k</A>, then
+##     <C><A>g</A> / Lift(<A>ri</A>, <A>k</A>, LeafImage(<A>ri</A>,
+##     <A>k</A>, <A>g</A>))</C> has smaller height.
+## <Log><![CDATA[
+## gap> ri := RecogniseGroup(GL(6,5));;
+## gap> g := DiagonalMat(Z(5)^0 * [ 2, 1, 1, 1, 1, 1 ]);;
+## gap> Height(ri, g);
+## 4
+## gap> s := LeafImage(ri, 4, g);
+## 1
+## gap> Height(ri, g / Lift(ri, 4, s)) < 4;
+## true
+## ]]></Log>
+## </Description>
+## </ManSection>
+## <#/GAPDoc>
+DeclareOperation( "Lift", [ IsRecogNode, IsPosInt, IsObject ] );
 
 ## <#GAPDoc Label="SLPforNiceGens">
 ## <ManSection>
