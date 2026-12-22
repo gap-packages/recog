@@ -63,7 +63,6 @@ ReadPackage("recog","gap/projective/constructive_recognition/SL/GoingDown.gi");
 ReadPackage("recog","gap/projective/constructive_recognition/SL/GoingUp.gi");
 ReadPackage("recog","gap/projective/constructive_recognition/SL/main.gi");
 ReadPackage("recog","gap/projective/sl2_natural.gi");
-ReadPackage("recog","gap/projective/AnSnOnFDPM.gi");
 
 # All the method installations are now here:
 ReadPackage("recog","gap/perm.gi");

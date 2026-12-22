@@ -28,4 +28,3 @@ ReadPackage("recog","gap/matrix/ppd.gd");
 ReadPackage("recog","gap/matrix/classical.gd");
 ReadPackage("recog","gap/projective/almostsimple.gd");
 ReadPackage("recog","gap/projective/findnormal.gd");
-ReadPackage("recog","gap/projective/AnSnOnFDPM.gd");
