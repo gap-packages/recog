@@ -169,8 +169,8 @@ InstallGlobalFunction( DoHintedStabChain, function(ri,G,hint)
             if Length(b) = 1 then
                 opt.Cand := rec( points := [b[1]], ops := [OnLines] );
             else
-                opt.Cand := rec( points := [b],
-                                 ops := [OnSubspacesByCanonicalBasis] );
+                opt.Cand := rec( points := [b], ops :=
+                    [RECOG.OnSubspacesByCanonicalBasisOverField(ri!.field)] );
             fi;
             gm := GroupWithGenerators(stdgens);
             opt.Size := hint.size;
