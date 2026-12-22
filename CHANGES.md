@@ -138,8 +138,8 @@ Testing and documentation:
 - A huge number of changes (over 388 commits since the previous release)
   were made, with many bug fixes and improvements, but also renamed APIs
   and more. Unfortunately this may break some code using recog. If this
-  happens to, you, please let us know about it via our issue tracker
-  <https://github.com/gap-packages/recog/issues> or by sending and email
+  happens to you, please let us know about it via our issue tracker
+  <https://github.com/gap-packages/recog/issues> or by sending an email
   to Max Horn <mhorn@rptu.de>.
 
 ## 1.3.2 (2019-04-15)
