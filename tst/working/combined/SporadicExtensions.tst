@@ -1,15 +1,14 @@
-# test recognition of sporadic groups
-# TODO: right now, we only test the first representation stored in AtlasRep;
-# ideally, we should test more
+# NameSporadic on the automorphism groups of the sporadic groups, the Tits
+# group and its automorphism group
 gap> TestSporadic := function(name)
 >     local g, ri;
 >     g := AtlasGenerators(name,1).generators;
 >     g := Group(g);
 >     ri := RecogNode(g,IsMatrixGroup(g));
->     return FindHomMethodsProjective.NameSporadic(ri);
+>     return FindHomMethodsProjective.NameSporadic(ri : DEBUGRECOGSPORADICS);
 > end;;
 
-# NameSporadic can't recognize these groups
+#
 gap> TestSporadic("M12.2");
 [ "M12.2" ]
 gap> TestSporadic("M22.2");
@@ -32,14 +31,13 @@ gap> TestSporadic("Fi24'.2");
 [ "Fi24'.2" ]
 gap> TestSporadic("2F4(2)'.2");
 [ "2F4(2)'.2" ]
-gap> TestSporadic("HN.2");
-[ "HN.2" ]
 gap> TestSporadic("HS.2");
-[ "HS.2"]
+[ "HS.2" ]
 gap> TestSporadic("ON.2");
 [ "ON.2" ]
 
-gap> #TestSporadic("HN"); # FIXME: very slow
-gap> #TestSporadic("Ly"); # FIXME: very slow
-gap> #TestSporadic("B"); # Too big; not relevant in practice
-gap> #TestSporadic("M"); # Too big; not relevant in practice
+# 1140000 points
+#@if not IsBound(RECOG_TEST_SUITE) or RECOG_TEST_SUITE = "slow"
+gap> TestSporadic("HN.2");
+[ "HN.2" ]
+#@fi
