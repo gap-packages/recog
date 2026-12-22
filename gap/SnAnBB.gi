@@ -220,18 +220,23 @@ end;
 
 ##  Determine the image of z under lambda
 RECOG.FindImageSn := function(ri, n, z, g, h, xis, xisl)
-    local i, j, l, t, tz, k, sup, m, rest, lp1, mxj, mxjpm, zim, OrderSup;
+    local i, j, l, t, tz, k, sup, m, rest, lp1, mxj, mxjpm, zim, OrderSup,
+          zInv, kInv, gInv;
 
     m := Length(xisl)/2;
     t := [h,h^g];
     t[3] := h^(t[2]);
     k := g^3;
     zim := [];
+    # we conjugate by z, k and g many times
+    zInv := z^-1;
+    kInv := k^-1;
+    gInv := g^-1;
 
     # compute images of i, i+1 and i+2
     i := 1;
     while i <= n-2 do
-        tz := List( t, x->x^z );
+        tz := List( t, x -> zInv * x * z );
         sup := [ [1..n], [1..n], [1..n] ];
         for j in [1 .. m] do  # loop over xis
             l := 1;
@@ -273,7 +278,7 @@ RECOG.FindImageSn := function(ri, n, z, g, h, xis, xisl)
                 if not IsBound(zim[i+l-1]) then
                     if Length(sup[l]) = 1 then
                         zim[i+l-1] := sup[l][1];
-                    elif RECOG.IsImagePointSn(ri,n,z,g,h,j,t[l]^z,t[lp1 mod 3+1]^z)
+                    elif RECOG.IsImagePointSn(ri,n,z,g,h,j,tz[l],tz[lp1 mod 3+1])
                         then zim[i+l-1] := j;
                     fi;
                 fi;
@@ -281,8 +286,8 @@ RECOG.FindImageSn := function(ri, n, z, g, h, xis, xisl)
         od;
 
         i := i + 3;
-        t[1] := t[1]^k;
-        t[2] := t[1]^g;
+        t[1] := kInv * t[1] * k;
+        t[2] := gInv * t[1] * g;
         t[3] := t[1]^t[2];
 
     od;  # while
@@ -670,19 +675,17 @@ end;
 
 # Test whether i^z = j
 RECOG.IsImagePointAn := function(ri, n, z, g, h, j, s, a, b, t1z, t2z)
-    local sc, k, cnt, bj;
-
-    sc := ShallowCopy(s);
+    local sc, k, cnt, bj, bjInv;
 
     if n mod 2 = 0 and j-1 = 1 then
-        for k in [ 1 .. 5 ] do sc[k] := sc[k]^a; od;
+        bj := a;
     elif n mod 2 = 0  and j > 1 then
         bj := b^(j-2);
-        for k in [ 1 .. 5 ] do sc[k] := sc[k]^bj; od;
     else
         bj := b^(j-1);
-        for k in [ 1 .. 5 ] do sc[k] := sc[k]^bj; od;
     fi;
+    bjInv := bj^-1;
+    sc := List(s, x -> bjInv * x * bj);
 
     cnt := 0;
     for k in [ 1 .. 5 ] do
@@ -705,7 +708,8 @@ end;
 ##  Determine the image of z under lambda
 RECOG.FindImageAn := function(ri, n, z, g, h, xis, xisl)
     local i, j, jj, d, dd, t, k, ind, indices, sup, m, rest, lp1,
-          findp, mxj, mxjpm, zim, l, inds, a, b, c, tim, tc, tdz, s;
+          findp, mxj, mxjpm, zim, l, inds, a, b, c, tim, tc, tdz, s,
+          zInv, a5, a5Inv, b5, b5Inv;
 
     m := Length(xisl)/2;
     # list of pairs of 3-cycles intersecting in i is in ith entry
@@ -750,11 +754,17 @@ RECOG.FindImageAn := function(ri, n, z, g, h, xis, xisl)
     s[4] := s[3]^(g^2);
     s[5] := s[4]^(g^2);
     zim := [];
+    # we conjugate by z, a^5 and b^5 many times
+    zInv := z^-1;
+    a5 := a^5;
+    a5Inv := a5^-1;
+    b5 := b^5;
+    b5Inv := b5^-1;
 
     # compute images of i, ..,  i+4
     i := 1;
     while i <= n-4 do
-        tdz := List(t, x->x^z);
+        tdz := List(t, x -> zInv * x * z);
         sup := [ [1..n], [1..n], [1..n], [1..n], [1..n] ];
         for j in [1 .. m] do
             d := 1;
@@ -802,7 +812,7 @@ RECOG.FindImageAn := function(ri, n, z, g, h, xis, xisl)
                 for j in [1..Length(sup[l])] do
                     if not IsBound(zim[i+l-1]) then
                         if RECOG.IsImagePointAn(ri,n,z,g,h,sup[l][j],s,a,b,
-                              t[findp[l][1]]^z, t[findp[l][2]]^z ) then
+                              tdz[findp[l][1]], tdz[findp[l][2]] ) then
                             zim[i+l-1] := sup[l][j];
                         fi;
                     fi;
@@ -811,9 +821,9 @@ RECOG.FindImageAn := function(ri, n, z, g, h, xis, xisl)
         od;
 
         if i = 1 and (n mod 2 = 0) then
-            t := List( t, j -> j^(a^5));
+            t := List( t, j -> a5Inv * j * a5);
         else
-            t := List( t, j -> j^(b^5));
+            t := List( t, j -> b5Inv * j * b5);
         fi;
 
         i := i + 5;
@@ -828,7 +838,8 @@ RECOG.FindImageAn := function(ri, n, z, g, h, xis, xisl)
             for j in sup do
                 if not IsBound(zim[n+1-k]) then
                     if RECOG.IsImagePointAn(ri,n,z,g,h,j,s,a,b,
-                          t[findp[6-k][1]]^z, t[findp[6-k][2]]^z ) then
+                          zInv * t[findp[6-k][1]] * z,
+                          zInv * t[findp[6-k][2]] * z ) then
                         zim[n+1-k] := j;
                         sup := Difference(sup,[j]);
                     fi;

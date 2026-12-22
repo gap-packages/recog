@@ -164,10 +164,10 @@ InstallMethod( RecogNode,
         SetOrderFunc(ri, Order);
     fi;
     Setdocommute(ri, function(x,y)
-      local a,b;
-      a := StripMemory(x);
-      b := StripMemory(y);
-      return isequal(ri)(a*b, b*a);
+      # StripMemory on a matrix without memory visits every entry
+      if IsObjWithMemory(x) then x := x!.el; fi;
+      if IsObjWithMemory(y) then y := y!.el; fi;
+      return isequal(ri)(x*y, y*x);
     end);
     ri!.projective := projective;
     # FIXME: perhaps DON'T set a default for findgensNmeth, to ensure

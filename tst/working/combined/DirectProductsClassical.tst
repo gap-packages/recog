@@ -6,6 +6,8 @@
 # The families come from the test inputs of an old experiment on chief trees
 # (misc/colva, deleted): SL, GL, Sp and SU, d <= 6, q <= 9.
 #
+gap> oldOrbInfoLevel := InfoLevel(InfoOrb);;
+gap> SetInfoLevel(InfoOrb, 0); # genss may warn "Schreier tree is not shallow"
 gap> TestDirectProducts := function(cases)
 >   local c, F, g, ri;
 >   for c in cases do
@@ -41,3 +43,4 @@ gap> TestDirectProducts(Concatenation(
 >   List([2, 3, 4], q -> [SU, 3, 5, q]),
 >   [ [SU, 4, 4, 3], [SU, 5, 5, 2], [SU, 2, 6, 2] ]));
 #@fi
+gap> SetInfoLevel(InfoOrb, oldOrbInfoLevel);
