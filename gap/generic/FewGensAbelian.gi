@@ -12,7 +12,7 @@
 #############################################################################
 
 #! @BeginChunk FewGensAbelian
-#! If there are not too may generators (right now that means at most 200),
+#! If there are not too many generators (right now that means at most 200),
 #! check whether they commute; if yes, dispatch to
 #! <Ref Subsect="KnownNilpotent" Style="Text"/>,
 #! otherwise return <K>NeverApplicable</K>.

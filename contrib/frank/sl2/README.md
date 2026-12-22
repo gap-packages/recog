@@ -1,6 +1,6 @@
 # SL2 recognition.
 
-This directory contains code written by Frank Lübeck for black recognition of SL2,
+This directory contains code written by Frank Lübeck for black box recognition of SL2,
 and also incomplete code for recognition of SL3.
 
 Some notes on the code:
@@ -26,7 +26,7 @@ Some notes on the code:
 ## More on the $SL(2,q)$ code
 
 The main function is `HomMatBlackSL2`. It currently returns a GAP homomorphism
-object. We probably will want a modified version where the final part construction
+object. We probably will want a modified version where the final part constructing
 this homomorphism is replaced by code producing the required SLPs / SLP generators
 expected by recog (as outlined in the description for writing leaf methods in the
 recog manual).
@@ -44,5 +44,5 @@ according to tests by Frank, his code seems to be faster
 Also note: the code requires $q$ 'large enough' (TODO: lookup and document the bound).
 
 For small $q$ we are currently using BSGS methods in recog. But we should consider
-writing specialized code for these case (e.g. for the smallest cases the groups
+writing specialized code for these cases (e.g. for the smallest cases the groups
 are so tiny that we should be able to produce optimal SLPs and stuff).
