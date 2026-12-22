@@ -112,13 +112,13 @@ RECOG.SLn_constructsl4:=function(g,dim,q,r)
   local s,h,count,readydim4,readydim3,ready,u,orderu,
         nullr,nulls,nullspacer,nullspaces,int,intbasis,nullintbasis,
         newu,newbasis,newbasisinv,newr,news,outputu,mat,i,shorts,shortr;
-  nullr:=RECOG.FixspaceMat(StripMemory(r));
+  nullr:=RECOG.FixspaceMat(RECOG.StripMemory(r));
   nullspacer:=VectorSpace(GF(q),nullr);
   mat:=One(r);
   ready:=false;
   repeat
     s:=r^PseudoRandom(g);
-    nulls:=RECOG.FixspaceMat(StripMemory(s));
+    nulls:=RECOG.FixspaceMat(RECOG.StripMemory(s));
     nullspaces:=VectorSpace(GF(q),nulls);
     int:=Intersection(nullspacer,nullspaces);
     intbasis:=Basis(int);

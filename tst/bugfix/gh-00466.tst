@@ -22,7 +22,7 @@ gap> i:=279;; Reset(GlobalRandomSource,i);; Reset(GlobalMersenneTwister,i);;
 gap> ri:=RecognizeGroup(G);;
 gap> IsReady(ri);
 true
-gap> ri:=RecogNode(G,true,rec());;
+gap> ri:=RecogNode(RECOG.ProjectiveGroup(G));;
 gap> CallRecogMethod(FindHomMethodsProjective.ComputeSimpleSocle,ri) <> Success;
 true
 

@@ -372,14 +372,14 @@ RECOG.GroupOfLeafForSeries := function(ri)
       return Grp(ri);
   fi;
   if not IsBound(ri!.stabilizerchain) then
-      if not ri!.projective then
+      if not IsProjectiveMatrixGroup(Grp(ri)) then
           return Grp(ri);
       fi;
       ErrorNoReturn("the projective leaf <ri> has neither composition ",
                     "factors in LeafData(<ri>) nor a stabiliser chain");
   fi;
   P := Group(ActionOnOrbit(ri!.stabilizerchain!.orb,
-                           GeneratorsOfGroup(Grp(ri))));
+                           GeneratorsOfGroup(RECOG.MatrixGrp(ri))));
   if Size(P) <> Size(ri) then
       ErrorNoReturn("the first orbit of the stabiliser chain of the leaf ",
                     "<ri> is not faithful");

@@ -135,7 +135,7 @@ RECOG.SL_FinalDescent := function(data, f)
 
   bas := ShallowCopy(BasisVectors(Basis(data[2])));
   sl2 := data[1];
-  sl2gens := StripMemory(GeneratorsOfGroup(sl2));
+  sl2gens := RECOG.StripMemory(GeneratorsOfGroup(sl2));
   V := data[2];
   b := Basis(V,bas);
   sl2genss := List(sl2gens,x->RECOG.LinearAction(b,f,x));
@@ -162,11 +162,11 @@ RECOG.SL_FinalDescent := function(data, f)
       # We need the actual transvections:
       slp := SLPOfElms([resl2.s[1],resl2.t[1]]);
       st := ResultOfStraightLineProgram(slp,
-                                        StripMemory(GeneratorsOfGroup(sl2)));
+                                        RECOG.StripMemory(GeneratorsOfGroup(sl2)));
 
       # Extend basis by something invariant under SL2:
-      nu := RECOG.FixspaceMat(StripMemory(st[1]));
-      nu2 := RECOG.FixspaceMat(StripMemory(st[2]));
+      nu := RECOG.FixspaceMat(RECOG.StripMemory(st[1]));
+      nu2 := RECOG.FixspaceMat(RECOG.StripMemory(st[2]));
       Append(bas,SumIntersectionMat(nu,nu2)[2]);
       ConvertToMatrixRep(bas,q);
   fi;

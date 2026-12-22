@@ -44,7 +44,7 @@ gap> SLPforElement(ri, Z(4) * x);
 fail
 gap> ri := RecogniseProjectiveGroup(G);;
 gap> slp := SLPforElement(ri, Z(4) * x);;
-gap> IsEqualProjective(ResultOfStraightLineProgram(slp, NiceGens(ri)), x);
+gap> ResultOfStraightLineProgram(slp, NiceGens(ri)) = ProjectiveMatrix(x);
 true
 gap> y := List(x, ShallowCopy);; y[1,1] := y[1,1] + Z(4);;
 gap> SLPforElement(ri, y);
@@ -144,8 +144,11 @@ gap> FindsSLP := function(storeGens, storeElement, projective)
 >   fi;
 >   x := PseudoRandom(G);
 >   slp := SLPforElement(ri, storeElement(x));
+>   if projective then
+>     x := ProjectiveMatrix(x);
+>   fi;
 >   return slp <> fail
->     and isequal(ri)(ResultOfStraightLineProgram(slp, NiceGens(ri)), x);
+>     and ResultOfStraightLineProgram(slp, NiceGens(ri)) = x;
 > end;;
 gap> ForAll([false, true], projective ->
 >      FindsSLP(Compressed(GF(2)), Compressed(GF(4)), projective)
@@ -155,10 +158,17 @@ gap> ForAll([false, true], projective ->
 >      and FindsSLP(Compressed(GF(4)), Plain, projective));
 true
 
+# The same for a projective matrix, as GoProjective passes kernel elements
+# to its image.
+gap> ri := RecogniseGroup(SL(3,5));;
+gap> x := ProjectiveMatrix(List(PseudoRandom(SL(3,5)), ShallowCopy));;
+gap> Is8BitMatrixRep(Matrix(RECOG.StoreLikeGroup(ImageRecogNode(ri), x)));
+true
+
 # nothing to do if the storage fits, or if there is no compressed
 # representation
 gap> TryMethod := G -> CallRecogMethod(
->      FindHomMethodsMatrix.StoredOverLargerField, RecogNode(G, false));;
+>      FindHomMethodsMatrix.StoredOverLargerField, RecogNode(G));;
 gap> TryMethod(SL(3,4)) = NeverApplicable;
 true
 gap> G := Group(Z(257^2) * IdentityMat(2, GF(257)), IdentityMat(2, GF(257)));;

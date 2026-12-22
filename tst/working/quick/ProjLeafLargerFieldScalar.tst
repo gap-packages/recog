@@ -10,7 +10,7 @@ gap> TestScaled := function(G, lambda)
 >   g := PseudoRandom(G);
 >   slp := SLPforElement(ri, lambda * g);
 >   return slp <> fail and
->     IsEqualProjective(ResultOfStraightLineProgram(slp, NiceGens(ri)), g);
+>     ResultOfStraightLineProgram(slp, NiceGens(ri)) = ProjectiveMatrix(g);
 > end;;
 
 # PSL2 leaf; the square of Z(25)^3 is a non-square of GF(5)

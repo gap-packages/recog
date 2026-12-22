@@ -382,23 +382,28 @@ end );
 BindRecogMethod("FindHomMethodsProjective", "FindElmOfEvenNormal",
 "find D2, D4 or D7 by finding an element of an even normal subgroup",
 function(ri)
-  local G,cf,count,f,m,mm,r,res,rr;
+  local G,M,cf,count,f,m,mm,r,res,rr,wrap;
   G := Grp(ri);
   RECOG.SetPseudoRandomStamp(G,"FindElmOfEvenNormal");
-  r := FindElmOfEvenNormalSubgroup(G,
+  # The search builds genss stabiliser chains, which act with matrices. The
+  # normal subgroups found are handed on as projective matrices.
+  M := RECOG.MatrixGrp(ri);
+  wrap := l -> List(l, x -> ProjectiveMatrixNC(x,
+                       BlockRanges(GeneratorsOfGroup(G)[1])));
+  r := FindElmOfEvenNormalSubgroup(M,
           rec( Projective := true, SkipTrivAbelian := true ));
   if r.success = fail then
       return TemporaryFailure; # FIXME: TemporaryFailure here really correct?
   fi;
   if not IsBound(r.Nready) or not r.Nready then
-      r.Ngens := FastNormalClosure(G,[r.el],20);
+      r.Ngens := FastNormalClosure(M,[r.el],20);
   fi;
   f := ri!.field;
   m := GModuleByMats(r.Ngens,f);
   if not MTX.IsIrreducible(m) then
       Info(InfoRecog,2,
            "FindElmOfEvenNormal: Found reducible proper normal subgroup!");
-      return RECOG.SortOutReducibleNormalSubgroup(ri,G,r.Ngens,m);
+      return RECOG.SortOutReducibleNormalSubgroup(ri,G,wrap(r.Ngens),m);
   else
       Info(InfoRecog,2,
            "FindElmOfEvenNormal: Could be irreducible proper normal subgroup!");
@@ -423,7 +428,7 @@ function(ri)
                   return TemporaryFailure; # FIXME: TemporaryFailure here really correct?
               fi;
               res := RECOG.SortOutReducibleSecondNormalSubgroup(
-                                      ri,G,rr.Ngens,mm);
+                                      ri,G,wrap(rr.Ngens),mm);
               if res = Success then
                   return Success;
               fi;

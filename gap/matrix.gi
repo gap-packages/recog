@@ -21,7 +21,8 @@
 # recog nodes, see <https://github.com/gap-packages/recog/issues/356>.
 RECOG.MeataxeModule := function(ri)
   if not IsBound(ri!.meataxemodule) then
-      ri!.meataxemodule := GModuleByMats(GeneratorsOfGroup(Grp(ri)), ri!.field);
+      ri!.meataxemodule := GModuleByMats(GeneratorsOfGroup(RECOG.MatrixGrp(ri)),
+                                         ri!.field);
   fi;
   return ri!.meataxemodule;
 end;
@@ -64,10 +65,8 @@ end;
 
 #! @BeginChunk GoProjective
 #! This method defines a homomorphism from a matrix group <A>G</A>
-#! into the projective group <A>G</A> modulo scalar matrices. In fact, since
-#! projective groups in &GAP; are represented as matrix groups, the
-#! homomorphism is the identity mapping and the only difference is that in
-#! the image the projective group methods can be applied.
+#! into the projective group <A>G</A> modulo scalar matrices, which maps each
+#! matrix to the projective matrix it represents.
 #! The bulk of the work in matrix recognition is done in the projective group
 #! setting.
 #! @EndChunk
@@ -76,15 +75,14 @@ BindRecogMethod("FindHomMethodsMatrix", "GoProjective",
 function(ri)
   local hom,q;
   Info(InfoRecog,2,"Going projective...");
-  hom := IdentityMapping(Grp(ri));
+  hom := GroupHomByFuncWithData(Grp(ri), RECOG.ProjectiveGroup(Grp(ri)),
+             {data, x} -> ProjectiveMatrixNC(RECOG.StripMemory(x)), rec());
   SetHomom(ri,hom);
   # Now give hints downward:
   Setmethodsforimage(ri,FindHomDbProjective);
   # Make sure that immediate verification is performed to safeguard against the
   # kernel being too small.
   Setimmediateverification(ri, true);
-  # note that RecogniseGeneric detects the use of FindHomDbProjective and
-  # sets ri!.projective := true for the image
   # the kernel:
   q := Size(ri!.field);
   findgensNmeth(ri).method := FindKernelRandom;
@@ -181,20 +179,13 @@ end;
 # Returns whether the matrix m is in one of GAP's compressed representations.
 RECOG.IsCompressedMatrix := m -> IsGF2MatrixRep(m) or Is8BitMatrixRep(m);
 
-# Returns the matrix x stored like the generators of the group of ri: over
-# the field their compressed representation belongs to, or over ri!.field if
-# they are not compressed. Products of matrices in two different
-# representations are plain lists, which cannot be hashed. x is returned
-# unchanged if it has an entry outside that field, as a scalar multiple of a
-# group element may have in a projective node.
-RECOG.StoreLikeGroup := function(ri, x)
-  local gens, f;
-  if not IsMatrix(x) or not IsBound(ri!.field) or not IsFinite(ri!.field) then
-      return x;
-  fi;
-
-  f := ri!.field;
-  gens := GeneratorsOfGroup(Grp(ri));
+# Returns the matrix x stored like the matrices in gens: over the field their
+# compressed representation belongs to, or over f if they are not
+# compressed. Products of matrices in two different representations are
+# plain lists, which cannot be hashed. x is returned unchanged if it has an
+# entry outside that field, as a scalar multiple of a group element may have
+# in a projective node.
+RECOG.StoreLikeMatrices := function(f, gens, x)
   if Length(gens) > 0 and RECOG.IsCompressedMatrix(gens[1]) then
       f := DefaultFieldOfMatrix(gens[1]);
   elif not RECOG.IsCompressedMatrix(x) then
@@ -208,18 +199,53 @@ RECOG.StoreLikeGroup := function(ri, x)
   return ImmutableMatrix(f, x);
 end;
 
-# Returns the matrix x compressed over data.field, or fail if x has an entry
-# outside that field. In a projective node x may first be divided by a scalar.
-RECOG.HomToCompressedOverField := function(data, x)
-  if data.projective then
-      x := RECOG.ScaleMatrixIntoField(x, data.field);
-      if x = fail then
-          return fail;
+# Returns the element x stored like the generators of the group of ri. A
+# matrix passed to a node of projective matrices stands for one; the
+# representative of a projective matrix is stored like theirs.
+RECOG.StoreLikeGroup := function(ri, x)
+  local gens, m, y;
+  if not (IsMatrix(x) or IsProjectiveMatrix(x)) or not IsBound(ri!.field)
+     or not IsFinite(ri!.field) then
+      return x;
+  fi;
+  gens := GeneratorsOfGroup(Grp(ri));
+  if Length(gens) = 0 or not IsProjectiveMatrix(gens[1]) then
+      if not IsMatrix(x) then
+          return x;
       fi;
-  elif not IsSubset(data.field, FieldOfMatrixList([x])) then
+      return RECOG.StoreLikeMatrices(ri!.field, gens, x);
+  fi;
+  if IsMatrix(x) then
+      return ProjectiveMatrixNC(
+                 RECOG.StoreLikeMatrices(ri!.field, [ Matrix(gens[1]) ], x),
+                 BlockRanges(gens[1]));
+  fi;
+  m := Matrix(x);
+  y := RECOG.StoreLikeMatrices(ri!.field, [ Matrix(gens[1]) ], m);
+  if IsIdenticalObj(y, m) then
+      return x;
+  fi;
+  return ProjectiveMatrixNC(y, BlockRanges(x));
+end;
+
+# Returns the matrix x compressed over data.field, or fail if x has an entry
+# outside that field. A projective matrix x is replaced by its normal form,
+# which lies over data.field if any representative does.
+RECOG.HomToCompressedOverField := function(data, x)
+  local m;
+  if IsProjectiveMatrix(x) then
+      m := NormalFormOfProjectiveMatrix(x);
+  else
+      m := x;
+  fi;
+  if not IsSubset(data.field, FieldOfMatrixList([m])) then
       return fail;
   fi;
-  return ImmutableMatrix(data.field, x);
+  m := ImmutableMatrix(data.field, m);
+  if IsProjectiveMatrix(x) then
+      return ProjectiveMatrixNC(m, data.ranges);
+  fi;
+  return m;
 end;
 
 #! @BeginChunk StoredOverLargerField
@@ -247,7 +273,7 @@ function(ri)
   local G, f, gens, newgens, data, H, hom;
   G := Grp(ri);
   f := ri!.field;
-  gens := GeneratorsOfGroup(G);
+  gens := GeneratorsOfGroup(RECOG.MatrixGrp(ri));
 
   if ForAll(gens, g -> RECOG.IsCompressedOverField(g, f)) then
       return NeverApplicable;
@@ -258,7 +284,11 @@ function(ri)
       return NeverApplicable;
   fi;
   Info(InfoRecog, 2, "Compressing the generators over ", f, ".");
-  data := rec(field := f, projective := ri!.projective);
+  data := rec(field := f);
+  if IsProjectiveMatrixGroup(G) then
+      data.ranges := BlockRanges(GeneratorsOfGroup(G)[1]);
+      newgens := List(newgens, g -> ProjectiveMatrixNC(g, data.ranges));
+  fi;
   H := GroupWithGenerators(newgens);
   hom := GroupHomByFuncWithData(G, H, RECOG.HomToCompressedOverField, data);
   SetIsInjective(hom, true);

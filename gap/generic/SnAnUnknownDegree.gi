@@ -129,8 +129,8 @@ end;
 # `R` is a list of `logInt2N + 1` random elements of `Grp(ri)`.
 RECOG.HeuristicThreeCycleTest := function(ri, c, logInt2N, R)
     local r, y, y2, y3, yTo5, k;
-    c := StripMemory(c);
-    if not isone(ri)(c ^ 3) then
+    c := RECOG.StripMemory(c);
+    if not IsOne(c ^ 3) then
         return false;
     fi;
     for k in [1 .. logInt2N + 1] do
@@ -139,9 +139,9 @@ RECOG.HeuristicThreeCycleTest := function(ri, c, logInt2N, R)
         # 1, 2, 3 or 5.
         y := c * c ^ r;
         y2 := y^2;
-        if not isone(ri)(y2) then
+        if not IsOne(y2) then
           y3 := y2 * y;
-          if not isone(ri)(y3) and not isone(ri)(y2 * y3) then
+          if not IsOne(y3) and not IsOne(y2 * y3) then
             return false;
           fi;
         fi;
@@ -198,7 +198,7 @@ RECOG.ThreeCycleCandidatesIterator := function(ri, constants)
     # list containing the constructed involutions t_i in steps 2 & 3
     involutions := EmptyPlist(B);
 
-    R := List([1 .. logInt2N + 1], k -> StripMemory(RandomElm(ri, "SnAnUnknownDegree", true)!.el));
+    R := List([1 .. logInt2N + 1], k -> RECOG.StripMemory(RandomElm(ri, "SnAnUnknownDegree", true)!.el));
 
     # Counters
     curInvolutionPos := 1;
@@ -268,9 +268,9 @@ RECOG.ThreeCycleCandidatesIterator := function(ri, constants)
                 for a in [1 .. logInt2N] do
                     tPowerOld := tPower;
                     tPower := tPower ^ 2;
-                    if isone(ri)(tPower) then break; fi;
+                    if IsOne(tPower) then break; fi;
                 od;
-                if not isone(ri)(tPower) then
+                if not IsOne(tPower) then
                     return NeverApplicable;
                 fi;
                 involutions[curInvolutionPos] := tPowerOld;
@@ -318,7 +318,7 @@ RECOG.ThreeCycleCandidatesIterator := function(ri, constants)
             t := involutions[curInvolutionPos];
             nrTriedConjugates[curInvolutionPos] := nrTriedConjugates[curInvolutionPos] + 1;
             c := t ^ RandomElm(ri, "SnAnUnknownDegree", true)!.el;
-            if isequal(ri)(t * c, c * t) then
+            if t * c = c * t then
                 continue;  # we have to start over
             fi;
             nrNonCommutingConjugates[curInvolutionPos] := nrNonCommutingConjugates[curInvolutionPos] + 1;
@@ -367,22 +367,22 @@ end;
 RECOG.BolsteringElements := function(ri, cWithMem, eps, N)
     local result, R, S, nrPrebolsteringElms, i, c, rWithMem, r, cr, cr2;
     result := [];
-    c := StripMemory(cWithMem);
+    c := RECOG.StripMemory(cWithMem);
     R := Int(Ceil(7 / 4 * Log(Float(eps ^ -1))));
     S := 7 * N * R;
     # find pre-bolstering elements
     for i in [0 .. S] do
         rWithMem := RandomElm(ri, "SnAnUnknownDegree", true)!.el;
-        r := StripMemory(rWithMem);
+        r := RECOG.StripMemory(rWithMem);
         # test whether r is pre-bolstering
         cr := c ^ r;
         cr2 := cr ^ r;
-        if not docommute(ri)(cr, c)
-                and not isequal(ri)(cr2, c)
-                and not isequal(ri)(cr2, c ^ 2)
-                and docommute(ri)(cr2, c)
+        if not RECOG.DoCommute(cr, c)
+                and cr2 <> c
+                and cr2 <> c ^ 2
+                and RECOG.DoCommute(cr2, c)
         then
-            if isone(ri)((cr ^ (c * r)
+            if IsOne((cr ^ (c * r)
                       * cr ^ (cr2 * c)) ^ 3)
             then
                 Add(result, cWithMem ^ 2 * rWithMem);
@@ -422,7 +422,7 @@ RECOG.IsFixedPoint := function(ri, g, c, r)
         local nrTrivialComm, h;
         nrTrivialComm := 0;
         for h in H do
-            if docommute(ri)(x, h) then
+            if RECOG.DoCommute(x, h) then
                 nrTrivialComm := nrTrivialComm + 1;
             fi;
             if nrTrivialComm >= 2 then
@@ -615,13 +615,13 @@ RECOG.AppendPoints := function(ri, g, c, r, s, k, k0)
     for j in [1 .. k0 - 1] do
         # invariant: x = c ^ (r ^ j)
         x := x ^ r;
-        if docommute(ri)(x, gTilde * c ^ 2) then
+        if RECOG.DoCommute(x, gTilde * c ^ 2) then
             # If sTilde doesn't already store a point, then store x.
-            if isone(ri)(sTilde) then
+            if IsOne(sTilde) then
                 sTilde := x;
             fi;
             # Do we now have two different points? If so, append them.
-            if not isone(ri)(sTilde) and not isequal(ri)(sTilde, x) then
+            if not IsOne(sTilde) and sTilde <> x then
                 kTilde := kTilde + 2;
                 gTilde := gTilde * sTilde ^ (x ^ 2);
                 sTilde := One(gTilde);
@@ -636,7 +636,7 @@ end;
 # p : prime
 # Returns whether g is an element of order p.
 RECOG.IsElmOfPrimeOrder := function(ri, g, p)
-    if not isone(ri)(g) and isone(ri)(g ^ p) then
+    if not IsOne(g) and IsOne(g ^ p) then
         return true;
     else
         return false;
@@ -688,7 +688,7 @@ RECOG.BuildCycle := function(ri, c, x, N)
         return fail;
     fi;
     # case |alpha - beta| = 0
-    if isequal(ri)(d, c) or isequal(ri)(d, c ^ 2) then
+    if d = c or d = c ^ 2 then
         return [y, 2 * m + 3];
     fi;
     # case |alpha - beta| = 1
@@ -701,7 +701,7 @@ RECOG.BuildCycle := function(ri, c, x, N)
     # w in v ^ <x>
     if not RECOG.IsElmOfPrimeOrder(ri, d * c, 2) then
         # case 1, alpha > beta
-        if docommute(ri)(dx, d ^ c) then
+        if RECOG.DoCommute(dx, d ^ c) then
             e := dx ^ c;
         # case 2, alpha < beta
         else
@@ -710,7 +710,7 @@ RECOG.BuildCycle := function(ri, c, x, N)
     # w not in v ^ <x>
     else
         # case 3, alpha > beta
-        if not docommute(ri)(dx, d ^ c) then
+        if not RECOG.DoCommute(dx, d ^ c) then
             e := dx ^ (c ^ 2);
         # case 4, alpha < beta
         else
@@ -818,7 +818,7 @@ RECOG.SnAnStandardGenerators := function(ri, g, c, k, eps, N)
         kTilde := tmp[3];
         if kTilde > N then return fail; fi;
     od;
-    if isone(ri)(s) then
+    if IsOne(s) then
         gTilde := c2 * gTilde;
         cTilde := c;
     else
@@ -827,8 +827,8 @@ RECOG.SnAnStandardGenerators := function(ri, g, c, k, eps, N)
         cTilde := s;
     fi;
     if RECOG.SatisfiesAnPresentation(ri,
-                                     StripMemory(gTilde),
-                                     StripMemory(cTilde),
+                                     RECOG.StripMemory(gTilde),
+                                     RECOG.StripMemory(cTilde),
                                      kTilde) then
         return [gTilde, cTilde, kTilde];
     else
@@ -890,15 +890,15 @@ RECOG.FindImageSnAnSmallDegree := function(ri, n, g, s, t, e)
                     h2 := T[5 * k - 4] ^ c;
 
                     h2h1 := h2 * h1;
-                    if isone(ri)(h2h1) or isone(ri)(h2 * h2h1) then
+                    if IsOne(h2h1) or IsOne(h2 * h2h1) then
                         continueI := true; # continue loop i
                         break;
                     fi;
                     h1h2Comm := Comm(h1, h2);
-                    if isone(ri)(h1h2Comm) then
+                    if IsOne(h1h2Comm) then
                         continueJ := true; # continue loop j
                         break;
-                    elif isone(ri)(h1h2Comm ^ 2) then
+                    elif IsOne(h1h2Comm ^ 2) then
                         S[k] := 2;
                     fi;
                 od;
@@ -912,7 +912,7 @@ RECOG.FindImageSnAnSmallDegree := function(ri, n, g, s, t, e)
                 if S[1] = S[2] then
                     if S[1] = 1 then
                         for k in [2 .. 5] do
-                            if docommute(ri)(h1, T[k] ^ c) then
+                            if RECOG.DoCommute(h1, T[k] ^ c) then
                                 continueJ := true; # continue loop j
                                 break;
                             fi;
@@ -925,7 +925,7 @@ RECOG.FindImageSnAnSmallDegree := function(ri, n, g, s, t, e)
                         m := 8;
                     fi;
                     for k in [1 .. 2] do
-                        if docommute(ri)(h1, T[m + k] ^ c) then
+                        if RECOG.DoCommute(h1, T[m + k] ^ c) then
                             continueJ := true; # continue loop j
                             break;
                         fi;
@@ -973,7 +973,7 @@ end;
 RECOG.ConstructSnAnIsomorphism := function(ri, n, stdGensAnWithMemory)
     local stdGensAn, sieve, gImage, foundOddPermutation, slp, eval,
         hWithMemory, bWithMemory, stdGensSnWithMemory, b, h, g;
-    stdGensAn := StripMemory(stdGensAnWithMemory);
+    stdGensAn := RECOG.StripMemory(stdGensAnWithMemory);
     Assert(0, Length(stdGensAn) = 2);
     # Construct sieve. In <Cite Key="Con12"/>, Section 3.4, sieve is called E.
     # In <Cite Key="JLNP13"/> sieve is called `xi`.
@@ -990,11 +990,11 @@ RECOG.ConstructSnAnIsomorphism := function(ri, n, stdGensAnWithMemory)
     # was computed correctly.
     for g in ri!.gensHmem do
         if n < 11 then
-            gImage := RECOG.FindImageSnAnSmallDegree(ri, n, StripMemory(g),
+            gImage := RECOG.FindImageSnAnSmallDegree(ri, n, RECOG.StripMemory(g),
                                                      stdGensAn[1], stdGensAn[2],
                                                      sieve);
         else
-            gImage := RECOG.FindImageAn(ri, n, StripMemory(g),
+            gImage := RECOG.FindImageAn(ri, n, RECOG.StripMemory(g),
                                         stdGensAn[1], stdGensAn[2],
                                         sieve[1], sieve[2]);
         fi;
@@ -1008,7 +1008,7 @@ RECOG.ConstructSnAnIsomorphism := function(ri, n, stdGensAnWithMemory)
         slp := RECOG.SLPforAn(n, gImage);
         eval := ResultOfStraightLineProgram(slp,
                                             [stdGensAn[2], stdGensAn[1]]);
-        if not isequal(ri)(eval, StripMemory(g)) then return fail; fi;
+        if eval <> RECOG.StripMemory(g) then return fail; fi;
     od;
     if not foundOddPermutation then
         return rec(type := "An",
@@ -1026,8 +1026,8 @@ RECOG.ConstructSnAnIsomorphism := function(ri, n, stdGensAnWithMemory)
         bWithMemory := hWithMemory * bWithMemory;
     fi;
     stdGensSnWithMemory := [bWithMemory, hWithMemory];
-    b := StripMemory(bWithMemory);
-    h := StripMemory(hWithMemory);
+    b := RECOG.StripMemory(bWithMemory);
+    h := RECOG.StripMemory(hWithMemory);
     if not RECOG.SatisfiesSnPresentation(ri, n, b, h) then
         return fail;
     fi;
@@ -1036,18 +1036,18 @@ RECOG.ConstructSnAnIsomorphism := function(ri, n, stdGensAnWithMemory)
     fi;
     for g in ri!.gensHmem do
         if n < 11 then
-            gImage := RECOG.FindImageSnAnSmallDegree(ri, n, StripMemory(g),
+            gImage := RECOG.FindImageSnAnSmallDegree(ri, n, RECOG.StripMemory(g),
                                                      stdGensAn[1], stdGensAn[2],
                                                      sieve);
         else
-            gImage := RECOG.FindImageSn(ri, n, StripMemory(g),
+            gImage := RECOG.FindImageSn(ri, n, RECOG.StripMemory(g),
                                         b, h,
                                         sieve[1], sieve[2]);
         fi;
         if gImage = fail then return fail; fi;
         slp := RECOG.SLPforSn(n, gImage);
         eval := ResultOfStraightLineProgram(slp, [h, b]);
-        if not isequal(ri)(eval, StripMemory(g)) then return fail; fi;
+        if eval <> RECOG.StripMemory(g) then return fail; fi;
     od;
     return rec(type := "Sn",
                isoData := rec(stdGens:=[b, h], stdGensAn:=stdGensAn, sieve:=sieve, degree:=n),
@@ -1139,7 +1139,7 @@ end;
 
 RECOG.SnAnUpperBoundForDegree := function(ri)
     local G, N, p, d, M;
-    G := Grp(ri);
+    G := RECOG.MatrixGrp(ri);
     # Compute an upper bound N for the degree n of the candidate An or Sn.
     if IsPermGroup(G) then
         # We assume that G is primitive and not a giant in natural representation.
@@ -1154,7 +1154,7 @@ RECOG.SnAnUpperBoundForDegree := function(ri)
         p := Characteristic(DefaultFieldOfMatrixGroup(G));
         d := DimensionOfMatrixGroup(G);
         # Bound n by the minimal dimension of a faithful representation of An.
-        if ri!.projective then
+        if IsProjectiveMatrixGroup(Grp(ri)) then
             # If n >= 9, then the smallest irreducible projective An-module has
             # dimension n-2, see [KL90], Proposition 5.3.7.
             # Hence d + 2 is an upper bound for n, at least when d + 2 >= 9.
@@ -1258,7 +1258,7 @@ function(ri)
     # For matrix groups, run this method only after passing to the projective
     # image. Otherwise hidden scalar kernels can make a non-projective group
     # non-isomorphic to Sn/An while still looking like one modulo scalars.
-    if IsMatrixGroup(Grp(ri)) and not ri!.projective then
+    if IsMatrixGroup(Grp(ri)) then
         return NeverApplicable;
     fi;
 
@@ -1266,7 +1266,7 @@ function(ri)
     # should normally be the case here, as the `ReducibleIso` recognition
     # method normally has a higher rank than this one and thus runs first.
     # But better safe than sorry, and enforce this here
-    if IsMatrixGroup(Grp(ri)) and not RECOG.IsIrreducible(ri) then
+    if IsMatrixGroup(RECOG.MatrixGrp(ri)) and not RECOG.IsIrreducible(ri) then
         return NeverApplicable;
     fi;
 

@@ -13,7 +13,7 @@
 
 #! @BeginCode SLPforElementFuncsGeneric.TrivialGroup
 SLPforElementFuncsGeneric.TrivialGroup := function(ri,g)
-    if not ri!.isone(g) then
+    if not IsOne(g) then
         return fail;
     fi;
     return StraightLineProgramNC( [ [1,0] ], 1 );
@@ -36,8 +36,7 @@ function(ri)
   gens := GeneratorsOfGroup(Grp(ri));
 
   # check whether all generators are trivial
-  # ri!.isone is explained below
-  if not ForAll(gens, ri!.isone) then
+  if not ForAll(gens, IsOne) then
     # NeverApplicable because it makes
     # no sense to call this method again
     return NeverApplicable;

@@ -42,7 +42,10 @@ true
 # in degree 10 over GF(7) and do not give the order of the projective group.
 gap> BlackBoxSL := function(G, projective, d, q)
 >   local ri;
->   ri := RecogNode(G, projective);
+>   if projective then
+>     G := RECOG.ProjectiveGroup(G);
+>   fi;
+>   ri := RecogNode(G);
 >   repeat
 >   until SLCR.FindHom(ri, G, d, q) = Success;
 >   return ri;
@@ -127,11 +130,12 @@ gap> SymmetricSquare := function(m)
 >     return m[p[1], b[1]] * m[p[2], b[2]] + m[p[1], b[2]] * m[p[2], b[1]];
 >   end));
 > end;;
-gap> G := Group(List(GeneratorsOfGroup(Sp(4,5)), SymmetricSquare));;
+gap> G := RECOG.ProjectiveGroup(
+>   Group(List(GeneratorsOfGroup(Sp(4,5)), SymmetricSquare)));;
 gap> misses := Number([1..100], function(seed)
 >   local ri;
 >   ResetRandom(seed);
->   ri := RecogNode(G, true);
+>   ri := RecogNode(G);
 >   CallRecogMethod(FindHomMethodsProjective.ComputeSimpleSocle, ri);
 >   return RECOG.findchar(ri, ri!.simplesocle,
 >                         RECOG.RandElFuncSimpleSocle) <> 5;

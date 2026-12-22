@@ -26,7 +26,7 @@ RECOG_ViewObj := function( level, ri )
     else
         Print("<failed recognition node ");
     fi;
-    if IsBound(ri!.projective) and ri!.projective then
+    if HasGrp(ri) and IsProjectiveMatrixGroup(Grp(ri)) then
         Print("(projective) ");
     fi;
     if Hasfhmethsel(ri) then
@@ -52,7 +52,8 @@ RECOG_ViewObj := function( level, ri )
     if HasSize(ri) then
         Print(" Size=",Size(ri));
     fi;
-    if HasGrp(ri) and IsMatrixGroup(Grp(ri)) then
+    if HasGrp(ri) and (IsMatrixGroup(Grp(ri)) or
+                       IsProjectiveMatrixGroup(Grp(ri))) then
         Print(" Dim=",ri!.dimension);
         Print(" Field=",Size(ri!.field));
     fi;
@@ -99,6 +100,9 @@ InstallGlobalFunction( RecogniseMatrixGroup,
 
 InstallGlobalFunction( RecogniseProjectiveGroup,
   function(G)
+    if IsMatrixGroup(G) then
+        G := RECOG.ProjectiveGroup(G);
+    fi;
     return RecogniseGeneric(G, FindHomDbProjective, "", rec());
   end);
 
@@ -108,16 +112,15 @@ InstallGlobalFunction( RecogniseGroup,
         return RecogniseGeneric(G, FindHomDbPerm, "", rec());
     elif IsMatrixGroup(G) then
         return RecogniseGeneric(G, FindHomDbMatrix, "", rec());
+    elif IsProjectiveMatrixGroup(G) then
+        return RecogniseGeneric(G, FindHomDbProjective, "", rec());
     else
-        ErrorNoReturn("Only matrix and permutation groups are supported");
+        ErrorNoReturn("Only permutation, matrix and projective matrix groups ",
+                      "are supported");
     fi;
 
 # TODO: perhaps check if the result does not have IsReady set;
 # in that case print a warning or error or ...?
-
-    # Note: one cannot use "RecogniseGroup" to recognise projective groups
-    #       as of now since "Projective groups" do not yet exist as GAP
-    #       objects here!
   end);
 
 # TODO: TryFindHomMethod is never called by anything
@@ -125,9 +128,9 @@ InstallGlobalFunction( RecogniseGroup,
 # Seems to be for user intervention and/or debugging?
 # If so, document it accordingly. Otherwise remove it!
 InstallGlobalFunction( TryFindHomMethod,
-  function( g, method, projective )
+  function( g, method )
     local result,ri;
-    ri := RecogNode(g,projective);
+    ri := RecogNode(g);
     Unbind(g!.pseudorandomfunc);
     result := method(ri);
     if result in [TemporaryFailure, NeverApplicable] then
@@ -139,10 +142,31 @@ InstallGlobalFunction( TryFindHomMethod,
     fi;
   end );
 
+# StripMemory as in GAP after gap-system/gap#6969: a list is mapped only
+# if its first entry has memory. GAP's StripMemory before that maps over
+# every list, so it turns a matrix without memory into a plain list of rows.
+RECOG.StripMemory := function(x)
+  if IsObjWithMemory(x) then
+    return x!.el;
+  elif IsList(x) and IsBound(x[1]) and IsObjWithMemory(x[1]) then
+    return List(x, RECOG.StripMemory);
+  fi;
+  return x;
+end;
+
+# Whether <x> and <y> commute. Their memory is stripped first, so that the
+# products do not extend the shared program.
+RECOG.DoCommute := function(x, y)
+  local a, b;
+  a := RECOG.StripMemory(x);
+  b := RECOG.StripMemory(y);
+  return a * b = b * a;
+end;
+
 InstallMethod( RecogNode,
   "standard method",
-  [ IsGroup, IsBool, IsRecord ],
-  function(H,projective,r)
+  [ IsGroup, IsRecord ],
+  function(H,r)
     local ri, gens;
     ri := ShallowCopy(r);
     Objectify( RecogNodeType, ri );
@@ -154,22 +178,6 @@ InstallMethod( RecogNode,
           # this is eventually handed down to the kernel
     SetInitialDataForImageRecogNode(ri,rec(hints := []));
           # this is eventually handed down to the image
-    if projective then
-        Setisone(ri,IsOneProjective);
-        Setisequal(ri,IsEqualProjective);
-        SetOrderFunc(ri, RECOG.ProjectiveOrder);
-    else
-        Setisone(ri,IsOne);
-        Setisequal(ri,\=);
-        SetOrderFunc(ri, Order);
-    fi;
-    Setdocommute(ri, function(x,y)
-      local a,b;
-      a := StripMemory(x);
-      b := StripMemory(y);
-      return isequal(ri)(a*b, b*a);
-    end);
-    ri!.projective := projective;
     # FIXME: perhaps DON'T set a default for findgensNmeth, to ensure
     # people always set a value? Or at least find some way so that
     # methods must explicitly acknowledge that they want the default...
@@ -181,6 +189,9 @@ InstallMethod( RecogNode,
     if IsMatrixGroup(H) then
         ri!.field := FieldOfMatrixGroup(H);
         ri!.dimension := DimensionOfMatrixGroup(H);
+    elif IsProjectiveMatrixGroup(H) then
+        ri!.field := FieldOfProjectiveGroup(H);
+        ri!.dimension := DegreeOfProjectiveGroup(H);
     fi;
     ri!.pr := ProductReplacer(GeneratorsOfGroup(H));
     ri!.gensHmem := GeneratorsWithMemory(GeneratorsOfGroup(H));
@@ -188,7 +199,7 @@ InstallMethod( RecogNode,
     # mixing. For the Borel subgroup of SU(3,32) on five generators, two of
     # them trivial, 9 in 1000 streams stayed in a small subgroup for 10
     # elements, against 0 in 1000 without the trivial generators.
-    gens := Filtered(ri!.gensHmem, g -> not isone(ri)(g!.el));
+    gens := Filtered(ri!.gensHmem, g -> not IsOne(g!.el));
     if IsEmpty(gens) then
         gens := ri!.gensHmem;
     fi;
@@ -224,14 +235,7 @@ InstallOtherMethod( RecogNode,
   "for a group",
   [ IsGroup ],
   function(H)
-    return RecogNode(H, false, rec());
-  end );
-
-InstallOtherMethod( RecogNode,
-  "for a group and a boolean",
-  [ IsGroup, IsBool ],
-  function(H, projective)
-    return RecogNode(H, projective, rec());
+    return RecogNode(H, rec());
   end );
 
 # Sets the stamp used by RandomElm, RandomElmOrd, and related functions.
@@ -304,14 +308,12 @@ InstallMethod( RandomElmOrd,
             if not IsBound(ri!.randr[pos]) then
                 ri!.randr[pos] := Next(ri!.prodrep);
             fi;
-            ri!.rando[pos] := OrderFunc(ri)(ri!.randr[pos]!.el);
+            ri!.rando[pos] := Order(ri!.randr[pos]!.el);
         fi;
-        res := rec( order := ri!.rando[pos], projective := ri!.projective,
-                    el := ri!.randr[pos] );
+        res := rec( order := ri!.rando[pos], el := ri!.randr[pos] );
     else
         res := rec( el := Next(ri!.prodrep) );
-        res.order := OrderFunc(ri)(res.el!.el);
-        res.projective := ri!.projective;
+        res.order := Order(res.el!.el);
         Add(ri!.rando,res.order);
     fi;
     if not mem then
@@ -332,12 +334,12 @@ InstallMethod( GetElmOrd, "for a recognition node and a record",
         if IsBound(ri!.rando[r.nr]) then
             r.order := ri!.rando[r.nr];
         else
-            ri!.rando[r.nr] := OrderFunc(ri)(ri!.randr[r.nr]!.el);
+            ri!.rando[r.nr] := Order(ri!.randr[r.nr]!.el);
             r.order := ri!.rando[r.nr];
         fi;
     else
-        x := StripMemory(r.el);
-        r.order := OrderFunc(ri)(x);
+        x := RECOG.StripMemory(r.el);
+        r.order := Order(x);
     fi;
   end );
 
@@ -495,12 +497,14 @@ InstallGlobalFunction( RecogniseGeneric,
         H := Group([One(H)]);
     fi;
 
+    # The methods for projective groups need projective matrices.
+    if IsIdenticalObj(methoddb, FindHomDbProjective) and
+       not IsProjectiveMatrixGroup(H) then
+        ErrorNoReturn("<H> must be a group of projective matrices");
+    fi;
+
     # Set up the record and the group object:
-    ri := RecogNode(
-        H,
-        IsIdenticalObj( methoddb, FindHomDbProjective ),
-        knowledge
-    );
+    ri := RecogNode(H, knowledge);
     # was here earlier: Setcalcnicegens(ri,CalcNiceGensGeneric);
     Setmethodsforimage(ri,methoddb);
 
@@ -622,7 +626,7 @@ InstallGlobalFunction( RecogniseGeneric,
         # Now we want to have preimages of the new generators in the image:
         Info(InfoRecog,2,"Calculating preimages of nice generators.");
         ri!.pregensfacwithmem := CalcNiceGens(rifac, ri!.gensHmem);
-        Setpregensfac(ri, StripMemory(ri!.pregensfacwithmem));
+        Setpregensfac(ri, RECOG.StripMemory(ri!.pregensfacwithmem));
 
         # Now create the kernel generators with the stored method:
         succ := CallFuncList(findgensNmeth(ri).method,
@@ -643,8 +647,8 @@ InstallGlobalFunction( RecogniseGeneric,
         # remove duplicates:
         ll := [];
         for i in [1..Length(l)] do
-            if not isone(ri)(l[i]) and
-               (i = 1 or not isequal(ri)(l[i],l[i-1])) then
+            if not IsOne(l[i]) and
+               (i = 1 or l[i] <> l[i-1]) then
                 Add(ll,l[i]);
             fi;
         od;
@@ -677,7 +681,7 @@ InstallGlobalFunction( RecogniseGeneric,
         SlotUsagePattern(gensNslp(ri));
 
         # This is now in terms of the generators of H!
-        N := Group(StripMemory(gensN(ri)));
+        N := Group(RECOG.StripMemory(gensN(ri)));
 
         Add(depthString,'K');
         riker := RecogniseGeneric( N, methoddb, depthString, InitialDataForKernelRecogNode(ri) );
@@ -719,8 +723,8 @@ InstallGlobalFunction( RecogniseGeneric,
                     if s <> fail then
                         y := ResultOfStraightLineProgram(s, ri!.pregensfacwithmem);
                         z := ri!.gensHmem[i] * y^-1;
-                        if not isone(ri)(z) and
-                           not ForAny(gensN(ri), x -> isequal(ri)(x, z)) then
+                        if not IsOne(z) and
+                           not ForAny(gensN(ri), x -> x = z) then
                             Add(gensN(ri), z);
                             Info(InfoRecog, 2,
                                  "Final verification found extra kernel ",
@@ -848,7 +852,7 @@ InstallGlobalFunction( SLPforElementGeneric,
     # This is necessary during immediate verification, since the kernel might
     # have incorrectly been recognised as trivial.
     if riker = fail then
-        if not ri!.isone(n) then
+        if not IsOne(n) then
             return fail;
         fi;
         return s1;
@@ -884,17 +888,15 @@ InstallGlobalFunction( CalcStdPresentationGenericLeaf,
         # This is an inefficient hack.
         # TODO: Properly implement presentations in the corresponding
         # (non-generic) leaf methods.
-        if ri!.projective then
-            # The group G associated to ri is the quotient of Grp(ri)
-            # modulo all scalar matrices.
-            # If ri was constructed as the image node with the method
-            # "BlocksModScalars", then this is not necessarily correct.
-            # However, this case can only arise at a leaf node if all
-            # blocks have size 1, and in this case Size(ri) = 1.
-            # Hence this case was already covered above.
-            proj := ProjectiveActionHomomorphismMatrixGroup(Grp(ri));
+        if IsProjectiveMatrixGroup(Grp(ri)) then
+            # The action of the representatives on lines is faithful on the
+            # group of projective matrices if it has a single block. A leaf
+            # of BlocksModScalars has blocks of size 1 only, so it has size
+            # 1 and was covered above.
+            proj := ProjectiveActionHomomorphismMatrixGroup(
+                        RECOG.MatrixGrp(ri));
             G := Image(proj);
-            gens := List(NiceGens(ri), a -> ImageElm(proj, a));
+            gens := List(NiceGens(ri), a -> ImageElm(proj, Matrix(a)));
         else
             G := Grp(ri);
             gens := NiceGens(ri);
@@ -941,8 +943,11 @@ InstallGlobalFunction( CalcStdPresentationGenericNonLeaf,
     # Natural homomorphisms from/to the free groups.
     # Note: embFrFac*epiTot maps generator of frFrac to
     # the chosen preimage in pregensfac(ri)
+    # Pass the option noassert to prevent membership tests at assertion
+    # level 2 and above (as in the test suite): groups of projective
+    # matrices refuse them.
     epiTot := GroupHomomorphismByImagesNC(
-        frTot, Grp(ri), frTotGens, NiceGens(ri)
+        frTot, Grp(ri), frTotGens, NiceGens(ri) : noassert
     );
     embFrFac := GroupHomomorphismByImagesNC(
         frFac, frTot, frFacGens, frTotGens{[1..rankFac]}
@@ -1045,9 +1050,9 @@ InstallOtherMethod( \in, "for a group element and a recognition node",
     else
         gens := NiceGens(ri);
         if IsObjWithMemory(gens[1]) then
-            gens := StripMemory(gens);
+            gens := RECOG.StripMemory(gens);
         fi;
-        return isequal(ri)(el,ResultOfStraightLineProgram(slp,gens));
+        return el = ResultOfStraightLineProgram(slp,gens);
     fi;
   end);
 
@@ -1105,7 +1110,7 @@ RECOG.NodeWithBadNiceGens := function(ri)
   for x in GeneratorsOfGroup(Grp(ri)) do
     s := SLPforElement(ri, x);
     if s = fail or
-       not isequal(ri)(ResultOfStraightLineProgram(s, NiceGens(ri)), x) then
+       ResultOfStraightLineProgram(s, NiceGens(ri)) <> x then
       return ri;
     fi;
   od;
@@ -1125,7 +1130,7 @@ end;
 # 'optionlist' is an optional list of options overriding
 # RECOG.TestGroupOptions
 RECOG.TestGroup := function(g,proj,size, optionlist...)
-  local l,r,ri,s,x,count,lvl,seed,gens,supergroup, options;
+  local l,r,ri,s,x,count,lvl,seed,gens,supergroup, options, matgrp, wrap;
   count := 0;
   
   options := ShallowCopy(RECOG.TestGroupOptions);
@@ -1137,6 +1142,14 @@ RECOG.TestGroup := function(g,proj,size, optionlist...)
         fi;
         options.(r) := optionlist[1].(r);
     od;
+  fi;
+
+  # A projective root holds projective matrices; so do its tests.
+  matgrp := g;
+  wrap := IdFunc;
+  if proj and IsMatrixGroup(g) then
+      g := RECOG.ProjectiveGroup(g);
+      wrap := ProjectiveMatrixNC;
   fi;
 
   lvl:=InfoLevel(InfoRecog);
@@ -1184,7 +1197,7 @@ RECOG.TestGroup := function(g,proj,size, optionlist...)
       #Print(".\c");
       x := PseudoRandom(g);
       s := SLPforElement(ri,x);
-      if s = fail or not isequal(ri)(ResultOfStraightLineProgram(s,l),x) then
+      if s = fail or ResultOfStraightLineProgram(s,l) <> x then
           Print("ALARM: set count to -1 to skip test!\n");
           Print("group := ", g, ";\n");
           Print("recogsize := ", Size(ri), ";\n");
@@ -1227,8 +1240,9 @@ RECOG.TestGroup := function(g,proj,size, optionlist...)
 
   if IsPermGroup(g) then
     supergroup := SymmetricGroup(LargestMovedPoint(g) + 2);
-  elif IsMatrixGroup(g) then
-    supergroup := GL(DimensionOfMatrixGroup(g), DefaultFieldOfMatrixGroup(g));
+  elif IsMatrixGroup(matgrp) then
+    supergroup := GL(DimensionOfMatrixGroup(matgrp),
+                     DefaultFieldOfMatrixGroup(matgrp));
   else
     supergroup := fail;
   fi;
@@ -1238,9 +1252,9 @@ RECOG.TestGroup := function(g,proj,size, optionlist...)
     repeat
         count := count + 1;
         #Print(".\c");
-        x := PseudoRandom(supergroup);
+        x := wrap(PseudoRandom(supergroup));
         s := SLPforElement(ri,x);
-        if s <> fail and not isequal(ri)(ResultOfStraightLineProgram(s,l),x) then
+        if s <> fail and ResultOfStraightLineProgram(s,l) <> x then
             Print("ALARM: set count to -1 to skip test!\n");
             Print("group := ", g, ";\n");
             Print("recogsize := ", Size(ri), ";\n");
@@ -1321,7 +1335,7 @@ RECOG.TestRecognitionNode := function(ri,stop,recurse)
       if slp <> fail then
           y := ResultOfStraightLineProgram(slp,NiceGens(ri));
       fi;
-      if slp = fail or not ri!.isone(x/y) then
+      if slp = fail or not IsOne(x/y) then
           if stop then ErrorNoReturn("ErrorNoReturn found, look at x, slp and y"); fi;
           err := err + 1;
           Print("X\c");
